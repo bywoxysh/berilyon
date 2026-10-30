@@ -89,6 +89,11 @@ if ($updatesEnabled) {
 
 # All required tooling is checked before compiling or creating an output artifact.
 $flutterCommand = (Get-Command $Flutter -ErrorAction Stop).Source
+# A fresh Windows SDK bootstraps the tool on its first invocation and can
+# print "Running pub upgrade..." to stdout, even with --machine. Warm it up
+# separately so only the subsequent machine-readable response is parsed.
+& $flutterCommand --version
+if ($LASTEXITCODE -ne 0) { throw 'Cannot initialize Flutter SDK.' }
 $sdkJson = & $flutterCommand --version --machine
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read Flutter SDK version.' }
 $sdk = ($sdkJson -join "`n") | ConvertFrom-Json
