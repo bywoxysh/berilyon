@@ -1,0 +1,47 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/person.dart';
+import '../models/conversation.dart';
+import '../models/chat_message.dart';
+import '../models/pending_message.dart';
+import '../models/relationship.dart';
+
+abstract class WorkspaceRepository extends ChangeNotifier {
+  List<Conversation> get conversations;
+  List<Relationship> get relationships;
+  Set<String> get online;
+  String? get selectedId;
+  bool get connected;
+  bool get loading;
+  bool get loadingHistory;
+  String? get error;
+  String? get before;
+  List<ChatMessage> get messages;
+  List<PendingMessage> get pending;
+  Future<void> initialize();
+  Future<void> refresh();
+  Future<void> select(String id);
+  Future<void> loadHistory();
+  Future<bool> send(String text, List<Attachment> attachments);
+  Future<void> retry(String clientId);
+  Future<Attachment?> pickAttachment();
+  Future<void> saveFile(Attachment attachment);
+  Future<Attachment> upload(String name, Uint8List bytes);
+  Future<Uint8List> download(Attachment attachment, {bool preview = false});
+  Future<List<Person>> findPeople(String query);
+  Future<void> requestFriend(String id);
+  Future<void> acceptFriend(String id);
+  Future<Conversation> create(
+    String kind,
+    List<String> memberIds, {
+    String? name,
+  });
+  Future<Conversation> joinInvite(String token);
+  Future<String> createInvite(String conversationId);
+  Future<Person> updateProfile(Map<String, dynamic> values);
+  Future<String?> pickProfileImage();
+  Future<void> edit(ChatMessage message, String text);
+  Future<void> delete(ChatMessage message);
+  Future<List<ChatMessage>> search(String conversationId, String query);
+  Future<void> copyIdentity(String value);
+}

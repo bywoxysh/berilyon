@@ -1,0 +1,26 @@
+class Person {
+  const Person({
+    required this.id,
+    required this.handle,
+    required this.username,
+    required this.discriminator,
+    required this.tag,
+    required this.name,
+    this.bio = '',
+    this.avatar,
+    this.color = '#8b7cf8',
+  });
+  final String id, handle, username, discriminator, tag, name, bio, color;
+  final String? avatar;
+  factory Person.fromJson(Map<String, dynamic> j) => Person(
+    id: j['id'] as String,
+    handle: j['handle'] as String,
+    username: j['username'] as String,
+    discriminator: j['discriminator'] as String,
+    tag: j['tag'] as String,
+    name: j['name'] as String,
+    bio: j['bio'] as String? ?? '',
+    avatar: j['avatar'] as String?,
+    color: j['color'] as String? ?? '#8b7cf8',
+  );
+}

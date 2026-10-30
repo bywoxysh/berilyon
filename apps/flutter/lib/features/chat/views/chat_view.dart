@@ -1,0 +1,402 @@
+import 'package:flutter/material.dart';
+
+import '../../../data/models/person.dart';
+import '../../../data/models/chat_message.dart';
+import '../../../ui/core/avatar.dart';
+import '../../../ui/core/bounded_memory_image.dart';
+import '../../../ui/core/draft_edit.dart';
+import '../../calls/view_models/call_view_model.dart';
+import '../view_models/workspace_view_model.dart';
+import 'widgets/message_bubble.dart';
+import 'widgets/emoji_picker_dialog.dart';
+
+class ChatView extends StatefulWidget {
+  const ChatView({
+    super.key,
+    required this.model,
+    required this.calls,
+    required this.me,
+    required this.onBack,
+    this.onInvite,
+    this.onSearch,
+    this.onProfile,
+  });
+  final WorkspaceViewModel model;
+  final CallViewModel calls;
+  final Person me;
+  final VoidCallback onBack;
+  final VoidCallback? onInvite;
+  final VoidCallback? onSearch;
+  final void Function(Person)? onProfile;
+  @override
+  State<ChatView> createState() => _ChatViewState();
+}
+
+class _ChatViewState extends State<ChatView> {
+  final _draft = TextEditingController(), _scroll = ScrollController();
+  final _draftFocus = FocusNode();
+  @override
+  void dispose() {
+    _draft.dispose();
+    _scroll.dispose();
+    _draftFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _draft.text;
+    final accepted = await widget.model.sendDraft(text);
+    if (mounted && accepted && _draft.text == text) _draft.clear();
+  }
+
+  Future<void> _emoji() async {
+    final before = _draft.value;
+    final emoji = await showDialog<String>(
+      context: context,
+      builder: (_) => const EmojiPickerDialog(),
+    );
+    if (!mounted || emoji == null) return;
+    final current = _draft.value;
+    final updated = insertDraftText(
+      current.text == before.text
+          ? current.copyWith(selection: before.selection)
+          : current,
+      emoji,
+    );
+    if (updated == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mesaj en fazla 4000 karakter olabilir.')),
+      );
+    } else {
+      _draft.value = updated;
+      _draftFocus.requestFocus();
+    }
+  }
+
+  Future<void> _file(Attachment a) async {
+    try {
+      if (!a.mime.startsWith('image/')) {
+        await widget.model.saveFile(a);
+        return;
+      }
+      final bytes = await widget.model.download(a, preview: true);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => Dialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 750),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(a.name),
+                  trailing: IconButton(
+                    tooltip: 'Kapat',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                Flexible(
+                  child: InteractiveViewer(
+                    child: BoundedMemoryImage(
+                      bytes: bytes,
+                      cacheWidth: 1536,
+                      fallback: const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Text(
+                          'Görsel önizlemesi oluşturulamadı (en fazla 4096 × 4096).',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      widget.model.showError(e);
+    }
+  }
+
+  Future<void> _edit(ChatMessage m) async {
+    final input = TextEditingController(text: m.text);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Mesajı düzenle'),
+        content: TextField(
+          controller: input,
+          maxLines: 5,
+          maxLength: 4000,
+          decoration: const InputDecoration(labelText: 'Mesaj'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, input.text),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    input.dispose();
+    if (result != null) {
+      try {
+        await widget.model.edit(m, result);
+      } catch (e) {
+        widget.model.showError(e);
+      }
+    }
+  }
+
+  Future<void> _delete(ChatMessage m) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Mesaj silinsin mi?'),
+        content: const Text('Bu mesaj sohbetten kaldırılacak.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) {
+      try {
+        await widget.model.delete(m);
+      } catch (e) {
+        widget.model.showError(e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.model.selected;
+    if (c == null) return const Center(child: Text('Bir sohbet seç.'));
+    final people = {
+      for (final p in c.members) p.id: p,
+      widget.me.id: widget.me,
+    };
+    final messages = widget.model.messages;
+    return Column(
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                if (MediaQuery.sizeOf(context).width < 760)
+                  IconButton(
+                    tooltip: 'Sohbetlere dön',
+                    onPressed: widget.onBack,
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                if (c.kind == 'direct' && widget.onProfile != null)
+                  IconButton(
+                    tooltip: 'Kullanıcı profilini aç',
+                    onPressed: () {
+                      final person = c.members
+                          .where((p) => p.id != widget.me.id)
+                          .firstOrNull;
+                      if (person != null) widget.onProfile!(person);
+                    },
+                    icon: Avatar(
+                      person: c.members
+                          .where((p) => p.id != widget.me.id)
+                          .firstOrNull,
+                      label: c.title(widget.me.id),
+                      size: 36,
+                    ),
+                  )
+                else
+                  Avatar(label: c.title(widget.me.id), size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.title(widget.me.id),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        c.kind == 'group'
+                            ? '${c.members.length} kişi'
+                            : 'Özel sohbet',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (c.kind == 'group' && widget.onInvite != null)
+                  IconButton(
+                    tooltip: 'Davet bağlantısı',
+                    onPressed: widget.onInvite,
+                    icon: const Icon(Icons.person_add_alt),
+                  ),
+                if (widget.onSearch != null)
+                  IconButton(
+                    tooltip: 'Mesajlarda ara',
+                    onPressed: widget.onSearch,
+                    icon: const Icon(Icons.search),
+                  ),
+                IconButton.filledTonal(
+                  tooltip: 'Sesli görüşme başlat veya katıl',
+                  onPressed: widget.calls.phase == 'idle'
+                      ? () => widget.calls.start(c)
+                      : null,
+                  icon: const Icon(Icons.call_outlined),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: messages.isEmpty && widget.model.loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.builder(
+                  controller: _scroll,
+                  reverse: true,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  itemCount:
+                      messages.length +
+                      widget.model.pending.length +
+                      (widget.model.hasHistory ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    final pending = widget.model.pending;
+                    if (index < pending.length) {
+                      final p = pending.reversed.elementAt(index);
+                      return ListTile(
+                        title: Text(p.text.isEmpty ? 'Dosya' : p.text),
+                        subtitle: Text(
+                          p.failed ? 'Gönderilemedi' : 'Gönderiliyor…',
+                        ),
+                        trailing: p.failed
+                            ? TextButton(
+                                onPressed: () => widget.model.retry(p.clientId),
+                                child: const Text('Yeniden dene'),
+                              )
+                            : const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                      );
+                    }
+                    final i = index - pending.length;
+                    if (i >= messages.length) {
+                      return Center(
+                        child: TextButton(
+                          onPressed: widget.model.loadingHistory
+                              ? null
+                              : widget.model.loadHistory,
+                          child: Text(
+                            widget.model.loadingHistory
+                                ? 'Yükleniyor…'
+                                : 'Önceki mesajları yükle',
+                          ),
+                        ),
+                      );
+                    }
+                    final m = messages.reversed.elementAt(i);
+                    return MessageBubble(
+                      key: ValueKey(m.id),
+                      message: m,
+                      author: people[m.authorId],
+                      mine: m.authorId == widget.me.id,
+                      onFile: _file,
+                      onEdit: () => _edit(m),
+                      onDelete: () => _delete(m),
+                      onProfile:
+                          people[m.authorId] == null || widget.onProfile == null
+                          ? null
+                          : () => widget.onProfile!(people[m.authorId]!),
+                    );
+                  },
+                ),
+        ),
+        if (widget.model.error != null)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              widget.model.error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        if (widget.model.draftAttachments.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            children: widget.model.draftAttachments
+                .map(
+                  (f) => InputChip(
+                    label: Text(f.name),
+                    onDeleted: () => widget.model.removeDraftAttachment(f.id),
+                  ),
+                )
+                .toList(),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Resim veya dosya ekle',
+                onPressed: widget.model.uploading
+                    ? null
+                    : widget.model.pickDraftAttachment,
+                icon: widget.model.uploading
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_circle_outline),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _draft,
+                  focusNode: _draftFocus,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: 4000,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(
+                    labelText: 'Mesaj yaz',
+                    counterText: '',
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Emoji seç',
+                onPressed: _emoji,
+                icon: const Icon(Icons.emoji_emotions_outlined),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'Gönder',
+                onPressed: widget.model.uploading ? null : _send,
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

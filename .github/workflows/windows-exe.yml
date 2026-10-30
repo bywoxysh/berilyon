@@ -1,0 +1,80 @@
+name: Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-exe.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-exe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    # Fail closed if the repository is accidentally made public.
+    if: github.event.repository.private == true
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Read locked Flutter version
+        id: sdk
+        run: |
+          $version = (Get-Content apps/flutter/.flutter-version -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Flutter version' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+
+      - name: Install Inno Setup
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe is missing' }
+
+      - name: Analyze, test, build and package Windows x64
+        run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
+
+      - name: Upload installer, portable bundle and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: QubeCord-Windows-x64-${{ github.run_number }}
+          path: dist-release/flutter/windows/preview/*/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Write download instructions
+        run: |
+          @'
+          ## QubeCord Windows kurulumu hazır
+          Bu çalışmanın **Artifacts** bölümünden **QubeCord-Windows-x64** paketini indirin.
+          ZIP içindeki **Setup.exe** kurulum dosyasını çalıştırın.
+          Portable ZIP ve SHA256SUMS.txt aynı pakettedir.
+          Çıktılar 7 gün tutulur; gerekirse workflow tekrar çalıştırılabilir.
+          Bu işlem public Release oluşturmaz ve güncelleme feed'ini yayımlamaz.
+          Windows kurulum ve gerçek cihaz kabulü ayrıca doğrulanmalıdır.
+          '@ >> $env:GITHUB_STEP_SUMMARY

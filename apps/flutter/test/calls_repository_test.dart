@@ -1,0 +1,178 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qubecord_flutter/data/models/conversation.dart';
+import 'package:qubecord_flutter/data/models/call.dart';
+import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+
+import 'support/fakes.dart';
+
+void main() {
+  late FakeTransport transport;
+  late FakeMedia media;
+  late RemoteCallsRepository calls;
+  setUp(() {
+    transport = FakeTransport();
+    media = FakeMedia();
+    calls = RemoteCallsRepository(
+      QubeCordApiService(transport),
+      () => media,
+      me: 'me',
+      onUnauthorized: () {},
+    );
+  });
+  tearDown(() => calls.dispose());
+
+  test('accepted API state wins over an older ringing event', () async {
+    final json = callJson()..['initiatorId'] = 'other';
+    calls.receive({
+      'type': 'call.ringing',
+      'data': {'call': json},
+    });
+    await calls.accept(Call.fromJson(json));
+    expect(calls.phase, 'connected');
+    expect(calls.active!.state, 'active');
+  });
+  test(
+    'joining an existing group accepts membership before requesting media',
+    () async {
+      transport.onPost = (path, body) async {
+        if (path.endsWith('/media')) {
+          return {
+            'endpoint': 'wss://media.qubezone.com',
+            'token': 'test',
+            'expiresIn': 300,
+          };
+        }
+        return {
+          'call': callJson(path.endsWith('/accept') ? 'active' : 'ringing')
+            ..['initiatorId'] = 'other',
+        };
+      };
+      await calls.start(
+        Conversation.fromJson(conversationJson()..['kind'] = 'group'),
+      );
+      expect(transport.posts.map((p) => p.path), [
+        '/v1/conversations/c1/calls',
+        '/v1/calls/call1/accept',
+        '/v1/calls/call1/media',
+      ]);
+      expect(calls.phase, 'connected');
+    },
+  );
+  test(
+    'fast acceptance while media connects stays connected, never returns to ringing',
+    () async {
+      media.waitForConnect = true;
+      final pending = calls.start(Conversation.fromJson(conversationJson()));
+      await settle();
+      calls.receive({
+        'type': 'call.updated',
+        'data': {'call': callJson('active')},
+      });
+      media.join.complete();
+      await pending;
+      expect(calls.phase, 'connected');
+      expect(calls.active!.state, 'active');
+    },
+  );
+  test(
+    'ended event before create response prevents stale media join',
+    () async {
+      final response = Completer<Map<String, dynamic>>();
+      transport.onPost = (_, _) => response.future;
+      final pending = calls.start(Conversation.fromJson(conversationJson()));
+      calls.receive({
+        'type': 'call.updated',
+        'data': {'call': callJson('ended')},
+      });
+      response.complete({'call': callJson()});
+      await pending;
+      expect(calls.phase, 'idle');
+      expect(calls.active, isNull);
+      expect(media.connected, isFalse);
+    },
+  );
+  test(
+    'leave during pending media connect releases tracks and ignores late success',
+    () async {
+      media.waitForConnect = true;
+      final pending = calls.start(Conversation.fromJson(conversationJson()));
+      await settle();
+      await calls.leave();
+      media.join.complete();
+      await pending;
+      expect(calls.phase, 'idle');
+      expect(media.closed, isTrue);
+      expect(calls.participants, isEmpty);
+      expect(transport.posts.any((p) => p.path.endsWith('/leave')), isTrue);
+    },
+  );
+  test(
+    'terminal media disconnect closes local state and leaves server call',
+    () async {
+      await calls.start(Conversation.fromJson(conversationJson()));
+      media.disconnect();
+      await settle();
+      expect(calls.phase, 'idle');
+      expect(media.closed, isTrue);
+      expect(calls.error, isNotNull);
+    },
+  );
+  test('media errors remain visible after cleanup', () async {
+    transport.onPost = (path, body) async {
+      if (path.endsWith('/media')) {
+        throw StateError('private token must not be shown');
+      }
+      return {'call': callJson()};
+    };
+    await calls.start(Conversation.fromJson(conversationJson()));
+    expect(calls.phase, 'idle');
+    expect(calls.error, isNotNull);
+    expect(calls.error, isNot(contains('private')));
+  });
+  test('ended call never becomes incoming again on late ringing event', () {
+    final ended = callJson('ended')..['initiatorId'] = 'other';
+    final ringing = callJson()..['initiatorId'] = 'other';
+    calls.receive({
+      'type': 'call.updated',
+      'data': {'call': ended},
+    });
+    calls.receive({
+      'type': 'call.ringing',
+      'data': {'call': ringing},
+    });
+    expect(calls.incoming, isNull);
+  });
+  test(
+    'update guard remains active until local media teardown completes',
+    () async {
+      final closing = Completer<void>();
+      media = DelayedCloseMedia(closing);
+      await calls.start(Conversation.fromJson(conversationJson()));
+      final leaving = calls.leave();
+      await settle();
+      expect(calls.active, isNull);
+      expect(calls.mediaClosing, true);
+      calls.receive({
+        'type': 'call.updated',
+        'data': {'call': callJson('ended')},
+      });
+      expect(calls.mediaClosing, true);
+      closing.complete();
+      await leaving;
+      expect(calls.mediaClosing, false);
+    },
+  );
+}
+
+class DelayedCloseMedia extends FakeMedia {
+  DelayedCloseMedia(this.closing);
+  final Completer<void> closing;
+  @override
+  Future<void> close() async {
+    await closing.future;
+    await super.close();
+  }
+}

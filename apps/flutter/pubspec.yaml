@@ -1,0 +1,39 @@
+name: qubecord_flutter
+description: QubeCord cross-platform client, Flutter migration preview.
+publish_to: none
+version: 0.1.1+2
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  web_socket_channel: ^3.0.3
+  web: ^1.1.1
+  livekit_client: ^2.13.2
+  flutter_secure_storage: ^11.2.0
+  go_router: ^18.1.1
+  file_selector: ^1.1.0
+  shared_preferences: 2.5.6
+  crypto: 3.0.8
+  cryptography: 2.9.0
+  path_provider: 2.1.6
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/branding/
+    - assets/branding/qubecord-logo.png
+    - assets/branding/qubecord-fox-logo.png
+    - assets/branding/login-bg.jpg
+    - assets/updater/windows-update.ps1
