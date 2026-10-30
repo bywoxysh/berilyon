@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../view_models/auth_view_model.dart';
@@ -64,72 +62,70 @@ class _LoginViewState extends State<LoginView> {
                 ),
               ),
             ),
-            Container(
-              color: Colors.black.withValues(alpha: 0.35),
-            ),
+            Container(color: Colors.black.withValues(alpha: 0.20)),
 
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 24,
+                  ),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
-                          decoration: BoxDecoration(
-                            color: const Color(0xff12131a),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.14),
-                              width: 1.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.65),
-                                blurRadius: 36,
-                                spreadRadius: 4,
-                              ),
-                            ],
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 36,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xff0e0f14).withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.10),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 40,
+                            offset: const Offset(0, 16),
                           ),
-                          child: Form(
-                            key: _form,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildLogoHeader(),
-                                const SizedBox(height: 24),
-                                _buildUsernameField(context),
-                                const SizedBox(height: 14),
-                                _buildPasswordField(context),
-                                if (widget.model.error != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 12),
-                                    child: Text(
-                                      widget.model.error!,
-                                      style: TextStyle(
-                                        color: Theme.of(context).colorScheme.error,
-                                        fontSize: 12,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      semanticsLabel: widget.model.error,
-                                    ),
+                        ],
+                      ),
+                      child: Form(
+                        key: _form,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildLogoHeader(),
+                            const SizedBox(height: 24),
+                            _buildUsernameField(context),
+                            const SizedBox(height: 14),
+                            _buildPasswordField(context),
+                            if (widget.model.error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Text(
+                                  widget.model.error!,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                    fontSize: 12,
                                   ),
-                                const SizedBox(height: 20),
-                                _buildSubmitButton(),
-                                const SizedBox(height: 18),
-                                _buildOrDivider(),
-                                const SizedBox(height: 18),
-                                _buildGoogleButton(),
-                                const SizedBox(height: 22),
-                                _buildFooter(),
-                              ],
-                            ),
-                          ),
+                                  textAlign: TextAlign.center,
+                                  semanticsLabel: widget.model.error,
+                                ),
+                              ),
+                            const SizedBox(height: 20),
+                            _buildSubmitButton(),
+                            const SizedBox(height: 18),
+                            _buildOrDivider(),
+                            const SizedBox(height: 18),
+                            _buildGoogleButton(),
+                            const SizedBox(height: 22),
+                            _buildFooter(),
+                          ],
                         ),
                       ),
                     ),
@@ -181,8 +177,14 @@ class _LoginViewState extends State<LoginView> {
               fontFamily: 'Inter',
             ),
             children: [
-              TextSpan(text: 'Qube', style: TextStyle(color: Colors.white)),
-              TextSpan(text: 'Cord', style: TextStyle(color: Color(0xffff5500))),
+              TextSpan(
+                text: 'Qube',
+                style: TextStyle(color: Colors.white),
+              ),
+              TextSpan(
+                text: 'Cord',
+                style: TextStyle(color: Color(0xffff5500)),
+              ),
             ],
           ),
         ),
@@ -210,7 +212,10 @@ class _LoginViewState extends State<LoginView> {
           color: Colors.white.withValues(alpha: 0.45),
           size: 19,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -225,11 +230,15 @@ class _LoginViewState extends State<LoginView> {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.error, width: 1.5),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 1.5,
+          ),
         ),
       ),
       textInputAction: TextInputAction.next,
-      validator: (v) => v == null || v.trim().isEmpty ? 'Kullanıcı adını yaz.' : null,
+      validator: (v) =>
+          v == null || v.trim().isEmpty ? 'Kullanıcı adını yaz.' : null,
     );
   }
 
@@ -258,12 +267,17 @@ class _LoginViewState extends State<LoginView> {
           tooltip: _visible ? 'Şifreyi gizle' : 'Şifreyi göster',
           onPressed: () => setState(() => _visible = !_visible),
           icon: Icon(
-            _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            _visible
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.white.withValues(alpha: 0.45),
             size: 19,
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -278,7 +292,10 @@ class _LoginViewState extends State<LoginView> {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.error, width: 1.5),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 1.5,
+          ),
         ),
       ),
       onFieldSubmitted: (_) => _login(),
@@ -330,7 +347,11 @@ class _LoginViewState extends State<LoginView> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ],
               ],
             ),
@@ -409,9 +430,7 @@ class _LoginViewState extends State<LoginView> {
       width: 18,
       height: 18,
       decoration: const BoxDecoration(shape: BoxShape.circle),
-      child: CustomPaint(
-        painter: _GoogleLogoPainter(),
-      ),
+      child: CustomPaint(painter: _GoogleLogoPainter()),
     );
   }
 
@@ -465,7 +484,10 @@ class _GoogleLogoPainter extends CustomPainter {
     canvas.drawCircle(Offset(w / 2, h / 2), w * 0.28, paint);
 
     paint.color = const Color(0xff4285f4);
-    canvas.drawRect(Rect.fromLTWH(w * 0.45, h * 0.38, w * 0.52, h * 0.24), paint);
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.45, h * 0.38, w * 0.52, h * 0.24),
+      paint,
+    );
   }
 
   @override
