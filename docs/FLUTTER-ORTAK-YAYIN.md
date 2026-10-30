@@ -1,9 +1,25 @@
 # Ortak Flutter arayüzü — 30 Ekim 2026
 
-Ürün arayüzünün kaynağı `apps/flutter` klasörüdür. Web ve Windows ekranları
-buradan üretilir; yeni ekran değişiklikleri `packages/web` React referansına
-ayrıca uygulanmaz. Backend ve v1 sözleşmesi ortaktır. React referansı uyumluluk
-kontrolleri için `/reference/` altında korunur.
+Hedef ürün arayüzünün kaynağı `apps/flutter` klasörüdür. Windows ve Flutter Web
+adayı buradan üretilir. Ancak 30 Ekim kullanıcı kontrolü tema/ayar işlevlerinin
+eşdeğer olmadığını gösterdiği için ana web girişi React'e geri alındı.
+Flutter Web adayı `/flutter/` altında korunur; React ayrıca `/reference/`
+altında açılır. Backend ve v1 sözleşmesi ortaktır.
+
+## Ana web geçişini engelleyen mevcut kusurlar
+
+- `settings_dialog.dart`: dokuz tema kartı yalnızca açık/koyu değerine bağlanır;
+  seçilen preset kimliği tercihlerde saklanmaz. Reset yalnızca yerel seçimi değiştirir.
+- `workspace_view.dart` ve ayarlar: sabit renkler uygulama temasını izlemiyor.
+- Görünüm alt sekmeleri aynı içeriği gösteriyor; ayrı panel/yazı/düzen akışları eksik.
+- Ses anahtarları ve aygıt seçimleri yalnızca dialog state'inde; gerçek
+  servis/kalıcı tercih bağlantıları ve bazı düğme işlevleri eksik.
+
+Bu kusurlar giderilmeden tema kartlarını veya ses/aygıt ekranlarını tamamlanmış
+kabul etmeyin. Mevcut unit testlerinin geçmesi bu işlevlerin kabulü değildir.
+Tema başına seçim→tüm ana ekranlara uygulanma→yenileme/açılışta korunma,
+sıfırlama, dar ekran ve gerçek aygıt/medya kontrolleri gerekir. Flutter'daki
+düzeltmeler Windows ve web adayında aynı commit'ten doğrulanmalıdır.
 
 `pubspec.yaml` sürüm/build alanı her iki pakete aktarılır. GitHub'da aynı commit
 Windows EXE ve Flutter Web workflow'larını tetikler. İki işin başarıları ayrı
@@ -24,7 +40,8 @@ nginx yapılandırması saklanır. GitHub web artifact'i tek başına sunucu yay
 değildir; otomatik GitHub→sunucu dağıtımı henüz bağlı değildir.
 
 Sabit `https://qubezone.com/qubecord-client/next/` adresi mevcut HTTPS test
-tüneline yönlendirir. Web istemcisi HTTP/WS için kendi origin'ini kullanır;
+tünelindeki çalışan React arayüzüne yönlendirir. Flutter adayı `/flutter/`
+base href ile derlenir. Web istemcisi HTTP/WS için kendi origin'ini kullanır;
 proxy `/v1/` ve `/health/` isteklerini API'ye, `/media/` isteklerini LiveKit'e
 gönderir. Tünel yenilenirse giriş sayfası ve servis keşfi birlikte yenilenir.
 Bu, kalıcı üretim alan adına geçişin yerine geçmez.
