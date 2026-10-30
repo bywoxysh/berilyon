@@ -8,11 +8,14 @@ import '../../profile/view_models/profile_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
 import 'update_settings.dart';
+import 'device_settings.dart';
+import '../view_models/devices_view_model.dart';
 
 class SettingsDialog extends StatefulWidget {
   const SettingsDialog({
     super.key,
     required this.model,
+    this.devices,
     this.updates,
     this.profileModel,
     this.onLogout,
@@ -20,6 +23,7 @@ class SettingsDialog extends StatefulWidget {
   });
 
   final PreferencesViewModel model;
+  final DevicesViewModel? devices;
   final UpdateViewModel? updates;
   final ProfileViewModel? profileModel;
   final VoidCallback? onLogout;
@@ -44,10 +48,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
   bool _messageSounds = true;
   bool _roomSounds = true;
   double _volume = 1.0;
-
-  String _selectedMic = 'Sistem varsayılanı';
-  String _selectedSpeaker = 'Sistem varsayılanı';
-  String _selectedCamera = 'Sistem varsayılanı';
 
   @override
   void initState() {
@@ -100,7 +100,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
         return Dialog(
           backgroundColor: const Color(0xff16171b),
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: Color(0xff27282e)),
@@ -118,9 +121,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 _buildTabs(),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: _buildTabContent(),
-                  ),
+                  child: SingleChildScrollView(child: _buildTabContent()),
                 ),
                 if (widget.model.error != null)
                   Padding(
@@ -163,13 +164,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   }
 
   Widget _buildTabs() {
-    const tabs = [
-      'Profilim',
-      'Görünüm',
-      'Ses ve kamera',
-      'Sesler',
-      'Uygulama',
-    ];
+    const tabs = ['Profilim', 'Görünüm', 'Ses ve kamera', 'Sesler', 'Uygulama'];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -180,7 +175,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
               borderRadius: BorderRadius.circular(20),
               onTap: () => setState(() => _activeTab = i),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: _activeTab == i
                       ? const Color(0xff252732)
@@ -231,7 +229,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   Widget _buildProfileTab() {
     final model = widget.profileModel;
-    final person = model?.preview ??
+    final person =
+        model?.preview ??
         Person(
           id: '9681a46e-c7a7-42ab-ac50-1a5c288a3028',
           handle: 'kehiron',
@@ -243,7 +242,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
           color: '#2b18d9',
         );
 
-    final tagText = '${_nameController.text.isNotEmpty ? _nameController.text : person.name}#${_discriminatorController.text.isNotEmpty ? _discriminatorController.text : person.discriminator}';
+    final tagText =
+        '${_nameController.text.isNotEmpty ? _nameController.text : person.name}#${_discriminatorController.text.isNotEmpty ? _discriminatorController.text : person.discriminator}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,8 +305,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.copy_rounded, color: Color(0xff949ba4), size: 20),
-                onPressed: () => _copyToClipboard(tagText, 'Etiket panoya kopyalandı.'),
+                icon: const Icon(
+                  Icons.copy_rounded,
+                  color: Color(0xff949ba4),
+                  size: 20,
+                ),
+                onPressed: () =>
+                    _copyToClipboard(tagText, 'Etiket panoya kopyalandı.'),
               ),
             ],
           ),
@@ -373,8 +378,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.copy_rounded, color: Color(0xff949ba4), size: 20),
-                onPressed: () => _copyToClipboard(person.id, 'Kullanıcı ID kopyalandı.'),
+                icon: const Icon(
+                  Icons.copy_rounded,
+                  color: Color(0xff949ba4),
+                  size: 20,
+                ),
+                onPressed: () =>
+                    _copyToClipboard(person.id, 'Kullanıcı ID kopyalandı.'),
               ),
             ],
           ),
@@ -439,11 +449,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             OutlinedButton(
-              onPressed: model?.busy == true ? null : () => Navigator.of(context).pop(),
+              onPressed: model?.busy == true
+                  ? null
+                  : () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xff949ba4),
                 side: const BorderSide(color: Color(0xff27282e)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: const Text('Vazgeç'),
             ),
@@ -469,7 +483,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xff8e75ff),
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: const Text('Kaydet'),
             ),
@@ -489,15 +505,70 @@ class _SettingsDialogState extends State<SettingsDialog> {
     ];
 
     final themes = [
-      _ThemePreset('QubeCord Klasik', 'Grafit ve yumuşak lavanta', const Color(0xff18191d), const Color(0xff8e75ff), const Color(0xff232428)),
-      _ThemePreset('Gece', 'Derin lacivert, sakin mavi', const Color(0xff0d131f), const Color(0xff4f8eff), const Color(0xff141c2e)),
-      _ThemePreset('Okyanus', 'Koyu petrol ve deniz camı', const Color(0xff081c1c), const Color(0xff2dd4bf), const Color(0xff0e2727)),
-      _ThemePreset('Orman', 'Doğal tonlar, adaçayı vurgular', const Color(0xff131c13), const Color(0xffa3e635), const Color(0xff1b261b)),
-      _ThemePreset('Gün batımı', 'Sıcak taş ve şampanya', const Color(0xff1f1a16), const Color(0xfffbbf24), const Color(0xff29231e)),
-      _ThemePreset('Gül', 'Dumanlı mürdüm, pudra detaylar', const Color(0xff21141b), const Color(0xfff472b6), const Color(0xff2d1c25)),
-      _ThemePreset('AMOLED', 'Saf siyah, gümüş detaylar', Colors.black, const Color(0xffcbd5e1), const Color(0xff111111)),
-      _ThemePreset('Aydınlık', 'Porselen ve yumuşak mürekkep', const Color(0xfff8fafc), const Color(0xff818cf8), const Color(0xffe2e8f0), isLight: true),
-      _ThemePreset('Yüksek kontrast', 'Belirgin çizgiler, net okunurluk', Colors.black, const Color(0xfffacc15), const Color(0xff181818)),
+      _ThemePreset(
+        'QubeCord Klasik',
+        'Grafit ve yumuşak lavanta',
+        const Color(0xff18191d),
+        const Color(0xff8e75ff),
+        const Color(0xff232428),
+      ),
+      _ThemePreset(
+        'Gece',
+        'Derin lacivert, sakin mavi',
+        const Color(0xff0d131f),
+        const Color(0xff4f8eff),
+        const Color(0xff141c2e),
+      ),
+      _ThemePreset(
+        'Okyanus',
+        'Koyu petrol ve deniz camı',
+        const Color(0xff081c1c),
+        const Color(0xff2dd4bf),
+        const Color(0xff0e2727),
+      ),
+      _ThemePreset(
+        'Orman',
+        'Doğal tonlar, adaçayı vurgular',
+        const Color(0xff131c13),
+        const Color(0xffa3e635),
+        const Color(0xff1b261b),
+      ),
+      _ThemePreset(
+        'Gün batımı',
+        'Sıcak taş ve şampanya',
+        const Color(0xff1f1a16),
+        const Color(0xfffbbf24),
+        const Color(0xff29231e),
+      ),
+      _ThemePreset(
+        'Gül',
+        'Dumanlı mürdüm, pudra detaylar',
+        const Color(0xff21141b),
+        const Color(0xfff472b6),
+        const Color(0xff2d1c25),
+      ),
+      _ThemePreset(
+        'AMOLED',
+        'Saf siyah, gümüş detaylar',
+        Colors.black,
+        const Color(0xffcbd5e1),
+        const Color(0xff111111),
+      ),
+      _ThemePreset(
+        'Aydınlık',
+        'Porselen ve yumuşak mürekkep',
+        const Color(0xfff8fafc),
+        const Color(0xff818cf8),
+        const Color(0xffe2e8f0),
+        isLight: true,
+      ),
+      _ThemePreset(
+        'Yüksek kontrast',
+        'Belirgin çizgiler, net okunurluk',
+        Colors.black,
+        const Color(0xfffacc15),
+        const Color(0xff181818),
+      ),
     ];
 
     return Column(
@@ -517,7 +588,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => setState(() => _appearanceSubTab = i),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: _appearanceSubTab == i
                           ? const Color(0xff252732)
@@ -628,7 +702,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
               onTap: () {
                 setState(() => _selectedThemeIndex = index);
                 widget.model.setTheme(
-                  t.isLight ? AppThemePreference.light : AppThemePreference.dark,
+                  t.isLight
+                      ? AppThemePreference.light
+                      : AppThemePreference.dark,
                 );
               },
               child: Container(
@@ -711,7 +787,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
                             shape: BoxShape.circle,
                             color: Color(0xff8e75ff),
                           ),
-                          child: const Icon(Icons.check, size: 12, color: Colors.white),
+                          child: const Icon(
+                            Icons.check,
+                            size: 12,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                   ],
@@ -754,17 +834,37 @@ class _SettingsDialogState extends State<SettingsDialog> {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _buildColorPickerBox('Vurgu rengi', const Color(0xff8e75ff))),
+            Expanded(
+              child: _buildColorPickerBox(
+                'Vurgu rengi',
+                const Color(0xff8e75ff),
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: _buildColorPickerBox('Uygulama arka planı', const Color(0xff18191d))),
+            Expanded(
+              child: _buildColorPickerBox(
+                'Uygulama arka planı',
+                const Color(0xff18191d),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _buildColorPickerBox('Panel rengi', const Color(0xff1e1f26))),
+            Expanded(
+              child: _buildColorPickerBox(
+                'Panel rengi',
+                const Color(0xff1e1f26),
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: _buildColorPickerBox('Sohbet arka planı', const Color(0xff121316))),
+            Expanded(
+              child: _buildColorPickerBox(
+                'Sohbet arka planı',
+                const Color(0xff121316),
+              ),
+            ),
           ],
         ),
       ],
@@ -869,91 +969,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
   }
 
   Widget _buildAudioVideoTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Aygıt isimleri görünmüyorsa mikrofon izni ver. Görüşme sırasında seçim hemen uygulanır.',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 13),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff21232b),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              elevation: 0,
-            ),
-            child: const Text('Mikrofon iznini kontrol et'),
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildDropdownSetting(
-          label: 'Mikrofon',
-          value: _selectedMic,
-          items: const ['Sistem varsayılanı', 'Dahili Mikrofon', 'Harici Kulaklık'],
-          onChanged: (v) => setState(() => _selectedMic = v ?? _selectedMic),
-        ),
-        const SizedBox(height: 16),
-        _buildDropdownSetting(
-          label: 'Hoparlör',
-          value: _selectedSpeaker,
-          items: const ['Sistem varsayılanı', 'Hoparlör', 'Kulaklık (Audio Out)'],
-          onChanged: (v) => setState(() => _selectedSpeaker = v ?? _selectedSpeaker),
-        ),
-        const SizedBox(height: 16),
-        _buildDropdownSetting(
-          label: 'Kamera',
-          value: _selectedCamera,
-          items: const ['Sistem varsayılanı', 'Webcam HD', 'Sanal Kamera'],
-          onChanged: (v) => setState(() => _selectedCamera = v ?? _selectedCamera),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDropdownSetting({
-    required String label,
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xff949ba4), fontSize: 13),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: const Color(0xff1e1f26),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              dropdownColor: const Color(0xff1e1f26),
-              isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xff949ba4)),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              items: items.map((i) => DropdownMenuItem(value: i, child: Text(i))).toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
-    );
+    final model = widget.devices;
+    return model == null
+        ? const Text('Aygıt servisi bu ortamda kullanılamıyor.')
+        : DeviceSettings(model: model);
   }
 
   Widget _buildSoundsTab() {
@@ -981,7 +1000,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
           onChanged: (v) => setState(() => _messageSounds = v),
         ),
         _buildCheckboxTile(
-          title: 'Görüşmeye katılma, ayrılma, mikrofon, kamera ve yayın sesleri',
+          title:
+              'Görüşmeye katılma, ayrılma, mikrofon, kamera ve yayın sesleri',
           value: _roomSounds,
           onChanged: (v) => setState(() => _roomSounds = v),
         ),
@@ -1019,8 +1039,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xff21232b),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 elevation: 0,
               ),
               child: const Text('Arama sesini dene'),
@@ -1031,8 +1056,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xff21232b),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 elevation: 0,
               ),
               child: const Text('Mesaj sesini dene'),
@@ -1068,7 +1098,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 color: value ? const Color(0xff8e75ff) : Colors.transparent,
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
-                  color: value ? const Color(0xff8e75ff) : const Color(0xff4a4d5a),
+                  color: value
+                      ? const Color(0xff8e75ff)
+                      : const Color(0xff4a4d5a),
                   width: 1.5,
                 ),
               ),
@@ -1108,7 +1140,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           activeTrackColor: const Color(0xff8e75ff),
-          title: const Text('Hareketi azalt', style: TextStyle(color: Colors.white)),
+          title: const Text(
+            'Hareketi azalt',
+            style: TextStyle(color: Colors.white),
+          ),
           subtitle: const Text(
             'Arayüz geçişlerindeki animasyonları azaltır.',
             style: TextStyle(color: Color(0xff949ba4)),
@@ -1173,7 +1208,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
             counterText: '',
             filled: true,
             fillColor: const Color(0xff1e1f26),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xff27282e)),
@@ -1188,10 +1226,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     );
   }
 
-  Widget _buildReadOnlyField({
-    required String label,
-    required String value,
-  }) {
+  Widget _buildReadOnlyField({required String label, required String value}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

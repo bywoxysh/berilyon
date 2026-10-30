@@ -6,10 +6,12 @@ import '../../../core/config/service_config.dart';
 import '../../models/media_participant.dart';
 import '../../models/call.dart';
 import 'media_service.dart';
+import 'livekit_devices_service.dart';
 
 class LiveKitMediaService extends MediaService {
-  LiveKitMediaService(this.config);
+  LiveKitMediaService(this.config, {this.devices});
   final ServiceConfig config;
+  final LiveKitDevicesService? devices;
   bool _everConnected = false;
   Room? _room;
   bool _closed = false;
@@ -83,6 +85,8 @@ class LiveKitMediaService extends MediaService {
         await room.dispose();
         return;
       }
+      await devices?.attach(room);
+      if (_closed || gen != _generation) return;
       await setMicrophone(true);
       if (_closed || gen != _generation) {
         await room.disconnect();
@@ -144,6 +148,7 @@ class LiveKitMediaService extends MediaService {
     _generation++;
     final room = _room;
     _room = null;
+    if (room != null) devices?.detach(room);
     room?.removeListener(_changed);
     for (final track in _owned) {
       try {

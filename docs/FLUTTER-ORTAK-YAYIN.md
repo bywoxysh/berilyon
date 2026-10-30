@@ -12,8 +12,20 @@ altında açılır. Backend ve v1 sözleşmesi ortaktır.
   seçilen preset kimliği tercihlerde saklanmaz. Reset yalnızca yerel seçimi değiştirir.
 - `workspace_view.dart` ve ayarlar: sabit renkler uygulama temasını izlemiyor.
 - Görünüm alt sekmeleri aynı içeriği gösteriyor; ayrı panel/yazı/düzen akışları eksik.
-- Ses anahtarları ve aygıt seçimleri yalnızca dialog state'inde; gerçek
-  servis/kalıcı tercih bağlantıları ve bazı düğme işlevleri eksik.
+- Bildirim ses anahtarları yalnızca dialog state'inde; kalıcı tercih ve gerçek
+  ses servisi bağlantıları ile bazı düğme işlevleri eksik.
+
+### Aygıt düzeltmesi — 0.1.1+3
+
+Örnek cihaz adları kaldırıldı. LiveKit üzerinden gerçek mikrofon/hoparlör/kamera
+listesi, açık kullanıcı eylemiyle mikrofon izni, liste yenileme ve hata durumu
+bağlandı. İzin kontrolündeki geçici ses track'i yayımlanmadan durdurulup kapatılır.
+Seçim aktif Room'a uygulanır; görüşme öncesi seçim sonraki Room'a bağlanır.
+Seçimler yalnızca uygulama oturumunda tutulur; kalıcı cihaz tercihi değildir.
+Tarayıcı/iOS hoparlör seçimi bu sürümde kapalıdır ve sistem/tarayıcı kontrolü
+olarak açıklanır. Beş repository testi dahil 105 test geçti. Gerçek Windows
+donanımı, mikrofon sesi, görüşme sırasında geçiş ve kamera izinleri cihazda
+ayrıca doğrulanmalıdır. Bu düzeltme tema ve bildirim seslerini tamamlamaz.
 
 Bu kusurlar giderilmeden tema kartlarını veya ses/aygıt ekranlarını tamamlanmış
 kabul etmeyin. Mevcut unit testlerinin geçmesi bu işlevlerin kabulü değildir.

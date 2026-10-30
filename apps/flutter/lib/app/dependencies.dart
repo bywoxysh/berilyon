@@ -20,6 +20,9 @@ import '../data/repositories/remote_calls_repository.dart';
 import '../data/services/qubecord_api_service.dart';
 import '../data/services/profile_image_service.dart';
 import '../data/services/media/livekit_media_service.dart';
+import '../data/services/media/livekit_devices_service.dart';
+import '../data/repositories/devices_repository.dart';
+import '../features/settings/view_models/devices_view_model.dart';
 import '../features/auth/view_models/auth_view_model.dart';
 import '../features/chat/view_models/workspace_view_model.dart';
 import '../features/chat/view_models/people_search_view_model.dart';
@@ -45,6 +48,9 @@ class AppDependencies {
       LocalPreferencesService(config.origin.origin),
     );
     preferences = PreferencesViewModel(preferencesRepository);
+    devicesService = LiveKitDevicesService();
+    devicesRepository = DevicesRepository(devicesService);
+    devices = DevicesViewModel(devicesRepository);
     updatesRepository = UpdateRepository(createUpdateService());
     updates = UpdateViewModel(updatesRepository);
     updatesRepository.start();
@@ -56,6 +62,9 @@ class AppDependencies {
   late final AuthViewModel auth;
   late final PreferencesRepository preferencesRepository;
   late final PreferencesViewModel preferences;
+  late final LiveKitDevicesService devicesService;
+  late final DevicesRepository devicesRepository;
+  late final DevicesViewModel devices;
   late final UpdateRepository updatesRepository;
   late final UpdateViewModel updates;
   WorkspaceScope createWorkspace(Person me) => WorkspaceScope(this, me);
@@ -65,6 +74,8 @@ class AppDependencies {
     api.transport.close();
     preferences.dispose();
     preferencesRepository.dispose();
+    devices.dispose();
+    devicesRepository.dispose();
     updates.dispose();
     updatesRepository.dispose();
   }
@@ -74,7 +85,7 @@ class WorkspaceScope {
   WorkspaceScope(AppDependencies d, Person me) {
     calls = RemoteCallsRepository(
       d.api,
-      () => LiveKitMediaService(d.config),
+      () => LiveKitMediaService(d.config, devices: d.devicesService),
       me: me.id,
       onUnauthorized: () =>
           unawaited(d.session.expire().catchError((Object _) {})),
