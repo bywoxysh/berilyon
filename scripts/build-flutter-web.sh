@@ -13,6 +13,7 @@ bash "$flutter_runner" pub get --enforce-lockfile
 bash "$flutter_runner" analyze --no-pub
 bash "$flutter_runner" test --no-pub
 bash "$flutter_runner" build web --release --no-pub --no-web-resources-cdn \
+  --base-href /flutter/ \
   "--dart-define=QUBECORD_BUILD_NAME=$build_name" \
   "--dart-define=QUBECORD_BUILD_NUMBER=$build_number" \
   --dart-define=QUBECORD_UPDATE_CHANNEL=preview

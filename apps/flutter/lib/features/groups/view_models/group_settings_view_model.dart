@@ -70,8 +70,8 @@ class GroupSettingsViewModel extends ChangeNotifier {
   }) async {
     if (busy) return null;
     final title = name.trim(), about = description.trim();
-    if (title.isEmpty || title.length > 80 || about.length > 300) {
-      error = 'Grup adı 1-80, açıklama en çok 300 karakter olmalı.';
+    if (title.isEmpty || title.length > 80 || about.length > 500) {
+      error = 'Grup adı 1-80, açıklama en çok 500 karakter olmalı.';
       notifyListeners();
       return null;
     }

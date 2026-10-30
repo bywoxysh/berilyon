@@ -16,18 +16,21 @@ RUN = ROOT / '.runtime'
 BUILD = ROOT / 'apps/flutter/build/web'
 
 
-def main():
+def main(build=BUILD):
+    build = Path(build).resolve()
     for name in ('index.html', 'flutter_bootstrap.js', 'main.dart.js',
                  'assets/AssetManifest.bin.json', 'canvaskit/canvaskit.wasm'):
-        if not (BUILD / name).is_file():
+        if not (build / name).is_file():
             raise SystemExit(f'Build bundle is incomplete: {name}')
-    if list(BUILD.rglob('*.map')):
+    if list(build.rglob('*.map')):
         raise SystemExit('Public bundle must not contain source maps.')
+    if '<base href="/flutter/">' not in (build / 'index.html').read_text():
+        raise SystemExit('Build the Flutter candidate with --base-href /flutter/.')
     spec = importlib.util.spec_from_file_location('qc_preview', ROOT / 'scripts/preview.py')
     preview = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preview)
     release = RUN / 'flutter-web-releases' / str(time.time_ns())
-    shutil.copytree(BUILD, release)
+    shutil.copytree(build, release)
     current = RUN / 'flutter-web-current'
     if current.exists() and not current.is_symlink():
         raise SystemExit('Expected flutter-web-current to be a symlink.')

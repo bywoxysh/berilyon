@@ -219,7 +219,7 @@ class _LoginCard extends StatelessWidget {
                   const SizedBox(height: 30),
                   _AuthField(
                     controller: handle,
-                    hint: 'E-posta veya telefon numarası',
+                    hint: 'Kullanıcı adı',
                     icon: Icons.mail_outline_rounded,
                     autofillHints: const [AutofillHints.username],
                     textInputAction: TextInputAction.next,
@@ -264,11 +264,10 @@ class _LoginCard extends StatelessWidget {
                   const SizedBox(height: 24),
                   _PrimaryButton(busy: busy, onPressed: busy ? null : onSubmit),
                   const SizedBox(height: 18),
-                  const _OrDivider(),
-                  const SizedBox(height: 18),
-                  const _GoogleButton(),
-                  const SizedBox(height: 22),
-                  const _SignupFooter(),
+                  const Text(
+                    'Yönetilen QubeCord hesabınla giriş yap.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -319,6 +318,7 @@ class _BrandHeader extends StatelessWidget {
               fontSize: compact ? 32 : 38,
               fontWeight: FontWeight.bold,
               letterSpacing: -0.5,
+              fontFamily: 'QubeSans',
             ),
             children: const [
               TextSpan(
@@ -471,145 +471,4 @@ class _PrimaryButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    final line = Divider(
-      color: Colors.white.withValues(alpha: 0.16),
-      height: 1,
-    );
-    return Row(
-      children: [
-        Expanded(child: line),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'veya',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 14,
-            ),
-          ),
-        ),
-        Expanded(child: line),
-      ],
-    );
-  }
-}
-
-class _GoogleButton extends StatelessWidget {
-  const _GoogleButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {},
-          child: const SizedBox(
-            height: 54,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox.square(
-                    dimension: 22,
-                    child: CustomPaint(painter: _GoogleLogoPainter()),
-                  ),
-                  SizedBox(width: 10),
-                  Text(
-                    'Google ile devam et',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SignupFooter extends StatelessWidget {
-  const _SignupFooter();
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'Hesabın yok mu? ',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.75),
-            fontSize: 14,
-          ),
-        ),
-        InkWell(
-          onTap: () {},
-          child: const Text(
-            'Kayıt Ol',
-            style: TextStyle(
-              color: _accent,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  const _GoogleLogoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    paint.color = const Color(0xff4285f4);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), -0.5, 1.8, true, paint);
-
-    paint.color = const Color(0xff34a853);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 1.3, 1.2, true, paint);
-
-    paint.color = const Color(0xfffbbc05);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 2.5, 1.0, true, paint);
-
-    paint.color = const Color(0xffea4335);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 3.5, 1.2, true, paint);
-
-    paint.color = const Color(0xff181a24);
-    canvas.drawCircle(Offset(w / 2, h / 2), w * 0.28, paint);
-
-    paint.color = const Color(0xff4285f4);
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.45, h * 0.38, w * 0.52, h * 0.24),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

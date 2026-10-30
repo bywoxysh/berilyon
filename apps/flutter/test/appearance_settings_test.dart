@@ -144,3 +144,4 @@ void main() {
     expect(Color(model.value.accent!).r, 1.0);
   });
 }
+

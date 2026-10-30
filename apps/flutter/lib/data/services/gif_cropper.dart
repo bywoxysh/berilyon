@@ -3,13 +3,9 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-
-class GifCropException implements Exception {
-  const GifCropException(this.message);
-  final String message;
-  @override
-  String toString() => message;
-}
+import '../models/image_edit_failure.dart';
+import '../../core/media/encoded_image_size.dart';
+export '../models/image_edit_failure.dart';
 
 /// Crops an animated GIF frame by frame to the region the user picked and
 /// writes it back as a new GIF. No external package: the frames are decoded and
@@ -44,6 +40,11 @@ class GifCropper {
     try {
       if (codec.frameCount > _maxFrames) {
         throw const GifCropException('GIF çok uzun (en fazla 400 kare).');
+      }
+      final dimensions = encodedImageSize(source);
+      if (dimensions == null ||
+          dimensions.width * dimensions.height * codec.frameCount > 32000000) {
+        throw const GifCropException('GIF toplam kare boyutu çok büyük.');
       }
       for (var i = 0; i < codec.frameCount; i++) {
         final info = await codec.getNextFrame();

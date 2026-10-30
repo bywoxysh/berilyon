@@ -9,11 +9,14 @@ import '../../profile/view_models/profile_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
 import 'update_settings.dart';
+import 'device_settings.dart';
+import '../view_models/devices_view_model.dart';
 
 class SettingsDialog extends StatefulWidget {
   const SettingsDialog({
     super.key,
     required this.model,
+    this.devices,
     this.updates,
     this.profileModel,
     this.onLogout,
@@ -21,6 +24,7 @@ class SettingsDialog extends StatefulWidget {
   });
 
   final PreferencesViewModel model;
+  final DevicesViewModel? devices;
   final UpdateViewModel? updates;
   final ProfileViewModel? profileModel;
   final VoidCallback? onLogout;
@@ -37,16 +41,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
   late final TextEditingController _bioController;
   late final TextEditingController _usernameController;
   late final TextEditingController _discriminatorController;
-
-  bool _appSounds = true;
-  bool _callSounds = true;
-  bool _messageSounds = true;
-  bool _roomSounds = true;
-  double _volume = 1.0;
-
-  String _selectedMic = 'Sistem varsayılanı';
-  String _selectedSpeaker = 'Sistem varsayılanı';
-  String _selectedCamera = 'Sistem varsayılanı';
 
   @override
   void initState() {
@@ -497,246 +491,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
   Widget _buildAppearanceTab() => AppearanceSettings(model: widget.model);
 
   Widget _buildAudioVideoTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Aygıt isimleri görünmüyorsa mikrofon izni ver. Görüşme sırasında seçim hemen uygulanır.',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 13),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff21232b),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              elevation: 0,
-            ),
-            child: const Text('Mikrofon iznini kontrol et'),
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildDropdownSetting(
-          label: 'Mikrofon',
-          value: _selectedMic,
-          items: const [
-            'Sistem varsayılanı',
-            'Dahili Mikrofon',
-            'Harici Kulaklık',
-          ],
-          onChanged: (v) => setState(() => _selectedMic = v ?? _selectedMic),
-        ),
-        const SizedBox(height: 16),
-        _buildDropdownSetting(
-          label: 'Hoparlör',
-          value: _selectedSpeaker,
-          items: const [
-            'Sistem varsayılanı',
-            'Hoparlör',
-            'Kulaklık (Audio Out)',
-          ],
-          onChanged: (v) =>
-              setState(() => _selectedSpeaker = v ?? _selectedSpeaker),
-        ),
-        const SizedBox(height: 16),
-        _buildDropdownSetting(
-          label: 'Kamera',
-          value: _selectedCamera,
-          items: const ['Sistem varsayılanı', 'Webcam HD', 'Sanal Kamera'],
-          onChanged: (v) =>
-              setState(() => _selectedCamera = v ?? _selectedCamera),
-        ),
-      ],
-    );
+    final model = widget.devices;
+    return model == null
+        ? Text('Aygıt servisi bu ortamda kullanılamıyor.')
+        : DeviceSettings(model: model);
   }
 
-  Widget _buildDropdownSetting({
-    required String label,
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xff949ba4), fontSize: 13),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: const Color(0xff1e1f26),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              dropdownColor: const Color(0xff1e1f26),
-              isExpanded: true,
-              icon: const Icon(
-                Icons.keyboard_arrow_down,
-                color: Color(0xff949ba4),
-              ),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              items: items
-                  .map((i) => DropdownMenuItem(value: i, child: Text(i)))
-                  .toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSoundsTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Arama, mesaj ve görüşme seslerini kendine göre ayarla. Bu tercihler bu cihazda saklanır.',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 13),
-        ),
-        const SizedBox(height: 20),
-        _buildCheckboxTile(
-          title: 'Uygulama sesleri',
-          value: _appSounds,
-          onChanged: (v) => setState(() => _appSounds = v),
-        ),
-        _buildCheckboxTile(
-          title: 'Gelen ve giden arama sesi',
-          value: _callSounds,
-          onChanged: (v) => setState(() => _callSounds = v),
-        ),
-        _buildCheckboxTile(
-          title: 'Yeni mesaj sesi',
-          value: _messageSounds,
-          onChanged: (v) => setState(() => _messageSounds = v),
-        ),
-        _buildCheckboxTile(
-          title:
-              'Görüşmeye katılma, ayrılma, mikrofon, kamera ve yayın sesleri',
-          value: _roomSounds,
-          onChanged: (v) => setState(() => _roomSounds = v),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Bildirim ses seviyesi · %${(_volume * 100).round()}',
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: const Color(0xff8e75ff),
-            inactiveTrackColor: const Color(0xff27282e),
-            thumbColor: const Color(0xff8e75ff),
-            overlayColor: const Color(0xff8e75ff).withValues(alpha: 0.2),
-            trackHeight: 4,
-          ),
-          child: Slider(
-            value: _volume,
-            min: 0.0,
-            max: 1.0,
-            onChanged: (v) => setState(() => _volume = v),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xff21232b),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: const Text('Arama sesini dene'),
-            ),
-            const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xff21232b),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: const Text('Mesaj sesini dene'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCheckboxTile({
-    required String title,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () => onChanged(!value),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
-              ),
-            ),
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: value ? const Color(0xff8e75ff) : Colors.transparent,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: value
-                      ? const Color(0xff8e75ff)
-                      : const Color(0xff4a4d5a),
-                  width: 1.5,
-                ),
-              ),
-              child: value
-                  ? const Icon(Icons.check, size: 16, color: Colors.white)
-                  : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildSoundsTab() => const Text(
+    'Bildirim sesi özelleştirmeleri bu Flutter sürümünde henüz bağlı değil. '
+    'Mikrofon ve hoparlör seçimi için Ses ve kamera sekmesini kullan. '
+    'Bu bölüm görüşme sesini açıp kapatmaz.',
+  );
 
   Widget _buildAppTab() {
     return Column(

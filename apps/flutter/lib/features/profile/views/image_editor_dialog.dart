@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/media/encoded_image_size.dart';
 import '../../../data/models/app_preferences.dart';
-import '../../../data/services/gif_cropper.dart';
+import '../../../data/models/image_edit_failure.dart';
+import '../view_models/image_editor_view_model.dart';
 import '../../../ui/core/theme/qube_style.dart';
 
 const _outputSize = 512;
@@ -238,10 +239,11 @@ class _ImageEditorState extends State<_ImageEditor> {
     if (_exporting) return;
     setState(() => _exporting = true);
     try {
-      final bytes = await const GifCropper().crop(
+      final bytes = await ImageEditorViewModel().cropGif(
         widget.source,
         crop: crop,
-        offset: _offset,
+        dx: _offset.dx,
+        dy: _offset.dy,
         turns: _turns,
         scale: _geometry(_turns, _zoom, crop).scale,
         cropHeight: crop / widget.aspect,

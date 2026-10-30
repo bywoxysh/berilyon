@@ -198,7 +198,9 @@ class AppPreferences {
 
   factory AppPreferences.fromJson(Map<String, dynamic> v) {
     if (v['version'] != 1) return const AppPreferences();
-    final id = v['presetId'];
+    final oldPalette = v['palette'];
+    final id =
+        v['presetId'] ?? (oldPalette == 'midnight' ? 'night' : oldPalette);
     return AppPreferences(
       theme: _pick(v['theme'], AppThemePreference.values, _d.theme),
       reduceMotion: v['reduceMotion'] == true,
@@ -206,12 +208,12 @@ class AppPreferences {
           ? id
           : _d.presetId,
       accent: _color(v['accent']),
-      appBg: _color(v['appBg']),
+      appBg: _color(v['appBg'] ?? v['background']),
       panel: _color(v['panel']),
       chatBg: _color(v['chatBg']),
       text: _color(v['text']),
       text2: _color(v['text2']),
-      uiScale: _num(v['uiScale'], 0.8, 1.3, _d.uiScale),
+      uiScale: _num(v['uiScale'] ?? v['textScale'], 0.8, 1.3, _d.uiScale),
       fontSize: _num(v['fontSize'], 12, 18, _d.fontSize),
       fontFamily: _pick(v['fontFamily'], FontChoice.values, _d.fontFamily),
       fontWeight: _pick(
@@ -221,10 +223,14 @@ class AppPreferences {
       ),
       letterSpacing: _num(v['letterSpacing'], 0, 2, _d.letterSpacing),
       glowText: v['glowText'] == true,
-      density: _pick(v['density'], DensityChoice.values, _d.density),
+      density: _pick(
+        v['density'] ?? (v['compact'] == true ? 'compact' : null),
+        DensityChoice.values,
+        _d.density,
+      ),
       menuSide: _pick(v['menuSide'], MenuSide.values, _d.menuSide),
       memberPanel: _pick(
-        v['memberPanel'],
+        v['memberPanel'] ?? (v['showMembers'] == false ? 'hidden' : null),
         MemberPanelMode.values,
         _d.memberPanel,
       ),

@@ -108,7 +108,8 @@ class _QubeCordAppState extends State<QubeCordApp> {
         return MediaQuery(
           data: media.copyWith(
             textScaler: TextScaler.linear(
-              widget.dependencies.preferences.value.uiScale,
+              media.textScaler.scale(1) *
+                  widget.dependencies.preferences.value.uiScale,
             ),
             disableAnimations:
                 media.disableAnimations ||

@@ -183,7 +183,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
                   TextField(
                     controller: _about,
                     maxLines: 3,
-                    maxLength: 300,
+                    maxLength: 500,
                     decoration: const InputDecoration(labelText: 'Açıklama'),
                   ),
                   if (model.error != null) ...[

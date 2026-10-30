@@ -51,6 +51,7 @@ ThemeData appTheme(
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'QubeSans',
     colorScheme: colors,
     scaffoldBackgroundColor: style.appBg,
     canvasColor: style.panel,
@@ -96,6 +97,7 @@ TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
   final scaled = base.apply(
     fontSizeFactor: prefs.fontSize / 14,
     fontFamily: _family(prefs.fontFamily),
+    fontFamilyFallback: const ['QubeSans'],
     bodyColor: style.text,
     displayColor: style.text,
   );
@@ -132,7 +134,7 @@ TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
 }
 
 String? _family(FontChoice choice) => switch (choice) {
-  FontChoice.system => null,
+  FontChoice.system => 'QubeSans',
   FontChoice.segoe => 'Segoe UI',
   FontChoice.arial => 'Arial',
   FontChoice.verdana => 'Verdana',

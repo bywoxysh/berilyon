@@ -38,7 +38,9 @@ class PreferencesViewModel extends ChangeNotifier {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic> ||
           decoded['format'] != 'qubecord-theme' ||
-          decoded['preferences'] is! Map<String, dynamic>) {
+          decoded['version'] != 1 ||
+          decoded['preferences'] is! Map<String, dynamic> ||
+          (decoded['preferences'] as Map<String, dynamic>)['version'] != 1) {
         return false;
       }
       await _repository.update(

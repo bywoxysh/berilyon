@@ -163,6 +163,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         context: context,
         builder: (_) => SettingsDialog(
           model: widget.dependencies.preferences,
+          devices: widget.dependencies.devices,
           updates: widget.dependencies.updates,
           profileModel: profileModel,
           onLogout: () => widget.dependencies.auth.logout(),

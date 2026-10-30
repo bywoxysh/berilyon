@@ -42,9 +42,9 @@ def entry_page(url):
     safe = html.escape(url, quote=True)
     return f'''<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url={safe}">
+<meta http-equiv="refresh" content="0;url={safe}/flutter/">
 <title>QubeCord</title></head><body>
-<p><a href="{safe}">QubeCord uygulamasını aç</a></p>
+<p><a href="{safe}/flutter/">QubeCord uygulamasını aç</a></p>
 <p>Web ve masaüstü ortak Flutter arayüzünü kullanır.</p></body></html>'''
 
 def tunnel():
@@ -78,6 +78,7 @@ http {{
   server {{
     listen 127.0.0.1:5182;
     server_name localhost;
+    absolute_redirect off;
     client_max_body_size 11m;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
@@ -88,6 +89,10 @@ http {{
     proxy_read_timeout 90s;
     proxy_buffering off;
     proxy_request_buffering off;
+    location = / {{ return 302 /flutter/; }}
+    location ~ ^/(home|friends|groups|chat/[^/]+|group/[^/]+|invite/[^/]+)$ {{
+      return 302 "/flutter/#$uri";
+    }}
     location = /reference/ {{
       root {ROOT}/packages/web/dist;
       try_files /index.html =503;
@@ -105,14 +110,15 @@ http {{
     location /media/ {{ proxy_pass http://127.0.0.1:7980/; }}
     location /v1/ {{ proxy_pass http://127.0.0.1:3106; }}
     location /health/ {{ proxy_pass http://127.0.0.1:3106; }}
-    location / {{
-      root {RUN}/flutter-web-current;
-      try_files $uri $uri/ /index.html;
+    location /flutter/ {{
+      alias {RUN}/flutter-web-current/;
+      try_files $uri $uri/ /flutter/index.html;
       add_header Cache-Control "no-store" always;
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "same-origin" always;
       add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'" always;
     }}
+    location / {{ proxy_pass http://127.0.0.1:3106; }}
   }}
 }}
 '''

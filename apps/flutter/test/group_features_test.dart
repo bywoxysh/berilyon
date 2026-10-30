@@ -96,7 +96,7 @@ void main() {
     addTearDown(model.dispose);
     expect(await model.save(name: '  ', description: ''), isNull);
     expect(model.error, isNotNull);
-    expect(await model.save(name: 'a', description: 'x' * 301), isNull);
+    expect(await model.save(name: 'a', description: 'x' * 501), isNull);
     expect(repo.sent, isNull);
   });
 
@@ -223,3 +223,4 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+
