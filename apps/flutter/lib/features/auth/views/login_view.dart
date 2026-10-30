@@ -75,7 +75,7 @@ class _LoginViewState extends State<LoginView> {
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
+                        horizontal: 28,
                         vertical: 36,
                       ),
                       decoration: BoxDecoration(
