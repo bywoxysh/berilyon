@@ -18,6 +18,14 @@ import '../../profile/view_models/profile_view_model.dart';
 import '../../profile/views/person_profile_dialog.dart';
 import '../../settings/views/settings_dialog.dart';
 import 'message_search_dialog.dart';
+import '../../groups/view_models/group_settings_view_model.dart';
+import '../../groups/views/group_members_panel.dart';
+import '../../groups/views/group_settings_dialog.dart';
+import '../../../ui/core/bounded_memory_image.dart';
+import '../../../ui/core/data_image.dart';
+import '../../../ui/core/group_avatar.dart';
+import '../../../data/models/app_preferences.dart';
+import '../../../ui/core/theme/qube_style.dart';
 import '../../groups/views/create_group_dialog.dart';
 
 class WorkspaceHost extends StatefulWidget {
@@ -254,6 +262,18 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
+  Future<void> _groupSettings(Conversation group) async {
+    final model = GroupSettingsViewModel(_scope.repository, group);
+    try {
+      await showDialog<Conversation>(
+        context: context,
+        builder: (_) => GroupSettingsDialog(model: model),
+      );
+    } finally {
+      model.dispose();
+    }
+  }
+
   Future<void> _personProfile(Person person) async {
     if (person.id == widget.dependencies.auth.person?.id) {
       await _profile();
@@ -288,8 +308,6 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
@@ -319,6 +337,10 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           me: me,
           onBack: () => context.go('/home'),
           onInvite: () => _invite(vm.selected!),
+          onSettings:
+              vm.selected!.kind == 'group' && vm.selected!.ownerId == me.id
+              ? () => _groupSettings(vm.selected!)
+              : null,
           onSearch: _searchMessages,
           onProfile: _personProfile,
         );
@@ -364,11 +386,18 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   width: 28,
                   height: 28,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.flash_on, color: Color(0xffff5500), size: 24),
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.flash_on,
+                    color: QubeStyle.of(context).accent,
+                    size: 24,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              const Text('QubeCord', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'QubeCord',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ],
           ),
           actions: [
@@ -378,9 +407,11 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 height: 36,
                 margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xff161720),
+                  color: QubeStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: TextField(
                   controller: _filter,
@@ -388,11 +419,21 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   style: const TextStyle(fontSize: 13, color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Ara...',
-                    hintStyle: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.35)),
-                    prefixIcon: Icon(Icons.search, size: 16, color: Colors.white.withValues(alpha: 0.4)),
+                    hintStyle: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.4),
+                    ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ),
@@ -426,8 +467,20 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(me.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          Text(me.tag, style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.45))),
+                          Text(
+                            me.name,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            me.tag,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.white.withValues(alpha: 0.45),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -453,12 +506,88 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   ],
                 ),
               Expanded(
-                child: Row(
-                  children: [
-                    if (!mobile) SizedBox(width: 250, child: _sidebar(vm, me)),
-                    Expanded(child: content),
-                    if (width >= 1150 && !chat) SizedBox(width: 230, child: _rightSidebar(vm, me)),
-                  ],
+                child: Builder(
+                  builder: (context) {
+                    final style = QubeStyle.of(context);
+                    final showMembers = switch (style.memberPanel) {
+                      MemberPanelMode.auto => width >= 1150,
+                      MemberPanelMode.always => !mobile,
+                      MemberPanelMode.hidden => false,
+                    };
+                    Widget panel(double panelWidth, Widget child) => SizedBox(
+                      width: panelWidth,
+                      child: DecoratedBox(
+                        decoration: style.cardDecoration(),
+                        child: ClipRRect(
+                          borderRadius: style.borderRadius,
+                          child: child,
+                        ),
+                      ),
+                    );
+                    final menu = !mobile
+                        ? panel(style.menuWidth, _sidebar(vm, me))
+                        : null;
+                    final group = chat && vm.selected?.kind == 'group'
+                        ? vm.selected
+                        : null;
+                    final members = showMembers
+                        ? panel(
+                            style.memberWidth,
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    style.panel,
+                                    Color.alphaBlend(
+                                      style.accent.withValues(alpha: 0.32),
+                                      style.panel,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              child: group != null
+                                  ? GroupMembersPanel(
+                                      group: group,
+                                      online: vm.online,
+                                      me: me,
+                                      onInvite: () => _invite(group),
+                                      onSettings: group.ownerId == me.id
+                                          ? () => _groupSettings(group)
+                                          : null,
+                                      onProfile: _personProfile,
+                                    )
+                                  : _rightSidebar(vm, me),
+                            ),
+                          )
+                        : null;
+                    final gap = SizedBox(width: style.panelGap);
+                    return Padding(
+                      padding: EdgeInsets.all(mobile ? 0 : style.panelGap),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (menu != null && !style.menuRight) ...[menu, gap],
+                          Expanded(
+                            child: mobile
+                                ? content
+                                : DecoratedBox(
+                                    decoration: style.cardDecoration(
+                                      color: style.chatBg,
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: style.borderRadius,
+                                      child: content,
+                                    ),
+                                  ),
+                          ),
+                          if (members != null) ...[gap, members],
+                          if (menu != null && style.menuRight) ...[gap, menu],
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
               CallView(model: _scope.call, people: people),
@@ -509,7 +638,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: selected ? const Color(0xff22232f) : Colors.transparent,
+        color: selected ? QubeStyle.of(context).panelAlt : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -518,14 +647,22 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: selected ? Colors.white : Colors.white.withValues(alpha: 0.55)),
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.55),
+                ),
                 const SizedBox(width: 12),
                 Text(
                   label,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                    color: selected ? Colors.white : Colors.white.withValues(alpha: 0.75),
+                    color: selected
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
               ],
@@ -539,7 +676,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   Widget _rightSidebar(WorkspaceViewModel vm, Person me) {
     final onlineCount = vm.online.length;
     return Material(
-      color: const Color(0xff0e0f17),
+      color: QubeStyle.of(context).panel,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         children: [
@@ -595,10 +732,11 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   Widget _sidebar(WorkspaceViewModel vm, Person me) {
     final isHome = widget.path == '/home';
-    final isGroups = widget.path == '/groups' || widget.path.startsWith('/group/');
+    final isGroups =
+        widget.path == '/groups' || widget.path.startsWith('/group/');
 
     return Material(
-      color: const Color(0xff0e0f17),
+      color: QubeStyle.of(context).panel,
       child: Column(
         children: [
           const SizedBox(height: 10),
@@ -646,9 +784,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 ],
               ),
             ),
-            Expanded(
-              child: _conversationList(vm, me, groups: isGroups),
-            ),
+            Expanded(child: _conversationList(vm, me, groups: isGroups)),
           ] else
             const Expanded(child: SizedBox()),
           if (isHome)
@@ -656,7 +792,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xff161722),
+                color: QubeStyle.of(context).panelAlt,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
@@ -665,15 +801,29 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tag, size: 14, color: Colors.white.withValues(alpha: 0.6)),
+                      Icon(
+                        Icons.tag,
+                        size: 14,
+                        color: Colors.white.withValues(alpha: 0.6),
+                      ),
                       const SizedBox(width: 6),
-                      const Text('Grup sohbeti', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                      const Text(
+                        'Grup sohbeti',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Arkadaşlarınla tek sohbette buluş.',
-                    style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.45),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -682,11 +832,18 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                       onPressed: _createGroup,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                      child: const Text('Grup oluştur', style: TextStyle(fontSize: 12)),
+                      child: const Text(
+                        'Grup oluştur',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ],
@@ -698,12 +855,22 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               borderRadius: BorderRadius.circular(8),
               onTap: _appearance,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.palette_outlined, size: 16, color: Colors.white.withValues(alpha: 0.7)),
+                    Icon(
+                      Icons.palette_outlined,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.7),
+                    ),
                     const SizedBox(width: 10),
-                    const Text('Özelleştir', style: TextStyle(fontSize: 13, color: Colors.white)),
+                    const Text(
+                      'Özelleştir',
+                      style: TextStyle(fontSize: 13, color: Colors.white),
+                    ),
                   ],
                 ),
               ),
@@ -732,7 +899,10 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           padding: const EdgeInsets.all(16),
           child: Text(
             groups ? 'Henüz bir grubun yok.' : 'Henüz bir sohbetin yok.',
-            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.4)),
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.white.withValues(alpha: 0.4),
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -742,14 +912,17 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       itemCount: items.length,
       itemBuilder: (context, i) {
         final c = items[i];
-        final isSelected = widget.path == '/${c.kind == 'group' ? 'group' : 'chat'}/${c.id}';
+        final isSelected =
+            widget.path == '/${c.kind == 'group' ? 'group' : 'chat'}/${c.id}';
         final otherPerson = c.kind == 'direct'
             ? c.members.where((p) => p.id != me.id).firstOrNull
             : null;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: Material(
-            color: isSelected ? const Color(0xff22232f) : Colors.transparent,
+            color: isSelected
+                ? QubeStyle.of(context).panelAlt
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
@@ -758,11 +931,13 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
-                    Avatar(
-                      person: otherPerson,
-                      label: c.title(me.id),
-                      size: 32,
-                    ),
+                    c.kind == 'group'
+                        ? GroupAvatar(group: c, size: 32)
+                        : Avatar(
+                            person: otherPerson,
+                            label: c.title(me.id),
+                            size: 32,
+                          ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -772,8 +947,12 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                             c.title(me.id),
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                              color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.85),
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.85),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -836,7 +1015,7 @@ class _FriendsViewState extends State<_FriendsView> {
   Widget _tabButton(String key, String label, {int? count}) {
     final active = _selectedTab == key;
     return Material(
-      color: active ? const Color(0xff22232f) : Colors.transparent,
+      color: active ? QubeStyle.of(context).panelAlt : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -848,7 +1027,9 @@ class _FriendsViewState extends State<_FriendsView> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: active ? FontWeight.bold : FontWeight.w500,
-              color: active ? Colors.white : Colors.white.withValues(alpha: 0.6),
+              color: active
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.6),
             ),
           ),
         ),
@@ -859,9 +1040,15 @@ class _FriendsViewState extends State<_FriendsView> {
   @override
   Widget build(BuildContext context) {
     final relationships = widget.model.relationships;
-    final acceptedRelationships = relationships.where((r) => r.state == 'accepted').toList();
-    final pendingIncoming = relationships.where((r) => r.state == 'pending' && r.to.id == widget.me.id).toList();
-    final pendingOutgoing = relationships.where((r) => r.state == 'pending' && r.from.id == widget.me.id).toList();
+    final acceptedRelationships = relationships
+        .where((r) => r.state == 'accepted')
+        .toList();
+    final pendingIncoming = relationships
+        .where((r) => r.state == 'pending' && r.to.id == widget.me.id)
+        .toList();
+    final pendingOutgoing = relationships
+        .where((r) => r.state == 'pending' && r.from.id == widget.me.id)
+        .toList();
     final totalPending = pendingIncoming.length + pendingOutgoing.length;
 
     List<Relationship> activeList;
@@ -909,11 +1096,19 @@ class _FriendsViewState extends State<_FriendsView> {
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Arkadaş ekle', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Arkadaş ekle',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
@@ -934,23 +1129,35 @@ class _FriendsViewState extends State<_FriendsView> {
             if (_selectedTab == 'add') ...[
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xff14151e),
+                  color: QubeStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
                 child: TextField(
                   controller: _query,
                   onSubmitted: (_) => _search.search(_query.text),
                   style: const TextStyle(fontSize: 13, color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Ad#0001 veya kullanıcı ID’si',
-                    hintStyle: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.35)),
+                    hintStyle: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
                     border: InputBorder.none,
                     suffixIcon: IconButton(
                       tooltip: 'Arkadaş ara',
                       onPressed: () => _search.search(_query.text),
-                      icon: const Icon(Icons.search, size: 20, color: Colors.white70),
+                      icon: const Icon(
+                        Icons.search,
+                        size: 20,
+                        color: Colors.white70,
+                      ),
                     ),
                   ),
                 ),
@@ -963,18 +1170,29 @@ class _FriendsViewState extends State<_FriendsView> {
               if (_search.error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(_search.error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  child: Text(
+                    _search.error!,
+                    style: const TextStyle(
+                      color: Colors.redAccent,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               const SizedBox(height: 12),
               ..._search.results.map(
                 (p) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xff15161f),
+                    color: QubeStyle.of(context).panelAlt,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       IconButton(
@@ -987,8 +1205,21 @@ class _FriendsViewState extends State<_FriendsView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
-                            Text(p.tag, style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45))),
+                            Text(
+                              p.name,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              p.tag,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.45),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -998,7 +1229,11 @@ class _FriendsViewState extends State<_FriendsView> {
                             await widget.model.requestFriend(p.id);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Arkadaşlık isteği gönderildi.')),
+                                const SnackBar(
+                                  content: Text(
+                                    'Arkadaşlık isteği gönderildi.',
+                                  ),
+                                ),
                               );
                             }
                           } catch (e) {
@@ -1008,10 +1243,18 @@ class _FriendsViewState extends State<_FriendsView> {
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.white.withValues(alpha: 0.1),
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
                         ),
-                        child: const Text('Ekle', style: TextStyle(fontSize: 12)),
+                        child: const Text(
+                          'Ekle',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -1024,7 +1267,10 @@ class _FriendsViewState extends State<_FriendsView> {
                   child: Center(
                     child: Text(
                       'Bekleyen arkadaşlık isteği yok.',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                 )
@@ -1035,11 +1281,16 @@ class _FriendsViewState extends State<_FriendsView> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xff15161f),
+                      color: QubeStyle.of(context).panelAlt,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.06),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
@@ -1052,10 +1303,22 @@ class _FriendsViewState extends State<_FriendsView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
                               Text(
-                                isIncoming ? 'Gelen arkadaşlık isteği' : 'İstek gönderildi',
-                                style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                p.name,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                isIncoming
+                                    ? 'Gelen arkadaşlık isteği'
+                                    : 'İstek gönderildi',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white.withValues(alpha: 0.45),
+                                ),
                               ),
                             ],
                           ),
@@ -1072,14 +1335,25 @@ class _FriendsViewState extends State<_FriendsView> {
                             style: FilledButton.styleFrom(
                               backgroundColor: Colors.white,
                               foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            child: const Text('Kabul et', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: const Text(
+                              'Kabul et',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           )
                         else
                           Text(
                             'Bekliyor',
-                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.4)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.4),
+                            ),
                           ),
                       ],
                     ),
@@ -1094,7 +1368,10 @@ class _FriendsViewState extends State<_FriendsView> {
                       _selectedTab == 'online'
                           ? 'Şu anda çevrimiçi arkadaşın yok.'
                           : 'Henüz bir arkadaşın yok. Yeni arkadaşlar ekleyebilirsin.',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                 )
@@ -1105,11 +1382,16 @@ class _FriendsViewState extends State<_FriendsView> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xff15161f),
+                      color: QubeStyle.of(context).panelAlt,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.06),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
@@ -1126,12 +1408,19 @@ class _FriendsViewState extends State<_FriendsView> {
                               children: [
                                 Text(
                                   p.name,
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '${p.tag} · ${isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1143,7 +1432,9 @@ class _FriendsViewState extends State<_FriendsView> {
                           color: Colors.white.withValues(alpha: 0.65),
                           onPressed: () async {
                             try {
-                              final c = await widget.model.create('direct', [p.id]);
+                              final c = await widget.model.create('direct', [
+                                p.id,
+                              ]);
                               widget.onMessage(c);
                             } catch (e) {
                               widget.model.showError(e);
@@ -1300,7 +1591,10 @@ class _HomeDashboardView extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = ((constraints.maxWidth - (12 * 3)) / 4).clamp(140.0, 300.0);
+        final cardWidth = ((constraints.maxWidth - (12 * 3)) / 4).clamp(
+          140.0,
+          300.0,
+        );
         return Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -1308,7 +1602,7 @@ class _HomeDashboardView extends StatelessWidget {
             return SizedBox(
               width: cardWidth,
               child: Material(
-                color: const Color(0xff14151e),
+                color: QubeStyle.of(context).panelAlt,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
@@ -1317,7 +1611,9 @@ class _HomeDashboardView extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.07),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1334,12 +1630,19 @@ class _HomeDashboardView extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(
                           item.title,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           item.desc,
-                          style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45)),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withValues(alpha: 0.45),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1355,10 +1658,13 @@ class _HomeDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentConversations(BuildContext context, List<Conversation> conversations) {
+  Widget _buildRecentConversations(
+    BuildContext context,
+    List<Conversation> conversations,
+  ) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xff12131b),
+        color: QubeStyle.of(context).panelAlt,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
       ),
@@ -1368,7 +1674,11 @@ class _HomeDashboardView extends StatelessWidget {
         children: [
           const Text(
             'Son Konuşmalar',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 12),
           if (conversations.isEmpty)
@@ -1376,7 +1686,10 @@ class _HomeDashboardView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'Henüz bir konuşman yok. Yeni mesaj ile başlayabilirsin.',
-                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.white.withValues(alpha: 0.4),
+                ),
               ),
             )
           else
@@ -1393,16 +1706,21 @@ class _HomeDashboardView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => onOpen(c),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       child: Row(
                         children: [
-                          Avatar(
-                            person: c.kind == 'direct'
-                                ? c.members.where((p) => p.id != me.id).firstOrNull
-                                : null,
-                            label: c.title(me.id),
-                            size: 40,
-                          ),
+                          c.kind == 'group'
+                              ? GroupAvatar(group: c, size: 40)
+                              : Avatar(
+                                  person: c.members
+                                      .where((p) => p.id != me.id)
+                                      .firstOrNull,
+                                  label: c.title(me.id),
+                                  size: 40,
+                                ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -1410,19 +1728,30 @@ class _HomeDashboardView extends StatelessWidget {
                               children: [
                                 Text(
                                   c.title(me.id),
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'Sohbete devam et',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                           IconButton(
                             tooltip: 'Sohbeti aç',
-                            icon: Icon(Icons.chat_bubble_outline, size: 18, color: Colors.white.withValues(alpha: 0.5)),
+                            icon: Icon(
+                              Icons.chat_bubble_outline,
+                              size: 18,
+                              color: Colors.white.withValues(alpha: 0.5),
+                            ),
                             onPressed: () => onOpen(c),
                           ),
                         ],
@@ -1478,7 +1807,8 @@ class _MountainPainter extends CustomPainter {
     backMountain.lineTo(0, h);
     backMountain.close();
 
-    final backPaint = Paint()..color = const Color(0xff221730).withValues(alpha: 0.9);
+    final backPaint = Paint()
+      ..color = const Color(0xff221730).withValues(alpha: 0.9);
     canvas.drawPath(backMountain, backPaint);
 
     final frontMountain = Path();
@@ -1549,7 +1879,11 @@ class _GroupsView extends StatelessWidget {
           children: [
             const Text(
               'Grupların',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
             const Spacer(),
             OutlinedButton(
@@ -1557,7 +1891,9 @@ class _GroupsView extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text('Davetle katıl'),
             ),
@@ -1567,10 +1903,15 @@ class _GroupsView extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Grup oluştur', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Grup oluştur',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -1581,45 +1922,61 @@ class _GroupsView extends StatelessWidget {
             child: Center(
               child: Text(
                 'Henüz bir grubun yok. Yeni bir grup oluşturabilirsin.',
-                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.45)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.white.withValues(alpha: 0.45),
+                ),
               ),
             ),
           )
         else
           LayoutBuilder(
             builder: (context, constraints) {
-              final cardWidth = ((constraints.maxWidth - 16) / 2).clamp(180.0, 320.0);
+              final cardWidth = ((constraints.maxWidth - 16) / 2).clamp(
+                180.0,
+                320.0,
+              );
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
                 children: groups.map((g) {
-                  final initial = g.title(me.id).isEmpty
-                      ? 'G'
-                      : g.title(me.id).substring(0, g.title(me.id).length.clamp(0, 2)).toUpperCase();
                   return SizedBox(
                     width: cardWidth,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xff15161f),
+                        color: QubeStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                        ),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
+                          SizedBox(
                             height: 70,
-                            color: const Color(0xff222432),
-                            alignment: Alignment.bottomLeft,
-                            padding: const EdgeInsets.all(12),
-                            child: CircleAvatar(
-                              radius: 18,
-                              backgroundColor: const Color(0xff3b4058),
-                              child: Text(
-                                initial,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ColoredBox(
+                                  color: QubeStyle.of(context).panelAlt,
+                                ),
+                                if (decodeDataImage(g.banner)
+                                    case final banner?)
+                                  BoundedMemoryImage(
+                                    bytes: banner,
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    fallback: const SizedBox.shrink(),
+                                  ),
+                                Positioned(
+                                  left: 12,
+                                  bottom: 8,
+                                  child: GroupAvatar(group: g, size: 40),
+                                ),
+                              ],
                             ),
                           ),
                           Padding(
@@ -1629,14 +1986,21 @@ class _GroupsView extends StatelessWidget {
                               children: [
                                 Text(
                                   g.title(me.id),
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${g.members.length} üye',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 InkWell(
@@ -1648,11 +2012,19 @@ class _GroupsView extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.white.withValues(alpha: 0.7),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.7,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white.withValues(alpha: 0.7)),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 14,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),

@@ -29,6 +29,13 @@ EncodedImageSize? encodedImageSize(Uint8List bytes) {
   int uint24(int offset) =>
       bytes[offset] | bytes[offset + 1] << 8 | bytes[offset + 2] << 16;
   try {
+    if ((text(0, 'GIF87a') || text(0, 'GIF89a')) && bytes.length >= 10) {
+      // GIF logical screen descriptor (GIF89a spec, section 18).
+      return EncodedImageSize(
+        data.getUint16(6, Endian.little),
+        data.getUint16(8, Endian.little),
+      );
+    }
     if (bytes.length >= 33 &&
         bytes[0] == 137 &&
         text(1, 'PNG') &&
@@ -102,3 +109,14 @@ EncodedImageSize? encodedImageSize(Uint8List bytes) {
   }
   return null;
 }
+
+/// True for GIF87a/GIF89a files. They are kept byte-for-byte so animation
+/// survives; every other format is re-encoded to a bounded PNG.
+bool isGifImage(Uint8List bytes) =>
+    bytes.length >= 10 &&
+    bytes[0] == 0x47 &&
+    bytes[1] == 0x49 &&
+    bytes[2] == 0x46 &&
+    bytes[3] == 0x38 &&
+    (bytes[4] == 0x37 || bytes[4] == 0x39) &&
+    bytes[5] == 0x61;

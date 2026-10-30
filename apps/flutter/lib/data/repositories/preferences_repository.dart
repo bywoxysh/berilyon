@@ -21,7 +21,7 @@ class PreferencesRepository extends ChangeNotifier {
     try {
       final raw = await _service.read();
       if (!_alive || revision != _revision || raw == null) return;
-      if (raw.length > 2048) throw const FormatException();
+      if (raw.length > 16384) throw const FormatException();
       _value = AppPreferences.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       if (!_alive || revision != _revision) return;

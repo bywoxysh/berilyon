@@ -1,0 +1,77 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../../data/models/app_preferences.dart';
+import '../../data/models/conversation.dart';
+import 'bounded_memory_image.dart';
+import 'data_image.dart';
+import 'theme/qube_style.dart';
+
+/// A group's profile picture (animated when it is a GIF), or its initials.
+class GroupAvatar extends StatefulWidget {
+  const GroupAvatar({super.key, required this.group, this.size = 40});
+
+  final Conversation group;
+  final double size;
+
+  @override
+  State<GroupAvatar> createState() => _GroupAvatarState();
+}
+
+class _GroupAvatarState extends State<GroupAvatar> {
+  String? _source;
+  Uint8List? _bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = widget.group.icon;
+    if (icon != _source) {
+      _source = icon;
+      _bytes = decodeDataImage(icon);
+    }
+    final name = widget.group.name ?? 'Grup';
+    final size = widget.size;
+    final initials = Center(
+      child: Text(
+        name.trim().isEmpty
+            ? '?'
+            : name.trim().characters.take(2).toString().toUpperCase(),
+        style: TextStyle(
+          fontSize: size * .38,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+    final radius = switch (QubeStyle.of(context).avatarShape) {
+      AvatarShape.circle => size / 2,
+      AvatarShape.rounded => size * .3,
+      AvatarShape.square => 3.0,
+    };
+    return Semantics(
+      label: name,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox.square(
+          dimension: size,
+          child: _bytes == null
+              ? ColoredBox(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.55),
+                  child: initials,
+                )
+              : BoundedMemoryImage(
+                  bytes: _bytes!,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * 3).round(),
+                  fallback: initials,
+                ),
+        ),
+      ),
+    );
+  }
+}

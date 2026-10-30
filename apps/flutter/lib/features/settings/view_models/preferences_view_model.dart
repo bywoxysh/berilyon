@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/models/app_preferences.dart';
@@ -10,10 +12,44 @@ class PreferencesViewModel extends ChangeNotifier {
   final PreferencesRepository _repository;
   AppPreferences get value => _repository.value;
   String? get error => _repository.error;
+
   Future<void> setTheme(AppThemePreference theme) =>
       _repository.update(value.copyWith(theme: theme));
+
   Future<void> setReduceMotion(bool enabled) =>
       _repository.update(value.copyWith(reduceMotion: enabled));
+
+  Future<void> update(AppPreferences Function(AppPreferences current) change) =>
+      _repository.update(change(value));
+
+  Future<void> reset() => _repository.update(const AppPreferences());
+
+  String exportTheme() => const JsonEncoder.withIndent('  ').convert({
+    'format': 'qubecord-theme',
+    'version': 1,
+    'preferences': value.toJson(),
+  });
+
+  /// Applies a theme file; returns false (and changes nothing) when the file
+  /// is not a QubeCord theme.
+  Future<bool> importTheme(String raw) async {
+    try {
+      if (raw.length > 256 * 1024) return false;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['format'] != 'qubecord-theme' ||
+          decoded['preferences'] is! Map<String, dynamic>) {
+        return false;
+      }
+      await _repository.update(
+        AppPreferences.fromJson(decoded['preferences'] as Map<String, dynamic>),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   void dispose() {
     _repository.removeListener(notifyListeners);

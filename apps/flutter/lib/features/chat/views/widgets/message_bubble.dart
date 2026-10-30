@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../data/models/app_preferences.dart';
 import '../../../../data/models/chat_message.dart';
 import '../../../../data/models/person.dart';
 import '../../../../ui/core/avatar.dart';
+import '../../../../ui/core/theme/qube_style.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -15,97 +17,169 @@ class MessageBubble extends StatelessWidget {
     required this.onDelete,
     this.onProfile,
   });
+
   final ChatMessage message;
   final Person? author;
   final bool mine;
   final void Function(Attachment) onFile;
   final VoidCallback onEdit, onDelete;
   final VoidCallback? onProfile;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (onProfile != null)
-            Semantics(
-              container: true,
-              label: '${author?.name ?? 'Kullanıcı'} profilini aç',
-              button: true,
-              excludeSemantics: true,
-              onTap: onProfile,
-              child: InkWell(
-                onTap: onProfile,
-                borderRadius: BorderRadius.circular(24),
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Center(child: Avatar(person: author, size: 34)),
-                ),
-              ),
-            )
-          else
-            Avatar(person: author, size: 34),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      author?.name ?? 'Kullanıcı',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      '${message.createdAt.toLocal().hour.toString().padLeft(2, '0')}:${message.createdAt.toLocal().minute.toString().padLeft(2, '0')}${message.editedAt != null ? ' · düzenlendi' : ''}',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-                if (message.text.isNotEmpty)
-                  Semantics(
-                    container: true,
-                    label: message.text,
-                    child: ExcludeSemantics(
-                      child: SelectableText(message.text),
-                    ),
-                  ),
-                ...message.attachments.map(
-                  (a) => Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: OutlinedButton.icon(
-                      onPressed: () => onFile(a),
-                      icon: Icon(
-                        a.mime.startsWith('image/')
-                            ? Icons.image_outlined
-                            : Icons.attach_file,
-                      ),
-                      label: Text(
-                        '${a.name} · ${(a.size / 1024).ceil()} KB',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context) {
+    final style = QubeStyle.of(context);
+    final kind = style.messageStyle;
+    final compact = kind == MessageStyle.compact;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: switch (kind) {
+          MessageStyle.classic => const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 8,
+          ),
+          MessageStyle.compact => const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 2,
+          ),
+          MessageStyle.bubbles => const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 6,
+          ),
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (style.showAvatars) ...[
+              _avatar(compact ? 26 : 34, compact ? 40 : 48),
+              SizedBox(width: compact ? 8 : 12),
+            ],
+            Expanded(child: _content(context, style, kind)),
+            if (mine) _menu(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar(double size, double tapSize) {
+    if (onProfile == null) return Avatar(person: author, size: size);
+    return Semantics(
+      container: true,
+      label: '${author?.name ?? 'Kullanıcı'} profilini aç',
+      button: true,
+      excludeSemantics: true,
+      onTap: onProfile,
+      child: InkWell(
+        onTap: onProfile,
+        borderRadius: BorderRadius.circular(tapSize / 2),
+        child: SizedBox.square(
+          dimension: tapSize,
+          child: Center(
+            child: Avatar(person: author, size: size),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, QubeStyle style, MessageStyle kind) {
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _header(context, style),
+        if (message.text.isNotEmpty) _text(style),
+        for (final a in message.attachments) _attachment(a),
+      ],
+    );
+    if (kind != MessageStyle.bubbles) return body;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            color: mine ? style.accent.withValues(alpha: 0.18) : style.panelAlt,
+            borderRadius: BorderRadius.circular(
+              style.radius.clamp(6.0, 20.0).toDouble(),
+            ),
+            border: Border.all(
+              color: mine ? style.accent.withValues(alpha: 0.35) : style.border,
             ),
           ),
-          if (mine)
-            PopupMenuButton<String>(
-              tooltip: 'Mesaj işlemleri',
-              onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                PopupMenuItem(value: 'delete', child: Text('Sil')),
-              ],
-            ),
-        ],
+          child: body,
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, QubeStyle style) {
+    final time = _timeText(style.showTimes);
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          author?.name ?? 'Kullanıcı',
+          style: TextStyle(fontWeight: FontWeight.w600, color: style.text),
+        ),
+        if (time != null)
+          Text(
+            time,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: style.text2),
+          ),
+      ],
+    );
+  }
+
+  String? _timeText(bool showTimes) {
+    final edited = message.editedAt != null;
+    if (!showTimes) return edited ? 'düzenlendi' : null;
+    final t = message.createdAt.toLocal();
+    final clock =
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return edited ? '$clock · düzenlendi' : clock;
+  }
+
+  Widget _text(QubeStyle style) => Semantics(
+    container: true,
+    label: message.text,
+    child: ExcludeSemantics(
+      child: SelectableText(
+        message.text,
+        style: TextStyle(
+          fontSize: style.messageFontSize,
+          height: style.messageLineHeight,
+          color: style.text,
+        ),
       ),
     ),
+  );
+
+  Widget _attachment(Attachment a) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: OutlinedButton.icon(
+      onPressed: () => onFile(a),
+      icon: Icon(
+        a.mime.startsWith('image/') ? Icons.image_outlined : Icons.attach_file,
+      ),
+      label: Text(
+        '${a.name} · ${(a.size / 1024).ceil()} KB',
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+  );
+
+  Widget _menu() => PopupMenuButton<String>(
+    tooltip: 'Mesaj işlemleri',
+    onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+      PopupMenuItem(value: 'delete', child: Text('Sil')),
+    ],
   );
 }

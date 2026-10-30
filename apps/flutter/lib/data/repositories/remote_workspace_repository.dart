@@ -21,6 +21,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     required this.onUnauthorized,
     required this.files,
     required this.normalizeProfileImage,
+    this.normalizeBannerImage,
     required this.onPerson,
     this.onServiceEvent,
     this.onRecovered,
@@ -30,6 +31,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   final UserFilesService files;
   final UserClipboardService clipboard;
   final Future<String> Function(Uint8List) normalizeProfileImage;
+  final Future<String> Function(Uint8List)? normalizeBannerImage;
   final EventsClient _events;
   final void Function() onUnauthorized;
   final void Function(Person) onPerson;
@@ -384,10 +386,52 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }
 
   @override
-  Future<String?> pickProfileImage() async {
+  Future<Conversation> updateGroupProfile(
+    String id,
+    Map<String, dynamic> values,
+  ) async {
+    final group = await _authorized(() => _api.groupProfile(id, values));
+    if (_alive) {
+      _conversations = [
+        for (final c in _conversations) c.id == group.id ? group : c,
+      ];
+      _structureMutation++;
+      _notify();
+    }
+    return group;
+  }
+
+  @override
+  Future<String?> pickGroupImage({
+    required bool banner,
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  }) async {
     final file = await files.pick();
     if (file == null || !_alive) return null;
-    return normalizeProfileImage(file.bytes);
+    var bytes = file.bytes;
+    if (edit != null) {
+      final edited = await edit(bytes);
+      if (edited == null || !_alive) return null;
+      bytes = edited;
+    }
+    return (banner
+        ? (normalizeBannerImage ?? normalizeProfileImage)
+        : normalizeProfileImage)(bytes);
+  }
+
+  @override
+  Future<String?> pickProfileImage({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  }) async {
+    final file = await files.pick();
+    if (file == null || !_alive) return null;
+    var bytes = file.bytes;
+    if (edit != null) {
+      final edited = await edit(bytes);
+      if (edited == null || !_alive) return null;
+      bytes = edited;
+    }
+    return normalizeProfileImage(bytes);
   }
 
   @override

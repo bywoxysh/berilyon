@@ -9,7 +9,12 @@ import '../../core/media/encoded_image_size.dart';
 /// A client-side size/metadata boundary, not a replacement for server validation.
 class ProfileImageService {
   const ProfileImageService();
-  Future<String> normalize(Uint8List bytes) async {
+
+  /// Banners are wide and need more pixels than a 512 px profile picture.
+  Future<String> normalizeBanner(Uint8List bytes) =>
+      normalize(bytes, maxSide: 1200);
+
+  Future<String> normalize(Uint8List bytes, {int maxSide = 512}) async {
     if (bytes.isEmpty || bytes.length > 1048576) {
       throw const ApiProblem(413, 'profile_image_too_large');
     }
@@ -17,10 +22,18 @@ class ProfileImageService {
     if (size == null || !size.allowed) {
       throw const ApiProblem(400, 'invalid_profile_image');
     }
+    if (isGifImage(bytes)) {
+      // Re-encoding would flatten the animation; bound the decoded size instead.
+      final gifLimit = max(1024, maxSide);
+      if (size.width > gifLimit || size.height > gifLimit) {
+        throw const ApiProblem(400, 'invalid_profile_image');
+      }
+      return 'data:image/gif;base64,${base64Encode(bytes)}';
+    }
     ui.Codec? codec;
     ui.Image? image;
     try {
-      final scale = min(1.0, 512 / max(size.width, size.height));
+      final scale = min(1.0, maxSide / max(size.width, size.height));
       codec = await ui.instantiateImageCodec(
         bytes,
         targetWidth: max(1, (size.width * scale).round()),

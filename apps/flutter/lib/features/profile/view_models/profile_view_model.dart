@@ -25,13 +25,15 @@ class ProfileViewModel extends ChangeNotifier {
     color: person.color,
     avatar: _avatar,
   );
-  Future<void> pickImage() async {
+  Future<void> pickImage({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  }) async {
     if (_busy) return;
     _busy = true;
     _error = null;
     _notify();
     try {
-      final image = await _repository.pickProfileImage();
+      final image = await _repository.pickProfileImage(edit: edit);
       if (_alive && image != null) {
         _avatar = image;
         _imageChanged = true;
@@ -81,7 +83,7 @@ class ProfileViewModel extends ChangeNotifier {
       });
       return _alive;
     } catch (e) {
-      if (_alive) _error = readableProblem(e);
+      if (_alive) _error = gifRefusal(e, [_avatar]) ?? readableProblem(e);
       return false;
     } finally {
       _busy = false;

@@ -5,7 +5,9 @@ import '../../../data/models/chat_message.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/draft_edit.dart';
+import '../../../ui/core/theme/qube_style.dart';
 import '../../calls/view_models/call_view_model.dart';
+import '../../groups/views/group_header.dart';
 import '../view_models/workspace_view_model.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/emoji_picker_dialog.dart';
@@ -18,6 +20,7 @@ class ChatView extends StatefulWidget {
     required this.me,
     required this.onBack,
     this.onInvite,
+    this.onSettings,
     this.onSearch,
     this.onProfile,
   });
@@ -25,7 +28,7 @@ class ChatView extends StatefulWidget {
   final CallViewModel calls;
   final Person me;
   final VoidCallback onBack;
-  final VoidCallback? onInvite;
+  final VoidCallback? onInvite, onSettings;
   final VoidCallback? onSearch;
   final void Function(Person)? onProfile;
   @override
@@ -191,91 +194,136 @@ class _ChatViewState extends State<ChatView> {
       widget.me.id: widget.me,
     };
     final messages = widget.model.messages;
+    final isGroup = c.kind == 'group';
+    // The group profile is pinned above the list and never scrolls away; an
+    // empty group also shows the "chat starts here" note.
+    final showIntro =
+        isGroup &&
+        messages.isEmpty &&
+        widget.model.pending.isEmpty &&
+        !widget.model.hasHistory;
+    final total =
+        messages.length +
+        widget.model.pending.length +
+        (widget.model.hasHistory ? 1 : 0);
     return Column(
       children: [
-        Material(
-          color: Theme.of(context).colorScheme.surface,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                if (MediaQuery.sizeOf(context).width < 760)
-                  IconButton(
+        if (c.kind == 'group')
+          GroupProfileCard(
+            group: c,
+            leading: MediaQuery.sizeOf(context).width < 760
+                ? IconButton(
                     tooltip: 'Sohbetlere dön',
                     onPressed: widget.onBack,
                     icon: const Icon(Icons.arrow_back),
-                  ),
-                if (c.kind == 'direct' && widget.onProfile != null)
-                  IconButton(
-                    tooltip: 'Kullanıcı profilini aç',
-                    onPressed: () {
-                      final person = c.members
-                          .where((p) => p.id != widget.me.id)
-                          .firstOrNull;
-                      if (person != null) widget.onProfile!(person);
-                    },
-                    icon: Avatar(
-                      person: c.members
-                          .where((p) => p.id != widget.me.id)
-                          .firstOrNull,
-                      label: c.title(widget.me.id),
-                      size: 36,
-                    ),
                   )
-                else
-                  Avatar(label: c.title(widget.me.id), size: 36),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.title(widget.me.id),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        c.kind == 'group'
-                            ? '${c.members.length} kişi'
-                            : 'Özel sohbet',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ],
-                  ),
+                : null,
+            actions: [
+              if (widget.onSettings != null)
+                IconButton(
+                  tooltip: 'Grup ayarları',
+                  onPressed: widget.onSettings,
+                  icon: const Icon(Icons.settings_outlined),
                 ),
-                if (c.kind == 'group' && widget.onInvite != null)
-                  IconButton(
-                    tooltip: 'Davet bağlantısı',
-                    onPressed: widget.onInvite,
-                    icon: const Icon(Icons.person_add_alt),
-                  ),
-                if (widget.onSearch != null)
-                  IconButton(
-                    tooltip: 'Mesajlarda ara',
-                    onPressed: widget.onSearch,
-                    icon: const Icon(Icons.search),
-                  ),
-                IconButton.filledTonal(
-                  tooltip: 'Sesli görüşme başlat veya katıl',
-                  onPressed: widget.calls.phase == 'idle'
-                      ? () => widget.calls.start(c)
-                      : null,
-                  icon: const Icon(Icons.call_outlined),
+              if (widget.onSearch != null)
+                IconButton(
+                  tooltip: 'Mesajlarda ara',
+                  onPressed: widget.onSearch,
+                  icon: const Icon(Icons.search),
                 ),
-              ],
+              const SizedBox(width: 4),
+              FilledButton.tonalIcon(
+                onPressed: widget.calls.phase == 'idle'
+                    ? () => widget.calls.start(c)
+                    : null,
+                icon: const Icon(Icons.call_outlined, size: 18),
+                label: const Text('Grubu ara'),
+              ),
+            ],
+          )
+        else
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  if (MediaQuery.sizeOf(context).width < 760)
+                    IconButton(
+                      tooltip: 'Sohbetlere dön',
+                      onPressed: widget.onBack,
+                      icon: const Icon(Icons.arrow_back),
+                    ),
+                  if (c.kind == 'direct' && widget.onProfile != null)
+                    IconButton(
+                      tooltip: 'Kullanıcı profilini aç',
+                      onPressed: () {
+                        final person = c.members
+                            .where((p) => p.id != widget.me.id)
+                            .firstOrNull;
+                        if (person != null) widget.onProfile!(person);
+                      },
+                      icon: Avatar(
+                        person: c.members
+                            .where((p) => p.id != widget.me.id)
+                            .firstOrNull,
+                        label: c.title(widget.me.id),
+                        size: 36,
+                      ),
+                    )
+                  else
+                    Avatar(label: c.title(widget.me.id), size: 36),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title(widget.me.id),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          c.kind == 'group'
+                              ? '${c.members.length} kişi'
+                              : 'Özel sohbet',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (c.kind == 'group' && widget.onInvite != null)
+                    IconButton(
+                      tooltip: 'Davet bağlantısı',
+                      onPressed: widget.onInvite,
+                      icon: const Icon(Icons.person_add_alt),
+                    ),
+                  if (widget.onSearch != null)
+                    IconButton(
+                      tooltip: 'Mesajlarda ara',
+                      onPressed: widget.onSearch,
+                      icon: const Icon(Icons.search),
+                    ),
+                  IconButton.filledTonal(
+                    tooltip: 'Sesli görüşme başlat veya katıl',
+                    onPressed: widget.calls.phase == 'idle'
+                        ? () => widget.calls.start(c)
+                        : null,
+                    icon: const Icon(Icons.call_outlined),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         Expanded(
           child: messages.isEmpty && widget.model.loading
               ? const Center(child: CircularProgressIndicator())
+              : showIntro
+              ? const Center(child: _EmptyChat())
               : ListView.builder(
                   controller: _scroll,
                   reverse: true,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  itemCount:
-                      messages.length +
-                      widget.model.pending.length +
-                      (widget.model.hasHistory ? 1 : 0),
+                  itemCount: total,
                   itemBuilder: (context, index) {
                     final pending = widget.model.pending;
                     if (index < pending.length) {
@@ -397,6 +445,46 @@ class _ChatViewState extends State<ChatView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _EmptyChat extends StatelessWidget {
+  const _EmptyChat();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = QubeStyle.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: style.panelAlt,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: style.border),
+            ),
+            child: Icon(Icons.chat_outlined, size: 30, color: style.text2),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Sohbet burada başlıyor',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: style.text,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'İlk mesajı gönder, birlikte bir şeyler paylaş.',
+            style: TextStyle(fontSize: 14, color: style.text2),
+          ),
+        ],
+      ),
     );
   }
 }
