@@ -42,10 +42,10 @@ def entry_page(url):
     safe = html.escape(url, quote=True)
     return f'''<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url={safe}">
+<meta http-equiv="refresh" content="0;url={safe}/flutter/">
 <title>QubeCord</title></head><body>
-<p><a href="{safe}">QubeCord uygulamasını aç</a></p>
-<p>Flutter arayüz denemesi: <a href="{safe}/flutter/">önizlemeyi aç</a>.</p></body></html>'''
+<p><a href="{safe}/flutter/">QubeCord uygulamasını aç</a></p>
+<p>Web ve masaüstü ortak Flutter arayüzünü kullanır.</p></body></html>'''
 
 def tunnel():
     binary = ROOT.parent/'.tools/cloudflared'
@@ -88,7 +88,10 @@ http {{
     proxy_read_timeout 90s;
     proxy_buffering off;
     proxy_request_buffering off;
-    location = / {{ rewrite ^ /reference/ last; }}
+    location = / {{ return 302 /flutter/; }}
+    location ~ ^/(home|friends|groups|chat/[^/]+|group/[^/]+|invite/[^/]+)$ {{
+      return 302 "/flutter/#$uri";
+    }}
     location = /reference/ {{
       root {ROOT}/packages/web/dist;
       try_files /index.html =503;

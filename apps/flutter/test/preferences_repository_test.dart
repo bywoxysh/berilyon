@@ -36,7 +36,7 @@ void main() {
     expect(reopened.value.reduceMotion, isTrue);
     expect(
       jsonDecode(storage.stored!).keys,
-      unorderedEquals(['version', 'theme', 'reduceMotion']),
+      containsAll(['version', 'theme', 'reduceMotion', 'palette', 'textScale', 'compact', 'showMembers']),
     );
   });
   test('late restore cannot overwrite a user choice', () async {

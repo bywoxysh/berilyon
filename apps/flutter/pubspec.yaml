@@ -1,7 +1,7 @@
 name: qubecord_flutter
 description: QubeCord cross-platform client, Flutter migration preview.
 publish_to: none
-version: 0.1.1+3
+version: 0.1.1+4
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -31,9 +31,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: QubeSans
+      fonts:
+        - asset: assets/fonts/DejaVuSans.ttf
+        - asset: assets/fonts/DejaVuSans-Bold.ttf
+          weight: 700
   assets:
     - assets/branding/
     - assets/branding/qubecord-logo.png
     - assets/branding/qubecord-fox-logo.png
     - assets/branding/login-bg.jpg
     - assets/updater/windows-update.ps1
+    - assets/fonts/LICENSE-DejaVu.txt

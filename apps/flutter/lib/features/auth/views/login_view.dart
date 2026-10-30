@@ -47,31 +47,26 @@ class _LoginViewState extends State<LoginView> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              'assets/branding/login-bg.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                decoration: const BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(0.6, -0.2),
-                    radius: 1.4,
-                    colors: [
-                      Color(0xff4a1a08),
-                      Color(0xff180802),
-                      Color(0xff08080c),
-                    ],
-                  ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0.6, -0.2),
+                  radius: 1.4,
+                  colors: [
+                    Color(0xff4a1a08),
+                    Color(0xff180802),
+                    Color(0xff08080c),
+                  ],
                 ),
               ),
             ),
-            Container(
-              color: Colors.black.withValues(alpha: 0.35),
-            ),
-
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 24,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 400),
                     child: ClipRRect(
@@ -79,7 +74,10 @@ class _LoginViewState extends State<LoginView> {
                       child: BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 30,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xff12131a),
                             borderRadius: BorderRadius.circular(24),
@@ -112,7 +110,9 @@ class _LoginViewState extends State<LoginView> {
                                     child: Text(
                                       widget.model.error!,
                                       style: TextStyle(
-                                        color: Theme.of(context).colorScheme.error,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
                                         fontSize: 12,
                                       ),
                                       textAlign: TextAlign.center,
@@ -122,11 +122,13 @@ class _LoginViewState extends State<LoginView> {
                                 const SizedBox(height: 20),
                                 _buildSubmitButton(),
                                 const SizedBox(height: 18),
-                                _buildOrDivider(),
-                                const SizedBox(height: 18),
-                                _buildGoogleButton(),
-                                const SizedBox(height: 22),
-                                _buildFooter(),
+                                const Text(
+                                  'Yönetilen QubeCord hesabınla giriş yap.',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -178,11 +180,17 @@ class _LoginViewState extends State<LoginView> {
               fontSize: 26,
               fontWeight: FontWeight.bold,
               letterSpacing: -0.5,
-              fontFamily: 'Inter',
+              fontFamily: 'QubeSans',
             ),
             children: [
-              TextSpan(text: 'Qube', style: TextStyle(color: Colors.white)),
-              TextSpan(text: 'Cord', style: TextStyle(color: Color(0xffff5500))),
+              TextSpan(
+                text: 'Qube',
+                style: TextStyle(color: Colors.white),
+              ),
+              TextSpan(
+                text: 'Cord',
+                style: TextStyle(color: Color(0xffff5500)),
+              ),
             ],
           ),
         ),
@@ -198,7 +206,7 @@ class _LoginViewState extends State<LoginView> {
       autofillHints: const [AutofillHints.username],
       style: const TextStyle(color: Colors.white, fontSize: 14),
       decoration: InputDecoration(
-        hintText: 'E-posta veya telefon numarası',
+        hintText: 'Kullanıcı adı',
         hintStyle: TextStyle(
           color: Colors.white.withValues(alpha: 0.38),
           fontSize: 13,
@@ -210,7 +218,10 @@ class _LoginViewState extends State<LoginView> {
           color: Colors.white.withValues(alpha: 0.45),
           size: 19,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -225,11 +236,15 @@ class _LoginViewState extends State<LoginView> {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.error, width: 1.5),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 1.5,
+          ),
         ),
       ),
       textInputAction: TextInputAction.next,
-      validator: (v) => v == null || v.trim().isEmpty ? 'Kullanıcı adını yaz.' : null,
+      validator: (v) =>
+          v == null || v.trim().isEmpty ? 'Kullanıcı adını yaz.' : null,
     );
   }
 
@@ -258,12 +273,17 @@ class _LoginViewState extends State<LoginView> {
           tooltip: _visible ? 'Şifreyi gizle' : 'Şifreyi göster',
           onPressed: () => setState(() => _visible = !_visible),
           icon: Icon(
-            _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            _visible
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.white.withValues(alpha: 0.45),
             size: 19,
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -278,7 +298,10 @@ class _LoginViewState extends State<LoginView> {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.error, width: 1.5),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 1.5,
+          ),
         ),
       ),
       onFieldSubmitted: (_) => _login(),
@@ -330,7 +353,11 @@ class _LoginViewState extends State<LoginView> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ],
               ],
             ),
@@ -339,135 +366,4 @@ class _LoginViewState extends State<LoginView> {
       ),
     );
   }
-
-  Widget _buildOrDivider() {
-    return Row(
-      children: [
-        Expanded(
-          child: Divider(
-            color: Colors.white.withValues(alpha: 0.12),
-            height: 1,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'veya',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.35),
-              fontSize: 12,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Divider(
-            color: Colors.white.withValues(alpha: 0.12),
-            height: 1,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGoogleButton() {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xff181a24).withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {},
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildGoogleIcon(),
-                const SizedBox(width: 10),
-                const Text(
-                  'Google ile devam et',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGoogleIcon() {
-    return Container(
-      width: 18,
-      height: 18,
-      decoration: const BoxDecoration(shape: BoxShape.circle),
-      child: CustomPaint(
-        painter: _GoogleLogoPainter(),
-      ),
-    );
-  }
-
-  Widget _buildFooter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'Hesabın yok mu? ',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.45),
-            fontSize: 12,
-          ),
-        ),
-        InkWell(
-          onTap: () {},
-          child: const Text(
-            'Kayıt Ol',
-            style: TextStyle(
-              color: Color(0xffff5500),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    paint.color = const Color(0xff4285f4);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), -0.5, 1.8, true, paint);
-
-    paint.color = const Color(0xff34a853);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 1.3, 1.2, true, paint);
-
-    paint.color = const Color(0xfffbbc05);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 2.5, 1.0, true, paint);
-
-    paint.color = const Color(0xffea4335);
-    canvas.drawArc(Rect.fromLTWH(0, 0, w, h), 3.5, 1.2, true, paint);
-
-    paint.color = const Color(0xff181a24);
-    canvas.drawCircle(Offset(w / 2, h / 2), w * 0.28, paint);
-
-    paint.color = const Color(0xff4285f4);
-    canvas.drawRect(Rect.fromLTWH(w * 0.45, h * 0.38, w * 0.52, h * 0.24), paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

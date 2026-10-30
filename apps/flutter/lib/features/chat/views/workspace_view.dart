@@ -81,7 +81,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       builder: (dialogContext) => ListenableBuilder(
         listenable: search,
         builder: (dialogContext, _) => AlertDialog(
-          title: const Text('Yeni sohbet'),
+          title: Text('Yeni sohbet'),
           content: SizedBox(
             width: 400,
             height: 350,
@@ -89,13 +89,13 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               children: [
                 TextField(
                   controller: query,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Arkadaş etiketi veya kullanıcı adı',
                   ),
                   onSubmitted: (_) => search.search(query.text),
                 ),
-                const SizedBox(height: 12),
-                if (search.busy) const LinearProgressIndicator(),
+                SizedBox(height: 12),
+                if (search.busy) LinearProgressIndicator(),
                 if (search.error != null) Text(search.error!),
                 Expanded(
                   child: ListView(
@@ -134,7 +134,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Kapat'),
+              child: Text('Kapat'),
             ),
           ],
         ),
@@ -190,20 +190,20 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     final accepted = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Gruba katıl'),
+        title: Text('Gruba katıl'),
         content: TextField(
           controller: input,
-          decoration: const InputDecoration(labelText: 'Davet kodu'),
+          decoration: InputDecoration(labelText: 'Davet kodu'),
           maxLength: 48,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç'),
+            child: Text('Vazgeç'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, input.text),
-            child: const Text('Katıl'),
+            child: Text('Katıl'),
           ),
         ],
       ),
@@ -227,25 +227,25 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Gruba davet et'),
+          title: Text('Gruba davet et'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Bu bağlantı 7 gün geçerlidir. Bağlantıyı verdiğin kişiler gruba katılabilir.',
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               AccessibleSelectableText(link),
-              const SizedBox(height: 12),
-              const Text('Davet kodu'),
+              SizedBox(height: 12),
+              Text('Davet kodu'),
               AccessibleSelectableText(token),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Kapat'),
+              child: Text('Kapat'),
             ),
           ],
         ),
@@ -289,8 +289,6 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
@@ -300,7 +298,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     ]),
     builder: (context, _) {
       final me = widget.dependencies.auth.person;
-      if (me == null) return const SizedBox.shrink();
+      if (me == null) return SizedBox.shrink();
       final vm = _scope.workspace;
       final width = MediaQuery.sizeOf(context).width;
       final mobile = width < 760;
@@ -365,11 +363,15 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   width: 28,
                   height: 28,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.flash_on, color: Color(0xffff5500), size: 24),
+                  errorBuilder: (_, _, _) =>
+                      Icon(Icons.flash_on, color: Color(0xffff5500), size: 24),
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text('QubeCord', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              SizedBox(width: 8),
+              Text(
+                'QubeCord',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ],
           ),
           actions: [
@@ -377,58 +379,93 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               Container(
                 width: 260,
                 height: 36,
-                margin: const EdgeInsets.only(right: 12),
+                margin: EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xff161720),
+                  color: Theme.of(context).colorScheme.surfaceContainer,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.08),
+                  ),
                 ),
                 child: TextField(
                   controller: _filter,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 13, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Ara...',
-                    hintStyle: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.35)),
-                    prefixIcon: Icon(Icons.search, size: 16, color: Colors.white.withValues(alpha: 0.4)),
+                    hintStyle: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.35),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      size: 16,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.4),
+                    ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ),
             IconButton(
               tooltip: 'Yeni sohbet',
               onPressed: _newConversation,
-              icon: const Icon(Icons.edit_note_outlined, size: 20),
+              icon: Icon(Icons.edit_note_outlined, size: 20),
             ),
             IconButton(
               tooltip: 'Bildirimler',
               onPressed: () {},
-              icon: const Icon(Icons.notifications_none_outlined, size: 20),
+              icon: Icon(Icons.notifications_none_outlined, size: 20),
             ),
             IconButton(
               tooltip: 'Ayarlar',
               onPressed: _settings,
-              icon: const Icon(Icons.settings_outlined, size: 20),
+              icon: Icon(Icons.settings_outlined, size: 20),
             ),
             InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: _profile,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Avatar(person: me, size: 30),
                     if (width >= 850) ...[
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(me.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          Text(me.tag, style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.45))),
+                          Text(
+                            me.name,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            me.tag,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.45),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -436,29 +473,38 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
           ],
         ),
         body: SafeArea(
           child: Column(
             children: [
-              if (vm.loading) const LinearProgressIndicator(),
+              if (vm.loading) LinearProgressIndicator(),
               if (vm.error != null && !chat)
                 MaterialBanner(
                   content: Text(vm.error!),
                   actions: [
                     TextButton(
                       onPressed: vm.refresh,
-                      child: const Text('Yeniden dene'),
+                      child: Text('Yeniden dene'),
                     ),
                   ],
                 ),
               Expanded(
                 child: Row(
                   children: [
-                    if (!mobile) SizedBox(width: 250, child: _sidebar(vm, me)),
+                    if (!mobile)
+                      SizedBox(
+                        width: widget.dependencies.preferences.value.compact
+                            ? 210
+                            : 250,
+                        child: _sidebar(vm, me),
+                      ),
                     Expanded(child: content),
-                    if (width >= 1150 && !chat) SizedBox(width: 230, child: _rightSidebar(vm, me)),
+                    if (width >= 1150 &&
+                        !chat &&
+                        widget.dependencies.preferences.value.showMembers)
+                      SizedBox(width: 230, child: _rightSidebar(vm, me)),
                   ],
                 ),
               ),
@@ -475,7 +521,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                     : 0,
                 onDestinationSelected: (i) =>
                     context.go(['/home', '/friends', '/groups'][i]),
-                destinations: const [
+                destinations: [
                   NavigationDestination(
                     icon: Icon(Icons.chat_bubble_outline),
                     label: 'Sohbetler',
@@ -495,7 +541,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             ? FloatingActionButton(
                 tooltip: 'Yeni sohbet',
                 onPressed: _newConversation,
-                child: const Icon(Icons.edit_outlined),
+                child: Icon(Icons.edit_outlined),
               )
             : null,
       );
@@ -508,25 +554,39 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: selected ? const Color(0xff22232f) : Colors.transparent,
+        color: selected
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: selected ? Colors.white : Colors.white.withValues(alpha: 0.55)),
-                const SizedBox(width: 12),
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+                SizedBox(width: 12),
                 Text(
                   label,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                    color: selected ? Colors.white : Colors.white.withValues(alpha: 0.75),
+                    color: selected
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.75),
                   ),
                 ),
               ],
@@ -540,9 +600,9 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   Widget _rightSidebar(WorkspaceViewModel vm, Person me) {
     final onlineCount = vm.online.length;
     return Material(
-      color: const Color(0xff0e0f17),
+      color: Theme.of(context).colorScheme.surface,
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         children: [
           Row(
             children: [
@@ -551,42 +611,52 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
-              const Spacer(),
+              Spacer(),
               Text(
                 '$onlineCount',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             'Şu anda çevrimiçi arkadaşın yok.',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.4),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
-          const SizedBox(height: 28),
+          SizedBox(height: 28),
           Text(
             'Son Aktiviteler',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: Colors.white.withValues(alpha: 0.7),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             'Henüz bir aktivite yok.',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.4),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
         ],
@@ -596,13 +666,14 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   Widget _sidebar(WorkspaceViewModel vm, Person me) {
     final isHome = widget.path == '/home';
-    final isGroups = widget.path == '/groups' || widget.path.startsWith('/group/');
+    final isGroups =
+        widget.path == '/groups' || widget.path.startsWith('/group/');
 
     return Material(
-      color: const Color(0xff0e0f17),
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: [
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           _navItem(
             icon: Icons.home_outlined,
             label: 'Ana Sayfa',
@@ -622,9 +693,9 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             onTap: () => context.go('/groups'),
           ),
           if (!isHome) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
                   Expanded(
@@ -634,77 +705,122 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.1,
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: isGroups ? 'Yeni grup' : 'Yeni sohbet',
                     onPressed: isGroups ? _createGroup : _newConversation,
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: Icon(Icons.add, size: 18),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: _conversationList(vm, me, groups: isGroups),
-            ),
+            Expanded(child: _conversationList(vm, me, groups: isGroups)),
           ] else
-            const Expanded(child: SizedBox()),
+            Expanded(child: SizedBox()),
           if (isHome)
             Container(
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(12),
+              margin: EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xff161722),
+                color: Theme.of(context).colorScheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                border: Border.all(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.08),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tag, size: 14, color: Colors.white.withValues(alpha: 0.6)),
-                      const SizedBox(width: 6),
-                      const Text('Grup sohbeti', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                      Icon(
+                        Icons.tag,
+                        size: 14,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Grup sohbeti',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'Arkadaşlarınla tek sohbette buluş.',
-                    style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
                       onPressed: _createGroup,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface,
+                        side: BorderSide(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.15),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                      child: const Text('Grup oluştur', style: TextStyle(fontSize: 12)),
+                      child: Text(
+                        'Grup oluştur',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
               onTap: _appearance,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Row(
                   children: [
-                    Icon(Icons.palette_outlined, size: 16, color: Colors.white.withValues(alpha: 0.7)),
-                    const SizedBox(width: 10),
-                    const Text('Özelleştir', style: TextStyle(fontSize: 13, color: Colors.white)),
+                    Icon(
+                      Icons.palette_outlined,
+                      size: 16,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Özelleştir',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -730,10 +846,15 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     if (items.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Text(
             groups ? 'Henüz bir grubun yok.' : 'Henüz bir sohbetin yok.',
-            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.4)),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -743,20 +864,23 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       itemCount: items.length,
       itemBuilder: (context, i) {
         final c = items[i];
-        final isSelected = widget.path == '/${c.kind == 'group' ? 'group' : 'chat'}/${c.id}';
+        final isSelected =
+            widget.path == '/${c.kind == 'group' ? 'group' : 'chat'}/${c.id}';
         final otherPerson = c.kind == 'direct'
             ? c.members.where((p) => p.id != me.id).firstOrNull
             : null;
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: Material(
-            color: isSelected ? const Color(0xff22232f) : Colors.transparent,
+            color: isSelected
+                ? Theme.of(context).colorScheme.secondaryContainer
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
               onTap: () => _open(c),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
                     Avatar(
@@ -764,7 +888,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                       label: c.title(me.id),
                       size: 32,
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,20 +897,27 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                             c.title(me.id),
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                              color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.85),
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Theme.of(context).colorScheme.onSurface
+                                        .withValues(alpha: 0.85),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
+                          SizedBox(height: 2),
                           Text(
                             c.kind == 'group'
                                 ? '${c.members.length} üye'
                                 : 'Mesajlaş',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.white.withValues(alpha: 0.45),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.45),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -837,19 +968,25 @@ class _FriendsViewState extends State<_FriendsView> {
   Widget _tabButton(String key, String label, {int? count}) {
     final active = _selectedTab == key;
     return Material(
-      color: active ? const Color(0xff22232f) : Colors.transparent,
+      color: active
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () => setState(() => _selectedTab = key),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           child: Text(
             count != null ? '$label ($count)' : label,
             style: TextStyle(
               fontSize: 13,
               fontWeight: active ? FontWeight.bold : FontWeight.w500,
-              color: active ? Colors.white : Colors.white.withValues(alpha: 0.6),
+              color: active
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
         ),
@@ -860,9 +997,15 @@ class _FriendsViewState extends State<_FriendsView> {
   @override
   Widget build(BuildContext context) {
     final relationships = widget.model.relationships;
-    final acceptedRelationships = relationships.where((r) => r.state == 'accepted').toList();
-    final pendingIncoming = relationships.where((r) => r.state == 'pending' && r.to.id == widget.me.id).toList();
-    final pendingOutgoing = relationships.where((r) => r.state == 'pending' && r.from.id == widget.me.id).toList();
+    final acceptedRelationships = relationships
+        .where((r) => r.state == 'accepted')
+        .toList();
+    final pendingIncoming = relationships
+        .where((r) => r.state == 'pending' && r.to.id == widget.me.id)
+        .toList();
+    final pendingOutgoing = relationships
+        .where((r) => r.state == 'pending' && r.from.id == widget.me.id)
+        .toList();
     final totalPending = pendingIncoming.length + pendingOutgoing.length;
 
     List<Relationship> activeList;
@@ -880,7 +1023,7 @@ class _FriendsViewState extends State<_FriendsView> {
     return ListenableBuilder(
       listenable: _search,
       builder: (context, _) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -890,35 +1033,42 @@ class _FriendsViewState extends State<_FriendsView> {
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.2,
-                color: Colors.white.withValues(alpha: 0.45),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.45),
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Row(
               children: [
-                const Text(
+                Text(
                   'Arkadaşlar',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const Spacer(),
+                Spacer(),
                 FilledButton.icon(
                   onPressed: () => setState(() => _selectedTab = 'add'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    backgroundColor: Theme.of(context).colorScheme.onSurface,
+                    foregroundColor: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Arkadaş ekle', style: TextStyle(fontWeight: FontWeight.bold)),
+                  icon: Icon(Icons.add, size: 16),
+                  label: Text(
+                    'Arkadaş ekle',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -929,53 +1079,83 @@ class _FriendsViewState extends State<_FriendsView> {
                 _tabButton('add', 'Arkadaş ekle'),
               ],
             ),
-            const SizedBox(height: 16),
-            Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
+            Divider(
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.08),
+              height: 1,
+            ),
+            SizedBox(height: 16),
             if (_selectedTab == 'add') ...[
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xff14151e),
+                  color: Theme.of(context).colorScheme.surfaceContainer,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.08),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 child: TextField(
                   controller: _query,
                   onSubmitted: (_) => _search.search(_query.text),
-                  style: const TextStyle(fontSize: 13, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Ad#0001 veya kullanıcı ID’si',
-                    hintStyle: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.35)),
+                    hintStyle: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.35),
+                    ),
                     border: InputBorder.none,
                     suffixIcon: IconButton(
                       tooltip: 'Arkadaş ara',
                       onPressed: () => _search.search(_query.text),
-                      icon: const Icon(Icons.search, size: 20, color: Colors.white70),
+                      icon: Icon(
+                        Icons.search,
+                        size: 20,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
                     ),
                   ),
                 ),
               ),
               if (_search.busy)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: LinearProgressIndicator(),
                 ),
               if (_search.error != null)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(_search.error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    _search.error!,
+                    style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                  ),
                 ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               ..._search.results.map(
                 (p) => Container(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xff15161f),
+                    color: Theme.of(context).colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                    border: Border.all(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.06),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Row(
                     children: [
                       IconButton(
@@ -983,13 +1163,28 @@ class _FriendsViewState extends State<_FriendsView> {
                         onPressed: () => widget.onProfile(p),
                         icon: Avatar(person: p, size: 36),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
-                            Text(p.tag, style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45))),
+                            Text(
+                              p.name,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              p.tag,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.45),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -999,7 +1194,11 @@ class _FriendsViewState extends State<_FriendsView> {
                             await widget.model.requestFriend(p.id);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Arkadaşlık isteği gönderildi.')),
+                                SnackBar(
+                                  content: Text(
+                                    'Arkadaşlık isteği gönderildi.',
+                                  ),
+                                ),
                               );
                             }
                           } catch (e) {
@@ -1007,12 +1206,21 @@ class _FriendsViewState extends State<_FriendsView> {
                           }
                         },
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.1),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.1),
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
                         ),
-                        child: const Text('Ekle', style: TextStyle(fontSize: 12)),
+                        child: Text('Ekle', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ),
@@ -1021,11 +1229,16 @@ class _FriendsViewState extends State<_FriendsView> {
             ] else if (_selectedTab == 'pending') ...[
               if (activeList.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(
                     child: Text(
                       'Bekleyen arkadaşlık isteği yok.',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                 )
@@ -1034,13 +1247,17 @@ class _FriendsViewState extends State<_FriendsView> {
                   final isIncoming = r.to.id == widget.me.id;
                   final p = isIncoming ? r.from : r.to;
                   return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
+                    margin: EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xff15161f),
+                      color: Theme.of(context).colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                      border: Border.all(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.06),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Row(
                       children: [
                         IconButton(
@@ -1048,15 +1265,30 @@ class _FriendsViewState extends State<_FriendsView> {
                           onPressed: () => widget.onProfile(p),
                           icon: Avatar(person: p, size: 36),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
                               Text(
-                                isIncoming ? 'Gelen arkadaşlık isteği' : 'İstek gönderildi',
-                                style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                p.name,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                              ),
+                              Text(
+                                isIncoming
+                                    ? 'Gelen arkadaşlık isteği'
+                                    : 'İstek gönderildi',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.45),
+                                ),
                               ),
                             ],
                           ),
@@ -1071,16 +1303,33 @@ class _FriendsViewState extends State<_FriendsView> {
                               }
                             },
                             style: FilledButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onSurface,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.surface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            child: const Text('Kabul et', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: Text(
+                              'Kabul et',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           )
                         else
                           Text(
                             'Bekliyor',
-                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.4)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.4),
+                            ),
                           ),
                       ],
                     ),
@@ -1089,13 +1338,18 @@ class _FriendsViewState extends State<_FriendsView> {
             ] else ...[
               if (activeList.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(
                     child: Text(
                       _selectedTab == 'online'
                           ? 'Şu anda çevrimiçi arkadaşın yok.'
                           : 'Henüz bir arkadaşın yok. Yeni arkadaşlar ekleyebilirsin.',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                 )
@@ -1104,13 +1358,17 @@ class _FriendsViewState extends State<_FriendsView> {
                   final p = r.from.id == widget.me.id ? r.to : r.from;
                   final isOnline = widget.model.online.contains(p.id);
                   return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
+                    margin: EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xff15161f),
+                      color: Theme.of(context).colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                      border: Border.all(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.06),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(
                       children: [
                         IconButton(
@@ -1118,7 +1376,7 @@ class _FriendsViewState extends State<_FriendsView> {
                           onPressed: () => widget.onProfile(p),
                           icon: Avatar(person: p, size: 36),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Expanded(
                           child: InkWell(
                             onTap: () => widget.onProfile(p),
@@ -1127,12 +1385,24 @@ class _FriendsViewState extends State<_FriendsView> {
                               children: [
                                 Text(
                                   p.name,
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                  ),
                                 ),
-                                const SizedBox(height: 2),
+                                SizedBox(height: 2),
                                 Text(
                                   '${p.tag} · ${isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.45),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1140,11 +1410,15 @@ class _FriendsViewState extends State<_FriendsView> {
                         ),
                         IconButton(
                           tooltip: 'Mesaj gönder',
-                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                          color: Colors.white.withValues(alpha: 0.65),
+                          icon: Icon(Icons.chat_bubble_outline, size: 18),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
                           onPressed: () async {
                             try {
-                              final c = await widget.model.create('direct', [p.id]);
+                              final c = await widget.model.create('direct', [
+                                p.id,
+                              ]);
                               widget.onMessage(c);
                             } catch (e) {
                               widget.model.showError(e);
@@ -1301,7 +1575,10 @@ class _HomeDashboardView extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = ((constraints.maxWidth - (12 * 3)) / 4).clamp(140.0, 300.0);
+        final cardWidth = ((constraints.maxWidth - (12 * 3)) / 4).clamp(
+          140.0,
+          300.0,
+        );
         return Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -1309,16 +1586,20 @@ class _HomeDashboardView extends StatelessWidget {
             return SizedBox(
               width: cardWidth,
               child: Material(
-                color: const Color(0xff14151e),
+                color: Theme.of(context).colorScheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: item.onTap,
                   child: Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+                      border: Border.all(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.07),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1328,19 +1609,34 @@ class _HomeDashboardView extends StatelessWidget {
                           height: 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.07),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.07),
                           ),
-                          child: Icon(item.icon, size: 20, color: Colors.white),
+                          child: Icon(
+                            item.icon,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
                         Text(
                           item.title,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           item.desc,
-                          style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45)),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.45),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1356,36 +1652,52 @@ class _HomeDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentConversations(BuildContext context, List<Conversation> conversations) {
+  Widget _buildRecentConversations(
+    BuildContext context,
+    List<Conversation> conversations,
+  ) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xff12131b),
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurface.withValues(alpha: 0.07),
+        ),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Son Konuşmalar',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           if (conversations.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding: EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'Henüz bir konuşman yok. Yeni mesaj ile başlayabilirsin.',
-                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.4)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
               ),
             )
           else
             ListView.separated(
               shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+              physics: NeverScrollableScrollPhysics(),
               itemCount: conversations.length.clamp(0, 8),
-              separatorBuilder: (_, _) => const SizedBox(height: 4),
+              separatorBuilder: (_, _) => SizedBox(height: 4),
               itemBuilder: (context, i) {
                 final c = conversations[i];
                 return Material(
@@ -1394,36 +1706,59 @@ class _HomeDashboardView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => onOpen(c),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       child: Row(
                         children: [
                           Avatar(
                             person: c.kind == 'direct'
-                                ? c.members.where((p) => p.id != me.id).firstOrNull
+                                ? c.members
+                                      .where((p) => p.id != me.id)
+                                      .firstOrNull
                                 : null,
                             label: c.title(me.id),
                             size: 40,
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   c.title(me.id),
-                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                  ),
                                 ),
-                                const SizedBox(height: 2),
+                                SizedBox(height: 2),
                                 Text(
                                   'Sohbete devam et',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.45),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                           IconButton(
                             tooltip: 'Sohbeti aç',
-                            icon: Icon(Icons.chat_bubble_outline, size: 18, color: Colors.white.withValues(alpha: 0.5)),
+                            icon: Icon(
+                              Icons.chat_bubble_outline,
+                              size: 18,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.5),
+                            ),
                             onPressed: () => onOpen(c),
                           ),
                         ],
@@ -1479,7 +1814,8 @@ class _MountainPainter extends CustomPainter {
     backMountain.lineTo(0, h);
     backMountain.close();
 
-    final backPaint = Paint()..color = const Color(0xff221730).withValues(alpha: 0.9);
+    final backPaint = Paint()
+      ..color = const Color(0xff221730).withValues(alpha: 0.9);
     canvas.drawPath(backMountain, backPaint);
 
     final frontMountain = Path();
@@ -1534,7 +1870,7 @@ class _GroupsView extends StatelessWidget {
     final groups = model.conversations.where((c) => c.kind == 'group').toList();
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       children: [
         Text(
           'BİRLİKTE DAHA GÜZEL',
@@ -1542,68 +1878,100 @@ class _GroupsView extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.bold,
             letterSpacing: 1.5,
-            color: Colors.white.withValues(alpha: 0.45),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.45),
           ),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Row(
           children: [
-            const Text(
+            Text(
               'Grupların',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
-            const Spacer(),
+            Spacer(),
             OutlinedButton(
               onPressed: onJoinGroup,
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                side: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.2),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: const Text('Davetle katıl'),
+              child: Text('Davetle katıl'),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             FilledButton.icon(
               onPressed: onCreateGroup,
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                backgroundColor: Theme.of(context).colorScheme.onSurface,
+                foregroundColor: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Grup oluştur', style: TextStyle(fontWeight: FontWeight.bold)),
+              icon: Icon(Icons.add, size: 16),
+              label: Text(
+                'Grup oluştur',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 20),
         if (groups.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
+            padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(
               child: Text(
                 'Henüz bir grubun yok. Yeni bir grup oluşturabilirsin.',
-                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.45)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
               ),
             ),
           )
         else
           LayoutBuilder(
             builder: (context, constraints) {
-              final cardWidth = ((constraints.maxWidth - 16) / 2).clamp(180.0, 320.0);
+              final cardWidth = ((constraints.maxWidth - 16) / 2).clamp(
+                180.0,
+                320.0,
+              );
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
                 children: groups.map((g) {
                   final initial = g.title(me.id).isEmpty
                       ? 'G'
-                      : g.title(me.id).substring(0, g.title(me.id).length.clamp(0, 2)).toUpperCase();
+                      : g
+                            .title(me.id)
+                            .substring(0, g.title(me.id).length.clamp(0, 2))
+                            .toUpperCase();
                   return SizedBox(
                     width: cardWidth,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xff15161f),
+                        color: Theme.of(context).colorScheme.surfaceContainer,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        border: Border.all(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.08),
+                        ),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
@@ -1611,35 +1979,57 @@ class _GroupsView extends StatelessWidget {
                         children: [
                           Container(
                             height: 70,
-                            color: const Color(0xff222432),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.secondaryContainer,
                             alignment: Alignment.bottomLeft,
-                            padding: const EdgeInsets.all(12),
+                            padding: EdgeInsets.all(12),
                             child: CircleAvatar(
                               radius: 18,
-                              backgroundColor: const Color(0xff3b4058),
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.secondaryContainer,
                               child: Text(
                                 initial,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
                               ),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   g.title(me.id),
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 4),
+                                SizedBox(height: 4),
                                 Text(
                                   '${g.members.length} üye',
-                                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.45),
+                                  ),
                                 ),
-                                const SizedBox(height: 12),
+                                SizedBox(height: 12),
                                 InkWell(
                                   onTap: () => onOpen(g),
                                   child: Row(
@@ -1649,11 +2039,21 @@ class _GroupsView extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.white.withValues(alpha: 0.7),
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.7),
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
-                                      Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white.withValues(alpha: 0.7)),
+                                      SizedBox(width: 4),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 14,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
                                     ],
                                   ),
                                 ),

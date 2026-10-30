@@ -1,0 +1,139 @@
+name: Publish Flutter Web and Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qubecord-preview-publication
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: sdk
+        run: '"version=$((Get-Content apps/flutter/.flutter-version -Raw).Trim())" >> $env:GITHUB_OUTPUT'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+      - name: Ensure Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+      - name: Test and package
+        run: ./scripts/build-flutter-windows.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-windows
+          path: |
+            dist-release/flutter/windows/preview/*/*-Setup.exe
+            dist-release/flutter/windows/preview/*/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  web:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: sdk
+        run: echo "version=$(cat apps/flutter/.flutter-version)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+      - run: bash scripts/build-flutter-web.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-web
+          path: apps/flutter/build/web/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [windows, web]
+    # Manual publication from main; deployment fails closed without its secret.
+    if: github.ref == 'refs/heads/main'
+    environment: preview-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-windows
+          path: bundle/windows
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-web
+          path: bundle/web
+      - name: Assemble one source revision for both platforms
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, zipfile
+          root=pathlib.Path('bundle')
+          version=json.loads((root/'web/version.json').read_text())
+          metadata={'version':version['version'],'build':int(version['build_number']),'commit':os.environ['SOURCE_COMMIT']}
+          name=f"QubeCord-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
+          # upload-artifact may retain the version directory; normalize it.
+          for pattern in (name, 'SHA256SUMS.txt'):
+              matches=list((root/'windows').rglob(pattern))
+              if len(matches)!=1: raise SystemExit(f'Expected one Windows artifact: {pattern}')
+              target=root/'windows'/pattern
+              if matches[0]!=target: target.write_bytes(matches[0].read_bytes())
+          (root/'release.json').write_text(json.dumps(metadata))
+          with zipfile.ZipFile('release.zip','w',compression=zipfile.ZIP_DEFLATED) as bundle:
+              files=[root/'release.json',root/'windows'/name,root/'windows/SHA256SUMS.txt',*(root/'web').rglob('*')]
+              for file in files:
+                  if file.is_file(): bundle.write(file,file.relative_to(root))
+          PY
+      - name: Publish through restricted SSH receiver
+        env:
+          DEPLOY_CONFIG: ${{ secrets.QUBECORD_DEPLOY_CONFIG }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os, pathlib, re, subprocess
+          raw=os.environ.get('DEPLOY_CONFIG','')
+          if not raw: raise SystemExit('Set the QUBECORD_DEPLOY_CONFIG repository secret before publishing.')
+          config=json.loads(raw)
+          assert re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]*',config['host'])
+          assert re.fullmatch(r'[a-z_][a-z0-9_-]*',config['user'])
+          port=int(config['port']); assert 1 <= port <= 65535
+          assert config['privateKey'] and config['knownHosts']
+          os.umask(0o077)
+          key=pathlib.Path(os.environ['RUNNER_TEMP'])/'qubecord-deploy-key'
+          known=key.with_name('qubecord-known-hosts')
+          try:
+              key.write_text(config['privateKey'])
+              known.write_text(config['knownHosts'])
+              with open('release.zip','rb') as archive:
+                  subprocess.run(['ssh','-T','-i',str(key),'-p',str(port),'-o','BatchMode=yes',
+                      '-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile='+str(known),
+                      '-o','ConnectTimeout=20',config['user']+'@'+config['host']],stdin=archive,check=True)
+          finally:
+              key.unlink(missing_ok=True)
+              known.unlink(missing_ok=True)
+          PYCODE
