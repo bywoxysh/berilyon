@@ -1,91 +1,143 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../../data/models/app_preferences.dart';
-
-const paletteLabels = <AppPalette, String>{
-  AppPalette.classic: 'QubeCord Klasik',
-  AppPalette.midnight: 'Gece',
-  AppPalette.ocean: 'Okyanus',
-  AppPalette.forest: 'Orman',
-  AppPalette.sunset: 'Gün batımı',
-  AppPalette.rose: 'Gül',
-  AppPalette.amoled: 'AMOLED',
-  AppPalette.light: 'Aydınlık',
-  AppPalette.contrast: 'Yüksek kontrast',
-};
-
-({Color accent, Color background}) paletteColors(AppPalette palette) =>
-    switch (palette) {
-      AppPalette.classic => (
-        accent: const Color(0xff8e75ff),
-        background: const Color(0xff18191d),
-      ),
-      AppPalette.midnight => (
-        accent: const Color(0xff4f8eff),
-        background: const Color(0xff0d131f),
-      ),
-      AppPalette.ocean => (
-        accent: const Color(0xff2dd4bf),
-        background: const Color(0xff081c1c),
-      ),
-      AppPalette.forest => (
-        accent: const Color(0xffa3e635),
-        background: const Color(0xff131c13),
-      ),
-      AppPalette.sunset => (
-        accent: const Color(0xfffbbf24),
-        background: const Color(0xff1f1a16),
-      ),
-      AppPalette.rose => (
-        accent: const Color(0xfff472b6),
-        background: const Color(0xff21141b),
-      ),
-      AppPalette.amoled => (
-        accent: const Color(0xffcbd5e1),
-        background: Colors.black,
-      ),
-      AppPalette.light => (
-        accent: const Color(0xff6353b6),
-        background: const Color(0xfff8fafc),
-      ),
-      AppPalette.contrast => (
-        accent: const Color(0xfffacc15),
-        background: Colors.black,
-      ),
-    };
+import 'qube_style.dart';
 
 ThemeData appTheme(
-  Brightness brightness, {
-  AppPreferences preferences = const AppPreferences(),
-}) {
-  final preset = paletteColors(preferences.palette);
-  final background = preferences.background == null
-      ? brightness == Brightness.light
-            ? const Color(0xfff8fafc)
-            : preset.background
-      : Color(preferences.background!);
-  final effectiveBrightness = ThemeData.estimateBrightnessForColor(background);
-  final colors = ColorScheme.fromSeed(
-    seedColor: preferences.accent == null
-        ? preset.accent
-        : Color(preferences.accent!),
-    brightness: effectiveBrightness,
-  ).copyWith(surface: background);
+  Brightness brightness, [
+  AppPreferences prefs = const AppPreferences(),
+]) {
+  // In system mode MaterialApp tells us which of theme/darkTheme is built.
+  final effective = prefs.theme == AppThemePreference.system
+      ? prefs.copyWith(
+          theme: brightness == Brightness.light
+              ? AppThemePreference.light
+              : AppThemePreference.dark,
+        )
+      : prefs;
+  final style = QubeStyle.from(effective, brightness);
+  final dark = !style.light;
+
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: style.accent,
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ).copyWith(
+        primary: style.accent,
+        onPrimary:
+            ThemeData.estimateBrightnessForColor(style.accent) ==
+                Brightness.dark
+            ? Colors.white
+            : Colors.black,
+        surface: style.panel,
+        onSurface: style.text,
+        onSurfaceVariant: style.text2,
+        outline: style.border,
+        surfaceContainerHighest: style.panelAlt,
+        surfaceContainerHigh: style.panelAlt,
+        surfaceContainer: style.panel,
+        surfaceContainerLow: style.panel,
+        surfaceContainerLowest: style.appBg,
+      );
+
+  final inputRadius = BorderRadius.circular(math.min(style.radius, 14));
+  final inputBorder = OutlineInputBorder(
+    borderRadius: inputRadius,
+    borderSide: BorderSide.none,
+  );
+  final shape = RoundedRectangleBorder(borderRadius: style.borderRadius);
+
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'QubeSans',
     colorScheme: colors,
-    scaffoldBackgroundColor: background,
-    appBarTheme: const AppBarTheme(centerTitle: false, elevation: 0),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+    scaffoldBackgroundColor: style.appBg,
+    canvasColor: style.panel,
+    dividerColor: style.border,
+    visualDensity: switch (prefs.density) {
+      DensityChoice.compact => VisualDensity.compact,
+      DensityChoice.normal => VisualDensity.standard,
+      DensityChoice.comfortable => VisualDensity.comfortable,
+    },
+    extensions: [style],
+    textTheme: _textTheme(prefs, style, dark),
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      elevation: 0,
+      backgroundColor: style.panel,
+    ),
+    dialogTheme: DialogThemeData(backgroundColor: style.panel, shape: shape),
+    cardTheme: CardThemeData(elevation: 0, color: style.panel, shape: shape),
+    popupMenuTheme: PopupMenuThemeData(color: style.panel, shape: shape),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(style.panel),
+        shape: WidgetStatePropertyAll(shape),
       ),
     ),
-    cardTheme: const CardThemeData(elevation: 0),
-    visualDensity: preferences.compact
-        ? VisualDensity.compact
-        : VisualDensity.standard,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: style.panelAlt,
+      border: inputBorder,
+      enabledBorder: inputBorder,
+      focusedBorder: inputBorder,
+    ),
   );
 }
+
+TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
+  ).textTheme;
+  // Scale and colour first, then layer weight/spacing/glow on the scaled
+  // styles so the font-size setting is not lost.
+  final scaled = base.apply(
+    fontSizeFactor: prefs.fontSize / 14,
+    fontFamily: _family(prefs.fontFamily),
+    fontFamilyFallback: const ['QubeSans'],
+    bodyColor: style.text,
+    displayColor: style.text,
+  );
+  final weight = switch (prefs.fontWeight) {
+    FontWeightChoice.normal => null,
+    FontWeightChoice.medium => FontWeight.w500,
+    FontWeightChoice.bold => FontWeight.w600,
+  };
+  final glow = prefs.glowText
+      ? [Shadow(color: style.accent.withValues(alpha: 0.55), blurRadius: 8)]
+      : null;
+  TextStyle? tune(TextStyle? s) => s?.copyWith(
+    fontWeight: weight,
+    letterSpacing: (s.letterSpacing ?? 0) + prefs.letterSpacing,
+    shadows: glow,
+  );
+  return scaled.copyWith(
+    displayLarge: tune(scaled.displayLarge),
+    displayMedium: tune(scaled.displayMedium),
+    displaySmall: tune(scaled.displaySmall),
+    headlineLarge: tune(scaled.headlineLarge),
+    headlineMedium: tune(scaled.headlineMedium),
+    headlineSmall: tune(scaled.headlineSmall),
+    titleLarge: tune(scaled.titleLarge),
+    titleMedium: tune(scaled.titleMedium),
+    titleSmall: tune(scaled.titleSmall),
+    bodyLarge: tune(scaled.bodyLarge),
+    bodyMedium: tune(scaled.bodyMedium),
+    bodySmall: tune(scaled.bodySmall),
+    labelLarge: tune(scaled.labelLarge),
+    labelMedium: tune(scaled.labelMedium),
+    labelSmall: tune(scaled.labelSmall),
+  );
+}
+
+String? _family(FontChoice choice) => switch (choice) {
+  FontChoice.system => 'QubeSans',
+  FontChoice.segoe => 'Segoe UI',
+  FontChoice.arial => 'Arial',
+  FontChoice.verdana => 'Verdana',
+  FontChoice.georgia => 'Georgia',
+  FontChoice.consolas => 'Consolas',
+};

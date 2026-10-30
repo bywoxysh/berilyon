@@ -90,13 +90,10 @@ class _QubeCordAppState extends State<QubeCordApp> {
     builder: (_, _) => MaterialApp.router(
       title: 'QubeCord',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(
-        Brightness.light,
-        preferences: widget.dependencies.preferences.value,
-      ),
+      theme: appTheme(Brightness.light, widget.dependencies.preferences.value),
       darkTheme: appTheme(
         Brightness.dark,
-        preferences: widget.dependencies.preferences.value,
+        widget.dependencies.preferences.value,
       ),
       themeMode: switch (widget.dependencies.preferences.value.theme) {
         AppThemePreference.system => ThemeMode.system,
@@ -112,7 +109,7 @@ class _QubeCordAppState extends State<QubeCordApp> {
           data: media.copyWith(
             textScaler: TextScaler.linear(
               media.textScaler.scale(1) *
-                  widget.dependencies.preferences.value.textScale,
+                  widget.dependencies.preferences.value.uiScale,
             ),
             disableAnimations:
                 media.disableAnimations ||

@@ -1,10 +1,12 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../data/models/app_preferences.dart';
 import '../../data/models/person.dart';
 import 'bounded_memory_image.dart';
+import 'data_image.dart';
+import 'theme/qube_style.dart';
 
 class Avatar extends StatefulWidget {
   const Avatar({super.key, this.person, this.label, this.size = 40});
@@ -25,15 +27,7 @@ class _AvatarState extends State<Avatar> {
     if (image != _encoded) {
       _encoded = image;
       _bytes = null;
-      if (image != null &&
-          image.length < 1500000 &&
-          RegExp(r'^data:image/(png|jpeg|webp);base64,').hasMatch(image)) {
-        try {
-          _bytes = base64Decode(image.substring(image.indexOf(',') + 1));
-        } catch (_) {
-          /* Initials remain visible. */
-        }
-      }
+      _bytes = decodeDataImage(image);
     }
     final initial = Center(
       child: Text(
@@ -47,7 +41,13 @@ class _AvatarState extends State<Avatar> {
     return Semantics(
       label: name,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(widget.size * .3),
+        borderRadius: BorderRadius.circular(switch (QubeStyle.of(
+          context,
+        ).avatarShape) {
+          AvatarShape.circle => widget.size / 2,
+          AvatarShape.rounded => widget.size * .3,
+          AvatarShape.square => 3.0,
+        }),
         child: ColoredBox(
           color: Theme.of(context).colorScheme.primaryContainer,
           child: SizedBox.square(

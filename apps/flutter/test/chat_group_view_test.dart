@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qubecord_flutter/core/config/service_config.dart';
+import 'package:qubecord_flutter/core/realtime/events_client.dart';
+import 'package:qubecord_flutter/core/session/session_cookie.dart';
+import 'package:qubecord_flutter/core/session/session_store.dart';
+import 'package:qubecord_flutter/data/models/person.dart';
+import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
+import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:qubecord_flutter/features/chat/view_models/workspace_view_model.dart';
+import 'package:qubecord_flutter/features/chat/views/chat_view.dart';
+import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+
+import 'support/fakes.dart';
+
+Map<String, dynamic> _groupJson() => {
+  'id': 'g1',
+  'kind': 'group',
+  'name': 'Test Grubu',
+  'ownerId': 'me',
+  'description': 'Merhaba',
+  'members': [personJson(), personJson('other')],
+  'createdAt': '2026-10-29T00:00:00Z',
+};
+
+/// Pumps the real ChatView on a group, so layout problems that a stand-alone
+/// widget test cannot see (like a child that cannot report its size) surface.
+Future<void> _pumpGroupChat(
+  WidgetTester tester, {
+  required List<Map<String, dynamic>> messages,
+}) async {
+  final transport = FakeTransport()
+    ..onGet = (path) {
+      if (path == '/v1/conversations') {
+        return {
+          'conversations': [_groupJson()],
+        };
+      }
+      if (path == '/v1/relationships') return {'relationships': []};
+      if (path == '/v1/presence') {
+        return {
+          'online': ['me'],
+        };
+      }
+      if (path.contains('/messages')) {
+        return {'items': messages, 'before': null};
+      }
+      if (path == '/v1/calls') return {'calls': []};
+      throw StateError('Unexpected GET $path');
+    };
+  final config = ServiceConfig('https://qubezone.com');
+  final repository = RemoteWorkspaceRepository(
+    QubeCordApiService(transport),
+    EventsClient(
+      config,
+      SessionCookie(config.origin, MemorySessionStore()),
+      factory: (_, _, _) => FakeSocket(),
+    ),
+    onUnauthorized: () {},
+    files: FakeFiles(),
+    normalizeProfileImage: (_) async => 'x',
+    onPerson: (_) {},
+  );
+  final calls = RemoteCallsRepository(
+    QubeCordApiService(transport),
+    FakeMedia.new,
+    me: 'me',
+    onUnauthorized: () {},
+  );
+  addTearDown(() {
+    repository.dispose();
+    calls.dispose();
+  });
+  await tester.runAsync(() async {
+    await repository.initialize();
+    await repository.select('g1');
+  });
+  final model = WorkspaceViewModel(repository);
+  addTearDown(model.dispose);
+  final callModel = CallViewModel(calls);
+  addTearDown(callModel.dispose);
+  tester.view.physicalSize = const Size(1000, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: appTheme(Brightness.dark),
+      home: Scaffold(
+        body: ChatView(
+          model: model,
+          calls: callModel,
+          me: Person.fromJson(personJson()),
+          onBack: () {},
+          onSettings: () {},
+        ),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 200));
+}
+
+void main() {
+  testWidgets('a new group shows its profile and the empty-chat note', (
+    tester,
+  ) async {
+    await _pumpGroupChat(tester, messages: const []);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Test Grubu'), findsWidgets);
+    expect(find.text('2 üye · Merhaba'), findsOneWidget);
+    expect(find.text('Sohbet burada başlıyor'), findsOneWidget);
+    expect(find.text('Grubu ara'), findsOneWidget);
+    expect(find.byTooltip('Grup ayarları'), findsOneWidget);
+  });
+
+  testWidgets('with messages the profile stays pinned while the list scrolls', (
+    tester,
+  ) async {
+    await _pumpGroupChat(
+      tester,
+      messages: [
+        for (var i = 0; i < 30; i++)
+          messageJson(
+            id: 'm$i',
+            clientId: 'c$i',
+            conversationId: 'g1',
+            position: '${9007199254740993 + i}',
+            text: 'mesaj $i',
+          ),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sohbet burada başlıyor'), findsNothing);
+    expect(find.text('mesaj 29'), findsWidgets);
+    // The profile is pinned: it is still there before and after scrolling the
+    // whole history.
+    expect(find.text('Test Grubu'), findsWidgets);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 20000));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Test Grubu'), findsWidgets);
+    expect(find.text('2 üye · Merhaba'), findsOneWidget);
+    expect(find.text('Grubu ara'), findsOneWidget);
+  });
+}
+

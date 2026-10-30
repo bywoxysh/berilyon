@@ -1,13 +1,15 @@
+import '../../profile/views/image_editor_dialog.dart';
+import '../../appearance/views/appearance_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../profile/view_models/profile_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
 import 'update_settings.dart';
 import 'device_settings.dart';
-import '../../appearance/views/appearance_settings.dart';
 import '../view_models/devices_view_model.dart';
 
 class SettingsDialog extends StatefulWidget {
@@ -68,7 +70,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -86,32 +88,33 @@ class _SettingsDialogState extends State<SettingsDialog> {
         final isCompact = screenWidth < 720;
 
         return Dialog(
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          backgroundColor: const Color(0xff16171b),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+            side: const BorderSide(color: Color(0xff27282e)),
           ),
           child: Container(
             width: isCompact ? double.infinity : 680,
-            constraints: BoxConstraints(maxHeight: 740),
-            padding: EdgeInsets.all(20),
+            constraints: const BoxConstraints(maxHeight: 740),
+            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildHeader(context),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 _buildTabs(),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 Expanded(
                   child: SingleChildScrollView(child: _buildTabContent()),
                 ),
                 if (widget.model.error != null)
                   Padding(
-                    padding: EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       widget.model.error!,
                       style: TextStyle(
@@ -132,20 +135,16 @@ class _SettingsDialogState extends State<SettingsDialog> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
+        const Text(
           'Ayarlar',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
+            color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),
         IconButton(
-          icon: Icon(
-            Icons.close,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            size: 20,
-          ),
+          icon: const Icon(Icons.close, color: Color(0xff949ba4), size: 20),
           splashRadius: 18,
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -154,7 +153,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   }
 
   Widget _buildTabs() {
-    final tabs = ['Profilim', 'Görünüm', 'Ses ve kamera', 'Sesler', 'Uygulama'];
+    const tabs = ['Profilim', 'Görünüm', 'Ses ve kamera', 'Sesler', 'Uygulama'];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -165,17 +164,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
               borderRadius: BorderRadius.circular(20),
               onTap: () => setState(() => _activeTab = i),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: _activeTab == i
-                      ? Theme.of(context).colorScheme.surfaceContainer
+                      ? const Color(0xff252732)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _activeTab == i
-                        ? Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.5)
+                        ? const Color(0xff8e75ff).withValues(alpha: 0.5)
                         : Colors.transparent,
                   ),
                 ),
@@ -183,8 +183,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   tabs[i],
                   style: TextStyle(
                     color: _activeTab == i
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ? Colors.white
+                        : const Color(0xff949ba4),
                     fontSize: 14,
                     fontWeight: _activeTab == i
                         ? FontWeight.w600
@@ -193,7 +193,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ),
               ),
             ),
-            if (i < tabs.length - 1) SizedBox(width: 8),
+            if (i < tabs.length - 1) const SizedBox(width: 8),
           ],
         ],
       ),
@@ -218,8 +218,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   Widget _buildProfileTab() {
     final model = widget.profileModel;
-    final person = model?.preview;
-    if (person == null) return Text('Profil bilgisi yüklenemedi.');
+    final person =
+        model?.preview ??
+        Person(
+          id: '9681a46e-c7a7-42ab-ac50-1a5c288a3028',
+          handle: 'kehiron',
+          username: 'kehiron',
+          discriminator: '0001',
+          tag: 'Kehiron#0001',
+          name: 'Kehiron',
+          bio: '',
+          color: '#2b18d9',
+        );
 
     final tagText =
         '${_nameController.text.isNotEmpty ? _nameController.text : person.name}#${_discriminatorController.text.isNotEmpty ? _discriminatorController.text : person.discriminator}';
@@ -230,39 +240,41 @@ class _SettingsDialogState extends State<SettingsDialog> {
         Row(
           children: [
             Avatar(person: person, size: 72),
-            SizedBox(width: 16),
+            const SizedBox(width: 16),
             ElevatedButton(
-              onPressed: model?.busy == true ? null : model?.pickImage,
+              onPressed: model?.busy == true
+                  ? null
+                  : () => model?.pickImage(
+                      edit: (bytes) => showImageEditor(context, bytes),
+                    ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                backgroundColor: const Color(0xff252731),
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
                 elevation: 0,
               ),
-              child: Text('Fotoğraf değiştir'),
+              child: const Text('Fotoğraf değiştir'),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             TextButton(
               onPressed: model?.busy == true ? null : model?.removeImage,
               style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                foregroundColor: const Color(0xff949ba4),
               ),
-              child: Text('Kaldır'),
+              child: const Text('Kaldır'),
             ),
           ],
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 20),
         Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainer,
+            color: const Color(0xff1e1f26),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+            border: Border.all(color: const Color(0xff27282e)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -270,18 +282,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Arkadaş etiketin',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     tagText,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
+                    style: const TextStyle(
+                      color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -289,9 +298,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ],
               ),
               IconButton(
-                icon: Icon(
+                icon: const Icon(
                   Icons.copy_rounded,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: Color(0xff949ba4),
                   size: 20,
                 ),
                 onPressed: () =>
@@ -300,7 +309,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
             ],
           ),
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -311,7 +320,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 maxLength: 32,
               ),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             SizedBox(
               width: 120,
               child: _buildInputField(
@@ -323,24 +332,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
             ),
           ],
         ),
-        SizedBox(height: 4),
-        Text(
+        const SizedBox(height: 4),
+        const Text(
           'Ad 3–32 harf, rakam veya alt çizgi içerebilir ve harfle başlamalıdır. Numara dört hanelidir. Aynı ad ve numara başka bir hesapta kullanılamaz.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainer,
+            color: const Color(0xff1e1f26),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+            border: Border.all(color: const Color(0xff27282e)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -349,20 +353,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Kullanıcı ID',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       person.id,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 13,
-                        fontFamily: 'QubeSans',
+                        fontFamily: 'monospace',
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -370,9 +371,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ),
               ),
               IconButton(
-                icon: Icon(
+                icon: const Icon(
                   Icons.copy_rounded,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: Color(0xff949ba4),
                   size: 20,
                 ),
                 onPressed: () =>
@@ -381,26 +382,23 @@ class _SettingsDialogState extends State<SettingsDialog> {
             ],
           ),
         ),
-        SizedBox(height: 4),
-        Text(
+        const SizedBox(height: 4),
+        const Text(
           "ID'n değişmez. Etiketinle veya ID'nle arkadaş eklenebilirsin.",
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         _buildReadOnlyField(
           label: 'Giriş kullanıcı adı',
           value: person.username,
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         _buildInputField(
           label: 'Görünen ad',
           controller: _nameController,
           maxLength: 60,
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         _buildInputField(
           label: 'Hakkımda',
           controller: _bioController,
@@ -408,39 +406,29 @@ class _SettingsDialogState extends State<SettingsDialog> {
           minLines: 3,
           maxLines: 5,
         ),
-        SizedBox(height: 16),
-        Text(
+        const SizedBox(height: 16),
+        const Text(
           'Profil rengi',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Container(
           width: 80,
           height: 32,
           decoration: BoxDecoration(
-            color: Color(0xff2b18d9),
+            color: const Color(0xff2b18d9),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.24),
-            ),
+            border: Border.all(color: Colors.white24),
           ),
         ),
-        SizedBox(height: 8),
-        Text(
-          'PNG, JPEG, WebP, GIF veya AVIF · En fazla 10 MB. Fotoğraf ortadan kare kırpılır; hareketli resmin ilk karesi kullanılır.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+        const SizedBox(height: 8),
+        const Text(
+          'PNG, JPEG, WebP veya GIF · En fazla 10 MB. Fotoğrafı kırpıp ayarlayabilirsin; GIF hareketli kalır (sunucu destekliyorsa).',
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
         if (model?.error != null)
           Padding(
-            padding: EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 8),
             child: Text(
               model!.error!,
               style: TextStyle(
@@ -449,7 +437,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
             ),
           ),
-        SizedBox(height: 24),
+        const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -458,17 +446,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   ? null
                   : () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
+                foregroundColor: const Color(0xff949ba4),
+                side: const BorderSide(color: Color(0xff27282e)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: Text('Vazgeç'),
+              child: const Text('Vazgeç'),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             FilledButton(
               onPressed: model?.busy == true
                   ? null
@@ -488,13 +474,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       }
                     },
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                backgroundColor: const Color(0xff8e75ff),
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: Text('Kaydet'),
+              child: const Text('Kaydet'),
             ),
           ],
         ),
@@ -521,55 +507,44 @@ class _SettingsDialogState extends State<SettingsDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const Text(
           'QubeCord Özel Beta',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
+            color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: 8),
-        Text(
+        const SizedBox(height: 8),
+        const Text(
           'Hesabınla giriş yap, arkadaşlarınla konuş ve gruplarına katıl.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 13),
         ),
-        SizedBox(height: 6),
-        Text(
+        const SizedBox(height: 6),
+        const Text(
           'Tarayıcı arayüzünün yeni sürümü sayfayı yeniden açtığında yüklenir.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: Color(0xff949ba4), fontSize: 13),
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 20),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          activeTrackColor: Theme.of(context).colorScheme.primary,
-          title: Text(
+          activeTrackColor: const Color(0xff8e75ff),
+          title: const Text(
             'Hareketi azalt',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            style: TextStyle(color: Colors.white),
           ),
-          subtitle: Text(
+          subtitle: const Text(
             'Arayüz geçişlerindeki animasyonları azaltır.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(color: Color(0xff949ba4)),
           ),
           value: widget.model.value.reduceMotion,
           onChanged: widget.model.setReduceMotion,
         ),
         if (widget.updates != null) ...[
-          Divider(
-            color: Theme.of(context).colorScheme.outlineVariant,
-            height: 32,
-          ),
+          const Divider(color: Color(0xff27282e), height: 32),
           UpdateSettings(model: widget.updates!),
         ],
-        SizedBox(height: 28),
+        const SizedBox(height: 28),
         if (widget.onLogout != null)
           SizedBox(
             width: double.infinity,
@@ -578,12 +553,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Navigator.of(context).pop();
                 widget.onLogout?.call();
               },
-              icon: Icon(Icons.logout, size: 18),
-              label: Text('Oturumu kapat'),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Oturumu kapat'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xffda373c),
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
-                padding: EdgeInsets.symmetric(vertical: 14),
+                backgroundColor: const Color(0xffda373c),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -608,38 +583,31 @@ class _SettingsDialogState extends State<SettingsDialog> {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: const TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         TextField(
           controller: controller,
           maxLength: maxLength,
           minLines: minLines,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 14,
-          ),
+          style: const TextStyle(color: Colors.white, fontSize: 14),
           decoration: InputDecoration(
             counterText: '',
             filled: true,
-            fillColor: Theme.of(context).colorScheme.surfaceContainer,
-            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            fillColor: const Color(0xff1e1f26),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+              borderSide: const BorderSide(color: Color(0xff27282e)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              borderSide: const BorderSide(color: Color(0xff8e75ff)),
             ),
           ),
         ),
@@ -653,28 +621,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: const TextStyle(color: Color(0xff949ba4), fontSize: 12),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
+            color: const Color(0xff18191f),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+            border: Border.all(color: const Color(0xff27282e)),
           ),
           child: Text(
             value,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Color(0xff949ba4), fontSize: 14),
           ),
         ),
       ],

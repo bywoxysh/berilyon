@@ -39,7 +39,17 @@ abstract class WorkspaceRepository extends ChangeNotifier {
   Future<Conversation> joinInvite(String token);
   Future<String> createInvite(String conversationId);
   Future<Person> updateProfile(Map<String, dynamic> values);
-  Future<String?> pickProfileImage();
+  Future<Conversation> updateGroupProfile(
+    String id,
+    Map<String, dynamic> values,
+  );
+  Future<String?> pickGroupImage({
+    required bool banner,
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  });
+  Future<String?> pickProfileImage({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  });
   Future<void> edit(ChatMessage message, String text);
   Future<void> delete(ChatMessage message);
   Future<List<ChatMessage>> search(String conversationId, String query);

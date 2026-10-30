@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 
 import '../../../data/models/app_preferences.dart';
 import '../../../data/repositories/preferences_repository.dart';
@@ -11,45 +12,44 @@ class PreferencesViewModel extends ChangeNotifier {
   final PreferencesRepository _repository;
   AppPreferences get value => _repository.value;
   String? get error => _repository.error;
+
   Future<void> setTheme(AppThemePreference theme) =>
       _repository.update(value.copyWith(theme: theme));
+
   Future<void> setReduceMotion(bool enabled) =>
       _repository.update(value.copyWith(reduceMotion: enabled));
-  Future<void> setPalette(AppPalette palette) => _repository.update(
-    value.copyWith(
-      palette: palette,
-      theme: palette == AppPalette.light
-          ? AppThemePreference.light
-          : AppThemePreference.dark,
-      clearColors: true,
-    ),
-  );
-  Future<void> setScale(double scale) =>
-      _repository.update(value.copyWith(textScale: scale.clamp(0.8, 1.25)));
-  Future<void> setCompact(bool compact) =>
-      _repository.update(value.copyWith(compact: compact));
-  Future<void> setMembers(bool show) =>
-      _repository.update(value.copyWith(showMembers: show));
-  Future<void> setColor(int color, {bool background = false}) =>
-      _repository.update(
-        background
-            ? value.copyWith(background: color)
-            : value.copyWith(accent: color),
+
+  Future<void> update(AppPreferences Function(AppPreferences current) change) =>
+      _repository.update(change(value));
+
+  Future<void> reset() => _repository.update(const AppPreferences());
+
+  String exportTheme() => const JsonEncoder.withIndent('  ').convert({
+    'format': 'qubecord-theme',
+    'version': 1,
+    'preferences': value.toJson(),
+  });
+
+  /// Applies a theme file; returns false (and changes nothing) when the file
+  /// is not a QubeCord theme.
+  Future<bool> importTheme(String raw) async {
+    try {
+      if (raw.length > 256 * 1024) return false;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['format'] != 'qubecord-theme' ||
+          decoded['version'] != 1 ||
+          decoded['preferences'] is! Map<String, dynamic> ||
+          (decoded['preferences'] as Map<String, dynamic>)['version'] != 1) {
+        return false;
+      }
+      await _repository.update(
+        AppPreferences.fromJson(decoded['preferences'] as Map<String, dynamic>),
       );
-  Future<void> resetAppearance() => _repository.update(const AppPreferences());
-  String exportAppearance() =>
-      const JsonEncoder.withIndent('  ').convert(value.toJson());
-  Future<void> importAppearance(String raw) async {
-    if (raw.length > 2048) {
-      throw const FormatException('Görünüm dosyası çok büyük.');
+      return true;
+    } catch (_) {
+      return false;
     }
-    final parsed = jsonDecode(raw);
-    if (parsed is! Map<String, dynamic> || parsed['version'] != 1) {
-      throw const FormatException(
-        'Geçerli bir QubeCord görünüm JSON’u gerekiyor.',
-      );
-    }
-    await _repository.update(AppPreferences.fromJson(parsed));
   }
 
   @override

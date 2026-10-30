@@ -10,6 +10,26 @@ import 'support/fake_preferences.dart';
 import 'support/fakes.dart';
 
 void main() {
+  test('0.1.1+4 appearance fields migrate without losing selections', () {
+    final migrated = AppPreferences.fromJson({
+      'version': 1,
+      'theme': 'dark',
+      'palette': 'midnight',
+      'textScale': 1.2,
+      'compact': true,
+      'showMembers': false,
+      'background': 0xff102030,
+      'accent': 0xff506070,
+    });
+    expect(migrated.presetId, 'night');
+    expect(migrated.uiScale, 1.2);
+    expect(migrated.density, DensityChoice.compact);
+    expect(migrated.memberPanel, MemberPanelMode.hidden);
+    expect(migrated.appBg, 0xff102030);
+    expect(migrated.accent, 0xff506070);
+    expect(AppPreferences.fromJson(migrated.toJson()), migrated);
+  });
+
   test(
     'a missing platform preference backend cannot fail app construction',
     () async {
@@ -36,7 +56,7 @@ void main() {
     expect(reopened.value.reduceMotion, isTrue);
     expect(
       jsonDecode(storage.stored!).keys,
-      containsAll(['version', 'theme', 'reduceMotion', 'palette', 'textScale', 'compact', 'showMembers']),
+      unorderedEquals(['version', 'theme', 'reduceMotion']),
     );
   });
   test('late restore cannot overwrite a user choice', () async {

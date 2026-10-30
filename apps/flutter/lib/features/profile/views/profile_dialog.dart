@@ -1,3 +1,4 @@
+import 'image_editor_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../ui/core/avatar.dart';
@@ -44,7 +45,9 @@ class _ProfileDialogState extends State<ProfileDialog> {
                   TextButton(
                     onPressed: widget.model.busy
                         ? null
-                        : widget.model.pickImage,
+                        : () => widget.model.pickImage(
+                            edit: (bytes) => showImageEditor(context, bytes),
+                          ),
                     child: const Text('Fotoğraf seç'),
                   ),
                   TextButton(

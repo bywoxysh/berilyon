@@ -9,6 +9,20 @@ class ApiProblem implements Exception {
   String toString() => 'ApiProblem($status, $code)';
 }
 
+/// A plain `400 invalid_request` on a request that carries a GIF almost always
+/// means the server does not accept animated images yet; say so instead of a
+/// generic failure.
+String? gifRefusal(Object error, Iterable<String?> images) {
+  if (error is ApiProblem &&
+      error.status == 400 &&
+      error.code == 'invalid_request' &&
+      images.any((i) => i != null && i.startsWith('data:image/gif'))) {
+    return 'Sunucu hareketli GIF kabul etmiyor (hata: 400 invalid_request). '
+        'GIF desteği sunucuda açılana kadar PNG, JPEG veya WebP kullan.';
+  }
+  return null;
+}
+
 String readableProblem(Object error) {
   if (error is SessionStoreFailure) {
     return 'Güvenli oturum deposuna erişilemiyor. Sistem anahtarlığını açıp yeniden dene.';
@@ -31,7 +45,9 @@ String readableProblem(Object error) {
       'invite_unavailable' => 'Davet kodu geçersiz veya süresi dolmuş.',
       'group_full' => 'Bu grup dolu.',
       'timeout' => 'Bağlantı yanıt vermedi. Yeniden deneyebilirsin.',
-      _ => 'İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene.',
+      _ =>
+        'İşlem tamamlanamadı. Bağlantını kontrol edip yeniden dene. '
+            '(hata: ${error.status} ${error.code})',
     };
   }
   return 'İşlem tamamlanamadı. Yeniden deneyebilirsin.';

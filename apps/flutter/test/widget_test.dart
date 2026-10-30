@@ -88,7 +88,7 @@ void main() {
         home: LoginView(model: model),
       ),
     );
-    await tester.tap(find.text('Giriş yap'));
+    await tester.tap(find.text('Giriş Yap'));
     await tester.pump();
     expect(find.text('Kullanıcı adını yaz.'), findsOneWidget);
     expect(find.text('Parolanı yaz.'), findsOneWidget);
@@ -112,7 +112,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: LoginView(model: model)));
     await tester.enterText(find.byType(TextFormField).at(0), 'tester');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret-test');
-    await tester.tap(find.text('Giriş yap'));
+    await tester.tap(find.text('Giriş Yap'));
     await tester.pumpAndSettle();
     expect(model.error, isNotNull);
     expect(find.text('secret-test'), findsNothing);

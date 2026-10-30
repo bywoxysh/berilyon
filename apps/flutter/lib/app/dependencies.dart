@@ -97,6 +97,7 @@ class WorkspaceScope {
           unawaited(d.session.expire().catchError((Object _) {})),
       files: createUserFilesService(),
       normalizeProfileImage: const ProfileImageService().normalize,
+      normalizeBannerImage: const ProfileImageService().normalizeBanner,
       onPerson: d.session.mergePerson,
       onServiceEvent: calls.receive,
       onRecovered: calls.recover,
