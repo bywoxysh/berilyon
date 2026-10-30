@@ -23,6 +23,8 @@ def main():
             raise SystemExit(f'Build bundle is incomplete: {name}')
     if list(BUILD.rglob('*.map')):
         raise SystemExit('Public bundle must not contain source maps.')
+    if '<base href="/flutter/">' not in (BUILD / 'index.html').read_text():
+        raise SystemExit('Build the Flutter candidate with --base-href /flutter/.')
     spec = importlib.util.spec_from_file_location('qc_preview', ROOT / 'scripts/preview.py')
     preview = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preview)
