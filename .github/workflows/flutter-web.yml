@@ -1,0 +1,50 @@
+name: Flutter Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/flutter.sh'
+      - 'scripts/build-flutter-web.sh'
+      - '.github/workflows/flutter-web.yml'
+  pull_request:
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/flutter.sh'
+      - 'scripts/build-flutter-web.sh'
+      - '.github/workflows/flutter-web.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Read Flutter SDK version
+        id: sdk
+        shell: bash
+        run: |
+          version="$(cat apps/flutter/.flutter-version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+      - name: Test and build shared Flutter UI for web
+        run: bash scripts/build-flutter-web.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: QubeCord-Flutter-Web-${{ github.run_number }}
+          path: apps/flutter/build/web/
+          if-no-files-found: error
+          retention-days: 7
