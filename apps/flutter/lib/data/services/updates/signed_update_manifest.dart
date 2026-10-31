@@ -80,7 +80,7 @@ class SignedUpdateManifest {
         url.hasFragment ||
         !url.path.startsWith(prefix) ||
         !RegExp(
-          r'^QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe$',
+          r'^(QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|QubeCord-P[a-zA-Z0-9._-]+\.exe)$',
         ).hasMatch(url.path.substring(prefix.length)) ||
         url.pathSegments.any((s) => s == '..' || s == '.')) {
       throw const FormatException('Invalid update release');

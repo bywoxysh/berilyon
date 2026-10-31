@@ -30,7 +30,10 @@ QubeCord'da paylaşılan güncellemelerin kullanıcılara ulaşma şekli platfor
 ### 3. Backend / API Güncellemeleri
 * Sunucu tarafında yapılan değişiklikler (`systemctl --user restart qubecord-next-api`) devreye girdiği andan itibaren tüm istemciler anında yeni mantıkla iletişim kurar.
 
-> Ayrıntılı teknik akış ve güvenlik detayları için [Güncelleme ve Dağıtım Mekanizması](docs/GUNCELLEME-DAGITIM-MEKANIZMASI.md) belgesini inceleyin.
+### 4. Kurulum Paketi İsimlendirmesi
+* Kurulum (.exe) dosyaları gereksiz uzunluktan kaçınmak amacıyla kompakt isimlendirme formatına (`QubeCord-P.X.X.X.X-w64x.exe`) geçirilmektedir.
+
+> Ayrıntılı teknik akış, güvenlik detayları ve isimlendirme standartları için [Güncelleme ve Dağıtım Mekanizması](docs/GUNCELLEME-DAGITIM-MEKANIZMASI.md) belgesini inceleyin.
 
 ---
 

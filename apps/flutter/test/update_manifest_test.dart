@@ -12,6 +12,20 @@ void main() {
     expect(release.build, 2);
     expect(release.bytes, updatePackage.length);
   });
+  test('compact installer name verifies with embedded trust key', () async {
+    final verifier = await updateVerifier();
+    final release = await verifier.verify(
+      await updateEnvelope({
+        'url': updateFeed.resolve('QubeCord-P.0.1.1.7-w64x.exe').toString(),
+      }),
+      updateNow,
+    );
+    expect(release.build, 2);
+    expect(
+      release.url.pathSegments.last,
+      'QubeCord-P.0.1.1.7-w64x.exe',
+    );
+  });
   test('modified payload and unknown key are rejected', () async {
     final verifier = await updateVerifier();
     final envelope = jsonDecode(await updateEnvelope()) as Map<String, dynamic>;

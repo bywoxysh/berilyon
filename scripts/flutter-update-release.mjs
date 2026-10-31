@@ -33,7 +33,7 @@ export async function releaseManifest({ installer, privateKey, expectedPublicKey
     throw Error('Invalid release identity or owned HTTPS channel.');
   }
   const name = path.basename(installer);
-  if (!/^QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe$/.test(name)) throw Error('Unexpected installer name.');
+  if (!/^(QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|QubeCord-P[a-zA-Z0-9._-]+\.exe)$/.test(name)) throw Error('Unexpected installer name.');
   const key = await readFile(privateKey);
   if (publicKeyBase64(key) !== expectedPublicKey) throw Error('Signing key does not match the installed trust key.');
   const handle = await open(installer, 'r');

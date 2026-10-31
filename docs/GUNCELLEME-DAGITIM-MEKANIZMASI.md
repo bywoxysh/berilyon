@@ -55,6 +55,21 @@ Windows masaüstü sürümünde yerleşik bir otomatik güncelleme motoru (`Upda
 
 ---
 
+## 🏷️ Kurulum Dosyası İsimlendirme Standardı (Kompakt Dosya Adları)
+
+Kurulum (.exe) dosyalarının adlarının terminal, dosya yöneticisi ve indirme bağlantılarında çok uzun ve hantal olmasını engellemek amacıyla isimlendirme formatı sadeleştirilmiştir:
+
+* **Eski Uzun Format:** `QubeCord-Flutter-Preview-0.1.1.7-win-x64-Setup.exe`
+* **Yeni Kompakt Format:** `QubeCord-P.0.1.1.X-w64x.exe` (veya `QubeCord-P-0.1.1.X-w64x.exe`)
+  * `QubeCord`: Uygulama adı
+  * `P`: Kanal kısaltması (`P` = Preview, `B` = Beta, `S` = Stable)
+  * `0.1.1.X`: Sürüm ve build numarası
+  * `w64x`: 64-bit Windows mimarisi
+
+> **Geriye Dönük Uyumluluk Notu:** İstemcilerin Ed25519 manifest doğrulayıcısındaki (`signed_update_manifest.dart`) dosya adı desen kontrolü, hem eski uzun formatı hem de yeni kompakt formatı kabul edecek şekilde güncellenmiştir. Böylece eski sürümdeki kullanıcılar yeni isimlendirmeli paketleri indirirken doğrulama hatası (`Invalid update release`) yaşamaz.
+
+---
+
 ## 📦 4. Güncelleme Paylaşma / Yayınlama Adımları
 
 Kaynak kodda yapılan bir değişikliğin kullanıcılara ulaşabilmesi için yayın hattının (pipeline) çalıştırılması gerekir:
