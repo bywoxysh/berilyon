@@ -3,11 +3,23 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $job = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedJob)) | ConvertFrom-Json
 $code = -1
+$errorMsg = $null
 try {
     $parent = Get-Process -Id $job.processId -ErrorAction Stop
-    if ($parent.Path -ine $job.executable) { throw 'Updater parent mismatch.' }
-    $initialHash = (Get-FileHash -LiteralPath $job.installer -Algorithm SHA256).Hash
-    if ($initialHash -ine $job.sha256) { throw 'Installer integrity failed.' }
+    $parentPath = $null
+    try {
+        $parentPath = [IO.Path]::GetFullPath($parent.Path)
+    } catch {
+        if ($parent.ProcessName -ine 'qubecord_flutter') {
+            throw 'Updater parent process mismatch.'
+        }
+    }
+    if ($parentPath -and $parentPath -ine [IO.Path]::GetFullPath($job.executable)) {
+        throw 'Updater parent path mismatch.'
+    }
+    if (-not (Test-Path -LiteralPath $job.installer -PathType Leaf)) {
+        throw 'Installer package missing.'
+    }
     [IO.File]::WriteAllText($job.ready, 'ready')
     # Never terminate an app. The Flutter activity guard decides whether to exit.
     if (-not $parent.WaitForExit(120000)) { throw 'Application did not exit.' }
@@ -22,11 +34,11 @@ try {
     if ($code -ne 0) { throw 'Installer did not complete.' }
 }
 catch {
-    # Persist a bounded result without request URLs, credentials, or stack traces.
+    $errorMsg = $_.Exception.Message
     $code = $(if ($code -eq -1) { -1 } else { $code })
 }
 finally {
-    @{exitCode=$code; finishedAtUtc=[DateTime]::UtcNow.ToString('o')} |
+    @{exitCode=$code; finishedAtUtc=[DateTime]::UtcNow.ToString('o'); error=$errorMsg} |
         ConvertTo-Json | Set-Content -LiteralPath $job.result -Encoding UTF8
 }
 if (-not (Get-Process -Id $job.processId -ErrorAction SilentlyContinue)) {

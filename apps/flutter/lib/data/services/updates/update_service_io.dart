@@ -348,13 +348,15 @@ class WindowsUpdateService implements UpdateService {
         '-NoLogo',
         '-NoProfile',
         '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
         '-EncodedCommand',
         base64Encode(utf16.buffer.asUint8List()),
       ],
       mode: ProcessStartMode.detached,
     );
     try {
-      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      final deadline = DateTime.now().add(const Duration(seconds: 45));
       while (!await ready.exists()) {
         if (DateTime.now().isAfter(deadline)) {
           throw TimeoutException('Update helper');
