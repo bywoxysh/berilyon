@@ -256,6 +256,15 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
     return 0;
   }
+  if (message == WM_QUERYENDSESSION) {
+    return TRUE;
+  }
+  if (message == WM_ENDSESSION) {
+    if (wparam == TRUE) {
+      Destroy();
+      return 0;
+    }
+  }
   if (message == WM_CLOSE) {
     if (AddTrayIcon()) {
       ShowWindow(hwnd, SW_HIDE);

@@ -41,7 +41,7 @@ UninstallDisplayIcon={app}\qubecord_flutter.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+CloseApplications=force
 RestartApplications=no
 SetupMutex={#InstallFolder}Setup
 
