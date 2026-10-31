@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/media_device.dart';
@@ -25,28 +26,30 @@ class _DeviceSettingsState extends State<DeviceSettings> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Gerçek aygıt listesi. Adlar gizliyse mikrofon izni ver. '
-            'Kamera adları için ayrıca kamera izni gerekebilir. '
-            'Seçimler bu uygulama oturumu boyunca korunur.',
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: model.busy ? null : model.requestPermission,
-                icon: const Icon(Icons.mic),
-                label: const Text('Mikrofon izni ver'),
-              ),
-              OutlinedButton.icon(
-                onPressed: model.busy ? null : model.refresh,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Aygıtları yenile'),
-              ),
-            ],
-          ),
+          if (kIsWeb) ...[
+            const Text(
+              'Gerçek aygıt listesi. Adlar gizliyse mikrofon izni ver. '
+              'Kamera adları için ayrıca kamera izni gerekebilir. '
+              'Seçimler bu uygulama oturumu boyunca korunur.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: model.busy ? null : model.requestPermission,
+                  icon: const Icon(Icons.mic),
+                  label: const Text('Mikrofon izni ver'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: model.busy ? null : model.refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Aygıtları yenile'),
+                ),
+              ],
+            ),
+          ],
           if (model.busy) const LinearProgressIndicator(),
           if (model.error != null)
             Padding(

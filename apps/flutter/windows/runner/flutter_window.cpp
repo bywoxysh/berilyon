@@ -195,35 +195,17 @@ void FlutterWindow::ShowTrayMenu() {
   POINT cursor{};
   GetCursorPos(&cursor);
 
-  // Use a transient topmost message/tool window to guarantee that TrackPopupMenu
-  // renders on top of the taskbar's NotifyIconOverflowWindow (chevron flyout).
-  HWND owner = CreateWindowExW(
-      WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
-      L"STATIC",
-      nullptr,
-      WS_POPUP,
-      cursor.x, cursor.y, 0, 0,
-      nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-
-  HWND track_hwnd = owner ? owner : GetHandle();
-  ConfigureDarkMode(track_hwnd);
-
-  if (owner) {
-    ShowWindow(owner, SW_SHOWNOACTIVATE);
-    SetForegroundWindow(owner);
-  } else {
-    SetForegroundWindow(GetHandle());
-  }
+  ConfigureDarkMode(GetHandle());
+  SetForegroundWindow(GetHandle());
 
   const UINT command = TrackPopupMenu(
-      menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0,
-      track_hwnd, nullptr);
+      menu,
+      TPM_BOTTOMALIGN | TPM_LEFTALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD,
+      cursor.x, cursor.y, 0,
+      GetHandle(), nullptr);
 
   DestroyMenu(menu);
 
-  if (owner) {
-    DestroyWindow(owner);
-  }
   PostMessageW(GetHandle(), WM_NULL, 0, 0);
   is_showing_tray_menu_ = false;
   if (command == kTrayExit) {
@@ -292,7 +274,6 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         RestoreFromTray();
         break;
       case WM_CONTEXTMENU:
-      case WM_RBUTTONUP:
         ShowTrayMenu();
         break;
     }

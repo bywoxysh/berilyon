@@ -55,6 +55,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Dahili Mikrofon'), findsNothing);
+      expect(find.text('Mikrofon izni ver'), findsNothing);
+      expect(find.text('Aygıtları yenile'), findsNothing);
       await tester.tap(find.byKey(const ValueKey(MediaDeviceKind.microphone)));
       await tester.pumpAndSettle();
       await tester.tap(find.text('USB test microphone').last);
