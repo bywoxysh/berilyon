@@ -1,5 +1,6 @@
 #include "voice_denoiser.h"
 #include <array>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <limits>

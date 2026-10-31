@@ -1,4 +1,5 @@
 import '../../profile/views/image_editor_dialog.dart';
+import '../../profile/views/user_banner_header.dart';
 import '../../appearance/views/appearance_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -237,35 +238,103 @@ class _SettingsDialogState extends State<SettingsDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Avatar(person: person, size: 72),
-            const SizedBox(width: 16),
-            ElevatedButton(
-              onPressed: model?.busy == true
-                  ? null
-                  : () => model?.pickImage(
-                      edit: (bytes) => showImageEditor(context, bytes),
+        // Discord tarzı ortalı banner + avatar önizlemesi ve kontrolleri
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: const Color(0xff1e1f26),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xff27282e)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              UserBannerHeader(
+                person: person,
+                bannerHeight: 110,
+                avatarSize: 76,
+                showDetails: false,
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: model?.busy == true
+                          ? null
+                          : () => model?.pickBanner(
+                              edit: (bytes) => showImageEditor(
+                                context,
+                                bytes,
+                                aspect: 3,
+                                outputWidth: 1200,
+                                title: 'Banner Düzenle',
+                                subtitle:
+                                    'Profil banner’ını kırp, yakınlaştır ve ayarla.',
+                              ),
+                            ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xff252731),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.panorama_outlined, size: 16),
+                      label: const Text('Banner değiştir'),
                     ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xff252731),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                    if (model?.hasBanner == true)
+                      TextButton(
+                        onPressed:
+                            model?.busy == true ? null : model?.removeBanner,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xff949ba4),
+                        ),
+                        child: const Text('Banner’ı kaldır'),
+                      ),
+                    ElevatedButton.icon(
+                      onPressed: model?.busy == true
+                          ? null
+                          : () => model?.pickImage(
+                              edit: (bytes) => showImageEditor(
+                                context,
+                                bytes,
+                                aspect: 1,
+                                outputWidth: 512,
+                                title: 'Profil Resmi Düzenle',
+                              ),
+                            ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xff252731),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.account_circle_outlined, size: 16),
+                      label: const Text('Fotoğraf değiştir'),
+                    ),
+                    if (model?.hasImage == true)
+                      TextButton(
+                        onPressed:
+                            model?.busy == true ? null : model?.removeImage,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xff949ba4),
+                        ),
+                        child: const Text('Fotoğrafı kaldır'),
+                      ),
+                  ],
                 ),
-                elevation: 0,
               ),
-              child: const Text('Fotoğraf değiştir'),
-            ),
-            const SizedBox(width: 12),
-            TextButton(
-              onPressed: model?.busy == true ? null : model?.removeImage,
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xff949ba4),
-              ),
-              child: const Text('Kaldır'),
-            ),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         Container(

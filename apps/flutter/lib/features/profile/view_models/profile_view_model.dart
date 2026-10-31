@@ -5,14 +5,23 @@ import '../../../data/models/person.dart';
 import '../../../data/repositories/workspace_repository.dart';
 
 class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel(this._repository, this.person) : _avatar = person.avatar;
+  ProfileViewModel(this._repository, this.person)
+      : _avatar = person.avatar,
+        _banner = person.banner;
   final WorkspaceRepository _repository;
   final Person person;
-  String? _avatar, _error;
-  bool _busy = false, _alive = true, _imageChanged = false;
+  String? _avatar, _banner, _error;
+  bool _busy = false,
+      _alive = true,
+      _imageChanged = false,
+      _bannerChanged = false;
   bool get busy => _busy;
   bool get imageChanged => _imageChanged;
+  bool get bannerChanged => _bannerChanged;
   bool get hasImage => _avatar != null;
+  bool get hasBanner => _banner != null;
+  String? get avatar => _avatar;
+  String? get banner => _banner;
   String? get error => _error;
   Person get preview => Person(
     id: person.id,
@@ -24,6 +33,7 @@ class ProfileViewModel extends ChangeNotifier {
     bio: person.bio,
     color: person.color,
     avatar: _avatar,
+    banner: _banner,
   );
   Future<void> pickImage({
     Future<Uint8List?> Function(Uint8List bytes)? edit,
@@ -50,6 +60,34 @@ class ProfileViewModel extends ChangeNotifier {
     if (_busy) return;
     _avatar = null;
     _imageChanged = true;
+    _notify();
+  }
+
+  Future<void> pickBanner({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  }) async {
+    if (_busy) return;
+    _busy = true;
+    _error = null;
+    _notify();
+    try {
+      final banner = await _repository.pickProfileBanner(edit: edit);
+      if (_alive && banner != null) {
+        _banner = banner;
+        _bannerChanged = true;
+      }
+    } catch (e) {
+      if (_alive) _error = readableProblem(e);
+    } finally {
+      _busy = false;
+      _notify();
+    }
+  }
+
+  void removeBanner() {
+    if (_busy) return;
+    _banner = null;
+    _bannerChanged = true;
     _notify();
   }
 
@@ -80,10 +118,13 @@ class ProfileViewModel extends ChangeNotifier {
         'username': username.trim(),
         'discriminator': discriminator,
         if (_imageChanged) 'avatar': _avatar,
+        if (_bannerChanged) 'banner': _banner,
       });
       return _alive;
     } catch (e) {
-      if (_alive) _error = gifRefusal(e, [_avatar]) ?? readableProblem(e);
+      if (_alive) {
+        _error = gifRefusal(e, [_avatar, _banner]) ?? readableProblem(e);
+      }
       return false;
     } finally {
       _busy = false;

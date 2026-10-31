@@ -5,6 +5,7 @@ dist-release/
 .env.*
 !.env.example
 .runtime/
+packages/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
