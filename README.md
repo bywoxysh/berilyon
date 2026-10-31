@@ -39,6 +39,11 @@ QubeCord'da paylaşılan güncellemelerin kullanıcılara ulaşma şekli platfor
 
 ## 🚀 Geliştirme ve Yayınlama
 
+> [!IMPORTANT]
+> **Pull Request (PR) ve Otomatik Güncelleme Kuralı:**  
+> `main` dalına birleştirilen (merge edilen) her PR, GitHub Actions aracılığıyla hem Web sürümünü hem de Windows masaüstü uygulamasını (`.exe`) otomatik olarak derleyip canlıya alır.  
+> Sunucunun güncellemeyi kabul etmesi ve kullanıcılara otomatik güncelleme bildirimi ulaşabilmesi için **PR içinde `apps/flutter/pubspec.yaml` dosyasındaki build numarası mutlaka en az 1 artırılmalıdır** (örn: `0.1.1+9` ➔ `0.1.1+10`). Build numarası artırılmayan PR'lar rollback koruması nedeniyle sunucu tarafından yayına alınmaz.
+
 ### Geliştirme
 ```bash
 cd apps/flutter

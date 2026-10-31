@@ -84,7 +84,12 @@ python3 scripts/deploy-flutter-web.py
 Bu işlem web çıktılarını release dizinine aktarır ve Nginx yapılandırmasını yeniler.
 
 ### Windows İstemcisini Yayınlamak
-1. `apps/flutter/pubspec.yaml` dosyasındaki sürüm ve build numarasını artırın (örn: `0.1.1+5`).
+1. `apps/flutter/pubspec.yaml` dosyasındaki sürüm ve build numarasını artırın (örn: `0.1.1+10`).
 2. Değişiklikleri `main` dalına birleştirin.
-3. GitHub Actions üzerinden **"Publish Flutter Web and Windows"** workflow'unu çalıştırın.
+3. GitHub Actions üzerindeki **"Publish Flutter Web and Windows"** workflow'u otomatik tetiklenir.
 4. Workflow Windows `.exe` paketini üretir, manifest dosyasını (`latest.json`) Ed25519 ile imzalar ve sunucudaki güncelleme kanalına aktarır.
+
+### ⚠️ Pull Request (PR) Açarken Dikkat Edilmesi Gereken Kural
+* PR onaylanıp birleştirildiğinde GitHub Actions canlı yayın sürecini otomatik başlatır.
+* Sunucunun yeni yayını kabul etmesi ve rollback korumasının devreye girmemesi için **PR içinde `apps/flutter/pubspec.yaml` build numarası mutlaka en az 1 artırılmış olmalıdır**.
+* Build numarası artırılmamış bir PR birleştirilirse sunucu `Increase the build number before publishing.` hatası vererek yayını iptal eder.
