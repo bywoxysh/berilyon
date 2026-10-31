@@ -6,10 +6,54 @@ import 'package:qubecord_flutter/data/models/app_preferences.dart';
 import 'package:qubecord_flutter/data/repositories/preferences_repository.dart';
 import 'package:qubecord_flutter/data/services/preferences_service.dart';
 import 'support/fake_preferences.dart';
+import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
+import 'package:qubecord_flutter/data/services/media/livekit_media_service.dart';
 
 import 'support/fakes.dart';
 
 void main() {
+  test('audio choices survive restart and appearance changes', () async {
+    final storage = FakePreferences();
+    final repository = PreferencesRepository(storage);
+    final model = PreferencesViewModel(repository);
+    addTearDown(repository.dispose);
+    addTearDown(model.dispose);
+    await repository.update(
+      const AppPreferences(noiseSuppression: false, autoGainControl: true),
+    );
+    await model.reset();
+    expect(repository.value.noiseSuppression, isFalse);
+    expect(repository.value.autoGainControl, isTrue);
+    final exported = jsonDecode(model.exportTheme()) as Map<String, dynamic>;
+    expect(
+      (exported['preferences'] as Map).containsKey('autoGainControl'),
+      isFalse,
+    );
+    expect(await model.importTheme(model.exportTheme()), isTrue);
+    final reopened = PreferencesRepository(storage);
+    addTearDown(reopened.dispose);
+    await reopened.initialize();
+    expect(reopened.value.noiseSuppression, isFalse);
+    expect(reopened.value.autoGainControl, isTrue);
+    expect(reopened.value.clearColors().autoGainControl, isTrue);
+  });
+
+  test('legacy preferences use stable gain with noise and echo processing', () {
+    final migrated = AppPreferences.fromJson({'version': 1});
+    final options = LiveKitMediaService.captureOptions(migrated);
+    expect(options.autoGainControl, isFalse);
+    expect(options.noiseSuppression, isTrue);
+    expect(options.highPassFilter, isTrue);
+    expect(options.echoCancellation, isTrue);
+    final disabled = LiveKitMediaService.captureOptions(
+      migrated.copyWith(noiseSuppression: false, autoGainControl: true),
+    );
+    expect(disabled.noiseSuppression, isFalse);
+    expect(disabled.typingNoiseDetection, isFalse);
+    expect(disabled.autoGainControl, isTrue);
+    expect(disabled.echoCancellation, isTrue);
+  });
+
   test('0.1.1+4 appearance fields migrate without losing selections', () {
     final migrated = AppPreferences.fromJson({
       'version': 1,

@@ -22,12 +22,19 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> update(AppPreferences Function(AppPreferences current) change) =>
       _repository.update(change(value));
 
-  Future<void> reset() => _repository.update(const AppPreferences());
+  Future<void> reset() => _repository.update(
+    const AppPreferences().copyWith(
+      noiseSuppression: value.noiseSuppression,
+      autoGainControl: value.autoGainControl,
+    ),
+  );
 
   String exportTheme() => const JsonEncoder.withIndent('  ').convert({
     'format': 'qubecord-theme',
     'version': 1,
-    'preferences': value.toJson(),
+    'preferences': value.toJson()
+      ..remove('noiseSuppression')
+      ..remove('autoGainControl'),
   });
 
   /// Applies a theme file; returns false (and changes nothing) when the file
@@ -44,7 +51,12 @@ class PreferencesViewModel extends ChangeNotifier {
         return false;
       }
       await _repository.update(
-        AppPreferences.fromJson(decoded['preferences'] as Map<String, dynamic>),
+        AppPreferences.fromJson(
+          decoded['preferences'] as Map<String, dynamic>,
+        ).copyWith(
+          noiseSuppression: value.noiseSuppression,
+          autoGainControl: value.autoGainControl,
+        ),
       );
       return true;
     } catch (_) {

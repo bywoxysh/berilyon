@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import '../core/config/service_config.dart';
@@ -21,6 +22,8 @@ import '../data/services/qubecord_api_service.dart';
 import '../data/services/profile_image_service.dart';
 import '../data/services/media/livekit_media_service.dart';
 import '../data/services/media/livekit_devices_service.dart';
+import '../data/services/media/screen_sources_service.dart';
+import '../data/repositories/screen_sources_repository.dart';
 import '../data/repositories/devices_repository.dart';
 import '../features/settings/view_models/devices_view_model.dart';
 import '../features/auth/view_models/auth_view_model.dart';
@@ -37,7 +40,19 @@ import '../features/settings/view_models/update_view_model.dart';
 import '../data/services/tray/tray_service.dart';
 
 class AppDependencies {
+  static bool _voiceLicensesRegistered = false;
   AppDependencies(this.config) {
+    if (!_voiceLicensesRegistered) {
+      _voiceLicensesRegistered = true;
+      LicenseRegistry.addLicense(() async* {
+        yield LicenseEntryWithLineBreaks([
+          'RNNoise',
+        ], await rootBundle.loadString('assets/audio/LICENSE-RNNoise.txt'));
+        yield LicenseEntryWithLineBreaks([
+          'Jitsi RNNoise WASM',
+        ], await rootBundle.loadString('assets/audio/LICENSE-Jitsi.txt'));
+      });
+    }
     cookie = SessionCookie(
       config.origin,
       createSessionStore(config.origin.origin),
@@ -91,7 +106,11 @@ class WorkspaceScope {
   WorkspaceScope(AppDependencies d, Person me) {
     calls = RemoteCallsRepository(
       d.api,
-      () => LiveKitMediaService(d.config, devices: d.devicesService),
+      () => LiveKitMediaService(
+        d.config,
+        devices: d.devicesService,
+        audioPreferences: d.preferencesRepository.value,
+      ),
       me: me.id,
       onUnauthorized: () =>
           unawaited(d.session.expire().catchError((Object _) {})),
@@ -109,7 +128,8 @@ class WorkspaceScope {
       onRecovered: calls.recover,
     );
     workspace = WorkspaceViewModel(repository);
-    call = CallViewModel(calls);
+    _screenSources = ScreenSourcesRepository(DesktopScreenSourcesService());
+    call = CallViewModel(calls, sourceRepository: _screenSources);
     _updates = d.updatesRepository;
     calls.addListener(_protectUpdate);
     _protectUpdate();
@@ -118,6 +138,7 @@ class WorkspaceScope {
   late final RemoteCallsRepository calls;
   late final WorkspaceViewModel workspace;
   late final CallViewModel call;
+  late final ScreenSourcesRepository _screenSources;
   late final UpdateRepository _updates;
   void _protectUpdate() => _updates.protect(
     this,
@@ -148,6 +169,7 @@ class WorkspaceScope {
     unawaited(calls.leave().whenComplete(() => _updates.protect(this, false)));
     workspace.dispose();
     call.dispose();
+    _screenSources.dispose();
     repository.dispose();
     calls.dispose();
   }

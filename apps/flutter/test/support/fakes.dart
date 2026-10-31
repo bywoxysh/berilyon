@@ -153,6 +153,7 @@ class FakeMedia extends MediaService {
   final join = Completer<void>();
   bool waitForConnect = false, closed = false;
   int closeCount = 0;
+  String? sharedSourceId;
   @override
   bool connected = false,
       disconnected = false,
@@ -181,7 +182,8 @@ class FakeMedia extends MediaService {
   }
 
   @override
-  Future<void> setSharing(bool enabled) async {
+  Future<void> setSharing(bool enabled, {String? sourceId}) async {
+    sharedSourceId = sourceId;
     sharing = enabled;
     notifyListeners();
   }
@@ -196,6 +198,7 @@ class FakeMedia extends MediaService {
   Future<void> close() async {
     closeCount++;
     closed = true;
+    sharing = false;
     connected = false;
   }
 }

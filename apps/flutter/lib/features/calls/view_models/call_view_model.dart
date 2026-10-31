@@ -1,15 +1,24 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/models/call.dart';
+import '../../../data/models/screen_source.dart';
+import '../../../data/repositories/screen_sources_repository.dart';
 import '../../../data/models/conversation.dart';
 import '../../../data/models/media_participant.dart';
 import '../../../data/repositories/calls_repository.dart';
 
 class CallViewModel extends ChangeNotifier {
-  CallViewModel(this._repository) {
+  CallViewModel(this._repository, {this.sourceRepository}) {
+    sourceRepository?.addListener(_changed);
     _repository.addListener(_changed);
   }
   final CallsRepository _repository;
+  final ScreenSourcesRepository? sourceRepository;
+  bool get canShareScreen => kIsWeb || (sourceRepository?.supported ?? false);
+  bool get screenSourcesBusy => sourceRepository?.busy ?? false;
+  String? get screenSourcesError => sourceRepository?.error;
+  List<ScreenSource> get screenSources => sourceRepository?.sources ?? const [];
+  Future<void> refreshScreenSources() async => sourceRepository?.refresh();
   bool _alive = true;
   Call? get active => _repository.active;
   Call? get incoming => _repository.incoming;
@@ -25,7 +34,14 @@ class CallViewModel extends ChangeNotifier {
   Future<void> leave() => _repository.leave();
   Future<void> toggleMicrophone() => _repository.toggleMicrophone();
   Future<void> toggleCamera() => _repository.toggleCamera();
-  Future<void> toggleSharing() => _repository.toggleSharing();
+  Future<void> toggleSharing({String? sourceId, String? expectedCallId}) async {
+    if (expectedCallId != null && active?.id != expectedCallId) return;
+    if (!sharing && !kIsWeb && !screenSources.any((s) => s.id == sourceId)) {
+      return;
+    }
+    await _repository.toggleSharing(sourceId: sourceId);
+  }
+
   void _changed() {
     if (_alive) notifyListeners();
   }
@@ -33,6 +49,7 @@ class CallViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _alive = false;
+    sourceRepository?.removeListener(_changed);
     _repository.removeListener(_changed);
     super.dispose();
   }

@@ -228,7 +228,8 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   Future<void> toggleCamera() => _toggle((m) => m.setCamera(!m.camera));
   @override
-  Future<void> toggleSharing() => _toggle((m) => m.setSharing(!m.sharing));
+  Future<void> toggleSharing({String? sourceId}) =>
+      _toggle((m) => m.setSharing(!m.sharing, sourceId: sourceId));
   Future<void> _toggle(Future<void> Function(MediaService) action) async {
     final media = _media;
     if (media == null || _toggleBusy || _phase == 'joining') return;

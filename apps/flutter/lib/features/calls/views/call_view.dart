@@ -8,6 +8,7 @@ import '../../../data/models/call.dart';
 import '../../../data/models/media_participant.dart';
 import '../../../ui/core/media/video_surface.dart';
 import '../view_models/call_view_model.dart';
+import 'screen_source_picker.dart';
 
 class CallView extends StatefulWidget {
   const CallView({super.key, required this.model, required this.people});
@@ -19,6 +20,29 @@ class CallView extends StatefulWidget {
 
 class _CallViewState extends State<CallView> {
   String? _screenId;
+  bool _choosingScreen = false;
+  Future<void> _toggleSharing() async {
+    if (_choosingScreen) return;
+    final model = widget.model;
+    if (model.sharing || kIsWeb) {
+      await model.toggleSharing();
+      return;
+    }
+    final callId = model.active?.id;
+    if (callId == null) return;
+    setState(() => _choosingScreen = true);
+    try {
+      final sourceId = await showDialog<String>(
+        context: context,
+        builder: (_) => ScreenSourcePicker(model: model),
+      );
+      if (!mounted || sourceId == null) return;
+      await model.toggleSharing(sourceId: sourceId, expectedCallId: callId);
+    } finally {
+      if (mounted) setState(() => _choosingScreen = false);
+    }
+  }
+
   String _name(MediaParticipant p) =>
       p.local ? 'Sen' : widget.people[p.id]?.name ?? 'Katılımcı';
   void _participants() {
@@ -276,12 +300,14 @@ class _CallViewState extends State<CallView> {
                       ),
                     ),
                     IconButton.filledTonal(
-                      tooltip: !kIsWeb
-                          ? 'Bu önizlemede ekran paylaşımı web üzerinden kullanılabilir.'
+                      tooltip: !model.canShareScreen
+                          ? 'Bu platformda ekran paylaşımı henüz kullanılamıyor.'
                           : model.sharing
                           ? 'Ekran paylaşımını durdur'
                           : 'Ekran paylaş',
-                      onPressed: kIsWeb ? model.toggleSharing : null,
+                      onPressed: model.canShareScreen && !_choosingScreen
+                          ? _toggleSharing
+                          : null,
                       icon: Icon(
                         model.sharing
                             ? Icons.stop_screen_share

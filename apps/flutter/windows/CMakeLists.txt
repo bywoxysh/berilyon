@@ -57,6 +57,17 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# RNNoise and our capture adapter use the existing WebRTC engine, never a
+# second microphone capture. The SDK version is pinned in pubspec.yaml.
+add_subdirectory("../third_party/rnnoise" "rnnoise")
+target_sources(${BINARY_NAME} PRIVATE "audio/noise_channel.cpp")
+target_link_libraries(${BINARY_NAME} PRIVATE qubecord_rnnoise flutter_webrtc_plugin)
+target_include_directories(${BINARY_NAME} PRIVATE "audio")
+add_executable(qubecord_voice_filter_test EXCLUDE_FROM_ALL "audio/tests/voice_denoiser_test.cpp")
+target_compile_features(qubecord_voice_filter_test PRIVATE cxx_std_17)
+target_include_directories(qubecord_voice_filter_test PRIVATE "audio")
+target_link_libraries(qubecord_voice_filter_test PRIVATE qubecord_rnnoise)
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

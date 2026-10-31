@@ -5,11 +5,38 @@ import 'package:livekit_client/livekit_client.dart';
 import '../../../core/config/service_config.dart';
 import '../../models/media_participant.dart';
 import '../../models/call.dart';
+import '../../models/app_preferences.dart';
 import 'media_service.dart';
+import 'noise/voice_filter.dart';
+import 'noise/voice_capture_options.dart';
+import 'noise/microphone_control.dart';
 import 'livekit_devices_service.dart';
 
 class LiveKitMediaService extends MediaService {
-  LiveKitMediaService(this.config, {this.devices});
+  LiveKitMediaService(
+    this.config, {
+    this.devices,
+    this.audioPreferences = const AppPreferences(),
+  });
+  final AppPreferences audioPreferences;
+
+  /// Keep manual mic gain stable instead of lifting quiet background noise.
+  static AudioCaptureOptions captureOptions(AppPreferences preferences) =>
+      VoiceCaptureOptions(
+        AudioCaptureOptions(
+          voiceIsolation: false,
+          processor: preferences.noiseSuppression
+              ? createVoiceFilter(autoGainControl: preferences.autoGainControl)
+              : null,
+          echoCancellation: true,
+          noiseSuppression:
+              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
+          autoGainControl: preferences.autoGainControl,
+          highPassFilter: !supportsNeuralVoiceFilter,
+          typingNoiseDetection:
+              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
+        ),
+      );
   final ServiceConfig config;
   final LiveKitDevicesService? devices;
   bool _everConnected = false;
@@ -66,14 +93,10 @@ class LiveKitMediaService extends MediaService {
     _closed = false;
     _everConnected = false;
     final room = Room(
-      roomOptions: const RoomOptions(
+      roomOptions: RoomOptions(
         adaptiveStream: true,
         dynacast: true,
-        defaultAudioCaptureOptions: AudioCaptureOptions(
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        ),
+        defaultAudioCaptureOptions: captureOptions(audioPreferences),
       ),
     );
     _room = room;
@@ -100,20 +123,44 @@ class LiveKitMediaService extends MediaService {
   }
 
   @override
-  Future<void> setMicrophone(bool enabled) =>
-      _change((p) => p.setMicrophoneEnabled(enabled));
+  Future<void> setMicrophone(bool enabled) => _change((p) async {
+    if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
+      if (!enabled) {
+        _owned.removeWhere((track) => track.source == TrackSource.microphone);
+      }
+      return serializeMicrophoneUpdate(
+        _room!,
+        () => setFilteredMicrophoneEnabled(p, enabled),
+      );
+    }
+    return p.setMicrophoneEnabled(enabled);
+  });
   @override
   Future<void> setCamera(bool enabled) =>
       _change((p) => p.setCameraEnabled(enabled));
   @override
-  Future<void> setSharing(bool enabled) {
+  Future<void> setSharing(bool enabled, {String? sourceId}) {
     if (!kIsWeb && enabled) {
-      throw UnsupportedError(
-        'Native screen capture requires the platform picker integration.',
-      );
+      if (defaultTargetPlatform != TargetPlatform.windows) {
+        throw UnsupportedError(
+          'Screen capture is not configured on this platform.',
+        );
+      }
+      if (sourceId == null || sourceId.isEmpty) {
+        throw ArgumentError('Select a screen or window before sharing.');
+      }
     }
     return _change(
-      (p) => p.setScreenShareEnabled(enabled, captureScreenAudio: false),
+      (p) => p.setScreenShareEnabled(
+        enabled,
+        captureScreenAudio: false,
+        screenShareCaptureOptions: ScreenShareCaptureOptions(
+          sourceId: kIsWeb ? null : sourceId,
+          captureScreenAudio: false,
+          params: VideoParametersPresets.screenShareH1080FPS30,
+          maxFrameRate: 30,
+        ),
+      ),
     );
   }
 
@@ -132,7 +179,13 @@ class LiveKitMediaService extends MediaService {
       }
       return;
     }
-    if (track != null) _owned.add(track);
+    if (track != null) {
+      if (track.source == TrackSource.microphone ||
+          track.source == TrackSource.screenShareVideo) {
+        _owned.removeWhere((old) => old.source == track.source);
+      }
+      _owned.add(track);
+    }
     _changed();
   }
 

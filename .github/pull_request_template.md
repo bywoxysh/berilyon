@@ -18,3 +18,4 @@ Sunucunun güncellemeyi kabul edebilmesi ve kullanıcıların cihazlarına otoma
 
 ### 🔍 İlgili Sorun / Görev
 <!-- Varsa ilgili Issue veya görev numarası (örn: Closes #12) -->
+

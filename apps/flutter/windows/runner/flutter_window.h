@@ -41,6 +41,8 @@ class FlutterWindow : public Win32Window {
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> tray_channel_;
 
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> noise_channel_;
+
   // The project to run.
   flutter::DartProject project_;
 

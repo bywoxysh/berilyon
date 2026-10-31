@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/media_device.dart';
 import '../view_models/devices_view_model.dart';
+import '../view_models/preferences_view_model.dart';
 
 class DeviceSettings extends StatefulWidget {
-  const DeviceSettings({super.key, required this.model});
+  const DeviceSettings({super.key, required this.model, this.preferences});
   final DevicesViewModel model;
+  final PreferencesViewModel? preferences;
   @override
   State<DeviceSettings> createState() => _DeviceSettingsState();
 }
@@ -26,6 +28,39 @@ class _DeviceSettingsState extends State<DeviceSettings> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.preferences case final preferences?)
+            ListenableBuilder(
+              listenable: preferences,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    title: const Text('Akıllı gürültü azaltma'),
+                    subtitle: const Text(
+                      'Windows ve webde RNNoise ile klavye, tıklama ve ortam seslerini cihazında azaltır. Diğer platformlarda standart filtre kullanılır.',
+                    ),
+                    value: preferences.value.noiseSuppression,
+                    onChanged: (value) => preferences.update(
+                      (p) => p.copyWith(noiseSuppression: value),
+                    ),
+                  ),
+                  SwitchListTile(
+                    title: const Text('Otomatik mikrofon kazancı'),
+                    subtitle: const Text(
+                      'Kısık mikrofonu yükseltir; klavye ve fare seslerini de artırabilir.',
+                    ),
+                    value: preferences.value.autoGainControl,
+                    onChanged: (value) => preferences.update(
+                      (p) => p.copyWith(autoGainControl: value),
+                    ),
+                  ),
+                  const Text(
+                    'Ses işleme değişiklikleri bir sonraki görüşmede uygulanır. Gürültü azaltmanın etkisi aygıta ve platforma bağlıdır.',
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
           if (kIsWeb) ...[
             const Text(
               'Gerçek aygıt listesi. Adlar gizliyse mikrofon izni ver. '

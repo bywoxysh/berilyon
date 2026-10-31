@@ -55,6 +55,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Dahili Mikrofon'), findsNothing);
+      expect(preferences.value.autoGainControl, isFalse);
+      await tester.tap(find.text('Otomatik mikrofon kazancı'));
+      await tester.pumpAndSettle();
+      expect(preferences.value.autoGainControl, isTrue);
+      await tester.tap(find.text('Akıllı gürültü azaltma'));
+      await tester.pumpAndSettle();
+      expect(preferences.value.noiseSuppression, isFalse);
       expect(find.text('Mikrofon izni ver'), findsNothing);
       expect(find.text('Aygıtları yenile'), findsNothing);
       await tester.tap(find.byKey(const ValueKey(MediaDeviceKind.microphone)));

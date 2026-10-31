@@ -494,7 +494,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     final model = widget.devices;
     return model == null
         ? Text('Aygıt servisi bu ortamda kullanılamıyor.')
-        : DeviceSettings(model: model);
+        : DeviceSettings(model: model, preferences: widget.model);
   }
 
   Widget _buildSoundsTab() => const Text(

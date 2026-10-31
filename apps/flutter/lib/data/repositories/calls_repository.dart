@@ -19,7 +19,7 @@ abstract class CallsRepository extends ChangeNotifier {
   Future<void> decline(Call call);
   Future<void> toggleMicrophone();
   Future<void> toggleCamera();
-  Future<void> toggleSharing();
+  Future<void> toggleSharing({String? sourceId});
   void receive(Map<String, dynamic> event);
   Future<void> recover();
 }

@@ -3,6 +3,7 @@ import 'package:livekit_client/livekit_client.dart';
 
 import '../../models/media_device.dart';
 import 'devices_service.dart';
+import 'noise/microphone_control.dart';
 
 class LiveKitDevicesService implements DevicesService {
   Room? _room;
@@ -90,7 +91,19 @@ class LiveKitDevicesService implements DevicesService {
     );
     switch (device.kind) {
       case MediaDeviceKind.microphone:
-        await room.setAudioInputDevice(sdkDevice);
+        await serializeMicrophoneUpdate(room, () async {
+          final participant = room.localParticipant;
+          final filtered =
+              room.roomOptions.defaultAudioCaptureOptions.processor != null;
+          final wasEnabled = participant?.isMicrophoneEnabled() ?? false;
+          if (filtered && participant != null && wasEnabled) {
+            await setFilteredMicrophoneEnabled(participant, false);
+          }
+          await room.setAudioInputDevice(sdkDevice);
+          if (filtered && participant != null && wasEnabled) {
+            await setFilteredMicrophoneEnabled(participant, true);
+          }
+        });
       case MediaDeviceKind.speaker:
         await room.setAudioOutputDevice(sdkDevice);
       case MediaDeviceKind.camera:

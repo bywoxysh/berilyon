@@ -1,3 +1,4 @@
+#include "../audio/noise_channel.h"
 #include "flutter_window.h"
 
 #include <optional>
@@ -76,6 +77,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  noise_channel_ = CreateNoiseChannel(flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -120,6 +122,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  noise_channel_.reset();
   RemoveTrayIcon();
   if (tray_channel_) {
     tray_channel_ = nullptr;

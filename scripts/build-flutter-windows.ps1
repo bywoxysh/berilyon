@@ -152,6 +152,10 @@ try {
             $buildArgs += "--dart-define=QUBECORD_UPDATE_KEY_ID=$UpdateKeyId"
         }
         Invoke-Flutter -FlutterArgs $buildArgs
+        & cmake --build build/windows/x64 --config Release --target qubecord_voice_filter_test
+        if ($LASTEXITCODE -ne 0) { throw 'Voice filter native test build failed.' }
+        & ./build/windows/x64/Release/qubecord_voice_filter_test.exe
+        if ($LASTEXITCODE -ne 0) { throw 'Voice filter native tests failed.' }
     }
     finally { Pop-Location }
 

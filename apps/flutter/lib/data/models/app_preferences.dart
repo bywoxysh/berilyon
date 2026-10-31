@@ -47,6 +47,8 @@ class AppPreferences {
     this.showAvatars = true,
     this.showTimes = true,
     this.avatarShape = AvatarShape.circle,
+    this.noiseSuppression = true,
+    this.autoGainControl = false,
   });
 
   final AppThemePreference theme;
@@ -66,6 +68,7 @@ class AppPreferences {
   final double messageFontSize, messageLineHeight;
   final bool showAvatars, showTimes;
   final AvatarShape avatarShape;
+  final bool noiseSuppression, autoGainControl;
 
   static const _d = AppPreferences();
 
@@ -101,6 +104,8 @@ class AppPreferences {
     bool? showAvatars,
     bool? showTimes,
     AvatarShape? avatarShape,
+    bool? noiseSuppression,
+    bool? autoGainControl,
   }) => AppPreferences(
     theme: theme ?? this.theme,
     reduceMotion: reduceMotion ?? this.reduceMotion,
@@ -131,6 +136,8 @@ class AppPreferences {
     showAvatars: showAvatars ?? this.showAvatars,
     showTimes: showTimes ?? this.showTimes,
     avatarShape: avatarShape ?? this.avatarShape,
+    noiseSuppression: noiseSuppression ?? this.noiseSuppression,
+    autoGainControl: autoGainControl ?? this.autoGainControl,
   );
 
   /// Drops every colour override so the selected preset palette is used again.
@@ -158,6 +165,8 @@ class AppPreferences {
     showAvatars: showAvatars,
     showTimes: showTimes,
     avatarShape: avatarShape,
+    noiseSuppression: noiseSuppression,
+    autoGainControl: autoGainControl,
   );
 
   /// Sparse: only values that differ from the defaults are written.
@@ -193,6 +202,10 @@ class AppPreferences {
       'messageLineHeight': messageLineHeight,
     if (showAvatars != _d.showAvatars) 'showAvatars': showAvatars,
     if (showTimes != _d.showTimes) 'showTimes': showTimes,
+    if (noiseSuppression != _d.noiseSuppression)
+      'noiseSuppression': noiseSuppression,
+    if (autoGainControl != _d.autoGainControl)
+      'autoGainControl': autoGainControl,
     if (avatarShape != _d.avatarShape) 'avatarShape': avatarShape.name,
   };
 
@@ -254,6 +267,12 @@ class AppPreferences {
       showAvatars: v['showAvatars'] != false,
       showTimes: v['showTimes'] != false,
       avatarShape: _pick(v['avatarShape'], AvatarShape.values, _d.avatarShape),
+      noiseSuppression: v['noiseSuppression'] is bool
+          ? v['noiseSuppression'] as bool
+          : _d.noiseSuppression,
+      autoGainControl: v['autoGainControl'] is bool
+          ? v['autoGainControl'] as bool
+          : _d.autoGainControl,
     );
   }
 
@@ -315,5 +334,7 @@ class AppPreferences {
     showAvatars,
     showTimes,
     avatarShape,
+    noiseSuppression,
+    autoGainControl,
   ];
 }

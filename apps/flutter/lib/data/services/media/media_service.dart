@@ -13,6 +13,6 @@ abstract class MediaService extends ChangeNotifier {
   Future<void> connect(MediaAccess access);
   Future<void> setMicrophone(bool enabled);
   Future<void> setCamera(bool enabled);
-  Future<void> setSharing(bool enabled);
+  Future<void> setSharing(bool enabled, {String? sourceId});
   Future<void> close();
 }
