@@ -37,6 +37,7 @@ class FlutterWindow : public Win32Window {
   UINT taskbar_created_message_ = 0;
   bool is_muted_ = false;
   bool is_deafened_ = false;
+  bool is_showing_tray_menu_ = false;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> tray_channel_;
 

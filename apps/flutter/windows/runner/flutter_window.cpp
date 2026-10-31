@@ -15,6 +15,42 @@ constexpr UINT kTrayDeafen = 4;
 constexpr UINT kTrayVoiceSettings = 5;
 constexpr UINT kTrayCheckUpdates = 6;
 constexpr UINT kTrayThanks = 7;
+
+enum class PreferredAppMode {
+  Default,
+  AllowDark,
+  ForceDark,
+  ForceLight,
+  Max
+};
+
+using SetPreferredAppMode_t = PreferredAppMode(WINAPI*)(PreferredAppMode);
+using AllowDarkModeForWindow_t = BOOL(WINAPI*)(HWND, BOOL);
+using FlushMenuThemes_t = VOID(WINAPI*)();
+
+void ConfigureDarkMode(HWND hwnd) {
+  HMODULE uxtheme = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+  if (!uxtheme) {
+    return;
+  }
+  auto set_preferred_mode = reinterpret_cast<SetPreferredAppMode_t>(
+      GetProcAddress(uxtheme, MAKEINTRESOURCEA(135)));
+  auto allow_dark_window = reinterpret_cast<AllowDarkModeForWindow_t>(
+      GetProcAddress(uxtheme, MAKEINTRESOURCEA(133)));
+  auto flush_menu_themes = reinterpret_cast<FlushMenuThemes_t>(
+      GetProcAddress(uxtheme, MAKEINTRESOURCEA(136)));
+
+  if (set_preferred_mode) {
+    set_preferred_mode(PreferredAppMode::AllowDark);
+  }
+  if (allow_dark_window && hwnd) {
+    allow_dark_window(hwnd, TRUE);
+  }
+  if (flush_menu_themes) {
+    flush_menu_themes();
+  }
+  FreeLibrary(uxtheme);
+}
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -26,6 +62,8 @@ bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
   }
+
+  ConfigureDarkMode(GetHandle());
 
   RECT frame = GetClientArea();
 
@@ -128,10 +166,21 @@ void FlutterWindow::RestoreFromTray() {
 }
 
 void FlutterWindow::ShowTrayMenu() {
-  HMENU menu = CreatePopupMenu();
-  if (!menu) {
+  if (is_showing_tray_menu_) {
     return;
   }
+  is_showing_tray_menu_ = true;
+
+  HMENU menu = CreatePopupMenu();
+  if (!menu) {
+    is_showing_tray_menu_ = false;
+    return;
+  }
+
+  // Header matching Discord styling
+  AppendMenuW(menu, MF_STRING | MF_DISABLED | MF_GRAYED, 0, L"QubeCord");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+
   AppendMenuW(menu, (is_muted_ ? MF_CHECKED : MF_UNCHECKED) | MF_STRING, kTrayMute, L"Sustur");
   AppendMenuW(menu, (is_deafened_ ? MF_CHECKED : MF_UNCHECKED) | MF_STRING, kTrayDeafen, L"Sa\u011f\u0131rla\u015ft\u0131r");
   AppendMenuW(menu, MF_STRING, kTrayVoiceSettings, L"Ses ve Video Ayarlar\u0131");
@@ -142,14 +191,41 @@ void FlutterWindow::ShowTrayMenu() {
   AppendMenuW(menu, MF_STRING, kTrayOpen, L"QubeCord'u a\u00e7");
   AppendMenuW(menu, MF_STRING, kTrayExit, L"QubeCord'dan \u00c7\u0131k");
   SetMenuDefaultItem(menu, kTrayOpen, FALSE);
+
   POINT cursor{};
   GetCursorPos(&cursor);
-  SetForegroundWindow(GetHandle());
+
+  // Use a transient topmost message/tool window to guarantee that TrackPopupMenu
+  // renders on top of the taskbar's NotifyIconOverflowWindow (chevron flyout).
+  HWND owner = CreateWindowExW(
+      WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+      L"STATIC",
+      nullptr,
+      WS_POPUP,
+      cursor.x, cursor.y, 0, 0,
+      nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+
+  HWND track_hwnd = owner ? owner : GetHandle();
+  ConfigureDarkMode(track_hwnd);
+
+  if (owner) {
+    ShowWindow(owner, SW_SHOWNOACTIVATE);
+    SetForegroundWindow(owner);
+  } else {
+    SetForegroundWindow(GetHandle());
+  }
+
   const UINT command = TrackPopupMenu(
       menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, cursor.x, cursor.y, 0,
-      GetHandle(), nullptr);
+      track_hwnd, nullptr);
+
   DestroyMenu(menu);
+
+  if (owner) {
+    DestroyWindow(owner);
+  }
   PostMessageW(GetHandle(), WM_NULL, 0, 0);
+  is_showing_tray_menu_ = false;
   if (command == kTrayExit) {
     // Explicit exit bypasses the close-to-tray handler.
     Destroy();
