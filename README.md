@@ -1,11 +1,56 @@
-# qubecord
+# QubeCord
 
-QC gizli ilimler dosyası
+QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/görüntülü sohbet istemcisidir.
 
-## Ortak arayüz
+---
 
-Web ve Windows arayüzü `apps/flutter` altında Flutter/Dart ile geliştirilir. Önce `AGENTS.md` dosyasını okuyun. Değişiklikleri ayrı dalda yapıp Pull Request açın.
+## 🏗️ Mimari ve Ortak Arayüz
 
-`Windows EXE` ve `Flutter Web` workflow’ları test paketleri üretir. İki platformu aynı commit’ten yayınlamak için `Publish Flutter Web and Windows` workflow’unu main dalında çalıştırın. Sunucu bağlantısı için `QUBECORD_DEPLOY_CONFIG` repository secret kurulmalıdır; ayrıntı `docs/FLUTTER-YAYIN-KURULUMU.md` dosyasında.
+* **Tek Kod Tabanı:** Web ve Windows istemcileri `apps/flutter` dizini altında Flutter/Dart ile ortak geliştirilir.
+* **Katı MVVM Ayrımı:** Veri modelleri, servisler ve durum yönetimi katmanlı mimariye tabidir.
+* **Backend:** Fastify tabanlı bağımsız API (`/v1/`) ve WebRTC medya akışı için LiveKit sunucusundan oluşur.
 
-Backend ve veritabanı bu frontend deposuna dahil değildir. API sözleşmesini değiştiren işler sunucu tarafıyla koordine edilir. Parola, .env, imza veya SSH özel anahtarlarını commit etmeyin.
+---
+
+## 🔄 Anlık Güncelleme ve Dağıtım Mekanizması
+
+QubeCord'da paylaşılan güncellemelerin kullanıcılara ulaşma şekli platforma göre optimize edilmiştir:
+
+### 1. Web Kullanıcıları (Tarayıcı)
+* **Anında Dağıtım:** Web derlemeleri sunucu tarafından önbellek engelleme başlıklarıyla (`Cache-Control: no-store`) servis edilir.
+* **Geçiş:** Sunucuda yeni web sürümü aktif edildiği anda kullanıcılar sayfayı yenilediklerinde (`F5`) veya siteye yeniden girdiklerinde doğrudan en güncel sürüme geçerler.
+* **Görüşme Koruması:** Kullanıcı o sırada aktif bir sesli/görüntülü aramadaysa kesinti olmaması için tarayıcı zorla yenilenmez.
+
+### 2. Windows Masaüstü Kullanıcıları (`.exe`)
+* **Otomatik Denetim:** Masaüstü uygulaması açık kaldığı sürece her **5 dakikada bir** arka planda sunucudaki güncelleme kanalını (`latest.json`) kontrol eder.
+* **Kriptografik Güvenlik:** İndirilen güncelleme manifesti **Ed25519** dijital imzası ve **SHA-256** paket özeti doğrulanmadan kurulmaz.
+* **Görüşme Kilidi:** Kullanıcı bir aramadayken güncelleme kurulumu kilitlenir; görüşme bitene kadar beklenir.
+* **Yeniden Başlatma Bildirimi:** Güncelleme arka planda hazırlandığında arayüzde *"Güncelle ve Yeniden Başlat"* bildirimi çıkar. Kullanıcı butona bastığında uygulama sessizce güncellenip açılır.
+
+### 3. Backend / API Güncellemeleri
+* Sunucu tarafında yapılan değişiklikler (`systemctl --user restart qubecord-next-api`) devreye girdiği andan itibaren tüm istemciler anında yeni mantıkla iletişim kurar.
+
+> Ayrıntılı teknik akış ve güvenlik detayları için [Güncelleme ve Dağıtım Mekanizması](docs/GUNCELLEME-DAGITIM-MEKANIZMASI.md) belgesini inceleyin.
+
+---
+
+## 🚀 Geliştirme ve Yayınlama
+
+### Geliştirme
+```bash
+cd apps/flutter
+flutter analyze
+flutter test
+```
+
+### Web Derleme ve Dağıtım
+```bash
+bash scripts/build-flutter-web.sh
+python3 scripts/deploy-flutter-web.py
+```
+
+### Windows Yayını
+1. `apps/flutter/pubspec.yaml` dosyasında build numarasını artırın.
+2. Değişiklikleri `main` dalına alarak GitHub Actions üzerindeki **Publish Flutter Web and Windows** workflow'unu tetikleyin.
+
+Ayrıntılı yayın kurulumu ve sunucu bağlantı yönergeleri için [FLUTTER-YAYIN-KURULUMU.md](docs/FLUTTER-YAYIN-KURULUMU.md) belgesine bakın.
