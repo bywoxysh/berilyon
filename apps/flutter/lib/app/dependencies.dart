@@ -34,6 +34,7 @@ import '../features/calls/view_models/call_view_model.dart';
 import '../data/repositories/update_repository.dart';
 import '../data/services/updates/update_service_factory.dart';
 import '../features/settings/view_models/update_view_model.dart';
+import '../data/services/tray/tray_service.dart';
 
 class AppDependencies {
   AppDependencies(this.config) {
@@ -54,6 +55,9 @@ class AppDependencies {
     updatesRepository = UpdateRepository(createUpdateService());
     updates = UpdateViewModel(updatesRepository);
     updatesRepository.start();
+    tray = TrayService();
+    tray.initialize();
+    tray.onCheckUpdates = () => unawaited(updatesRepository.check());
   }
   final ServiceConfig config;
   late final SessionCookie cookie;
@@ -67,6 +71,7 @@ class AppDependencies {
   late final DevicesViewModel devices;
   late final UpdateRepository updatesRepository;
   late final UpdateViewModel updates;
+  late final TrayService tray;
   WorkspaceScope createWorkspace(Person me) => WorkspaceScope(this, me);
   void dispose() {
     auth.dispose();
@@ -78,6 +83,7 @@ class AppDependencies {
     devicesRepository.dispose();
     updates.dispose();
     updatesRepository.dispose();
+    tray.dispose();
   }
 }
 

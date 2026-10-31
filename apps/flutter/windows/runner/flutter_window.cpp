@@ -10,6 +10,11 @@ namespace {
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kTrayOpen = 1;
 constexpr UINT kTrayExit = 2;
+constexpr UINT kTrayMute = 3;
+constexpr UINT kTrayDeafen = 4;
+constexpr UINT kTrayVoiceSettings = 5;
+constexpr UINT kTrayCheckUpdates = 6;
+constexpr UINT kTrayThanks = 7;
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -47,11 +52,40 @@ bool FlutterWindow::OnCreate() {
   taskbar_created_message_ = RegisterWindowMessageW(L"TaskbarCreated");
   AddTrayIcon();
 
+  tray_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(),
+      "qubecord/tray",
+      &flutter::StandardMethodCodec::GetInstance());
+
+  tray_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() == "setAudioState") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          if (args) {
+            auto it_muted = args->find(flutter::EncodableValue("muted"));
+            if (it_muted != args->end() && std::holds_alternative<bool>(it_muted->second)) {
+              is_muted_ = std::get<bool>(it_muted->second);
+            }
+            auto it_deafened = args->find(flutter::EncodableValue("deafened"));
+            if (it_deafened != args->end() && std::holds_alternative<bool>(it_deafened->second)) {
+              is_deafened_ = std::get<bool>(it_deafened->second);
+            }
+          }
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
   RemoveTrayIcon();
+  if (tray_channel_) {
+    tray_channel_ = nullptr;
+  }
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -98,9 +132,15 @@ void FlutterWindow::ShowTrayMenu() {
   if (!menu) {
     return;
   }
-  AppendMenuW(menu, MF_STRING, kTrayOpen, L"QubeCord'u a\u00e7");
+  AppendMenuW(menu, (is_muted_ ? MF_CHECKED : MF_UNCHECKED) | MF_STRING, kTrayMute, L"Sustur");
+  AppendMenuW(menu, (is_deafened_ ? MF_CHECKED : MF_UNCHECKED) | MF_STRING, kTrayDeafen, L"Sa\u011f\u0131rla\u015ft\u0131r");
+  AppendMenuW(menu, MF_STRING, kTrayVoiceSettings, L"Ses ve Video Ayarlar\u0131");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, kTrayExit, L"\u00c7\u0131k\u0131\u015f");
+  AppendMenuW(menu, MF_STRING, kTrayCheckUpdates, L"G\u00fcncellemeleri Denetle...");
+  AppendMenuW(menu, MF_STRING, kTrayThanks, L"Te\u015fekk\u00fcrler");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenuW(menu, MF_STRING, kTrayOpen, L"QubeCord'u a\u00e7");
+  AppendMenuW(menu, MF_STRING, kTrayExit, L"QubeCord'dan \u00c7\u0131k");
   SetMenuDefaultItem(menu, kTrayOpen, FALSE);
   POINT cursor{};
   GetCursorPos(&cursor);
@@ -115,6 +155,31 @@ void FlutterWindow::ShowTrayMenu() {
     Destroy();
   } else if (command == kTrayOpen) {
     RestoreFromTray();
+  } else if (command == kTrayMute) {
+    is_muted_ = !is_muted_;
+    if (tray_channel_) {
+      tray_channel_->InvokeMethod("toggleMute", nullptr);
+    }
+  } else if (command == kTrayDeafen) {
+    is_deafened_ = !is_deafened_;
+    if (tray_channel_) {
+      tray_channel_->InvokeMethod("toggleDeafen", nullptr);
+    }
+  } else if (command == kTrayVoiceSettings) {
+    RestoreFromTray();
+    if (tray_channel_) {
+      tray_channel_->InvokeMethod("openVoiceSettings", nullptr);
+    }
+  } else if (command == kTrayCheckUpdates) {
+    RestoreFromTray();
+    if (tray_channel_) {
+      tray_channel_->InvokeMethod("checkUpdates", nullptr);
+    }
+  } else if (command == kTrayThanks) {
+    RestoreFromTray();
+    if (tray_channel_) {
+      tray_channel_->InvokeMethod("openThanks", nullptr);
+    }
   } else {
     Shell_NotifyIconW(NIM_SETFOCUS, &tray_icon_);
   }

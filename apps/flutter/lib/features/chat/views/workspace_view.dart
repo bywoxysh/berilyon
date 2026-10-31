@@ -49,6 +49,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     _scope = widget.dependencies.createWorkspace(
       widget.dependencies.auth.person!,
     );
+    _bindTray();
     unawaited(_scope.initialize().then((_) => _route()));
   }
 
@@ -56,6 +57,104 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   void didUpdateWidget(covariant WorkspaceHost old) {
     super.didUpdateWidget(old);
     if (old.path != widget.path) unawaited(_route());
+  }
+
+  bool _isDeafened = false;
+
+  void _bindTray() {
+    final tray = widget.dependencies.tray;
+    tray.onToggleMute = () => unawaited(_scope.call.toggleMicrophone());
+    tray.onToggleDeafen = () {
+      final next = !_isDeafened;
+      setState(() => _isDeafened = next);
+      if (next && _scope.call.microphone) {
+        unawaited(_scope.call.toggleMicrophone());
+      }
+      _syncTrayAudio();
+    };
+    tray.onOpenVoiceSettings = () => _settings(2);
+    tray.onCheckUpdates = () {
+      _settings(4);
+      unawaited(widget.dependencies.updatesRepository.check());
+    };
+    tray.onOpenThanks = _thanks;
+    _scope.calls.addListener(_syncTrayAudio);
+  }
+
+  void _syncTrayAudio() {
+    final muted = !_scope.call.microphone || _isDeafened;
+    widget.dependencies.tray.setAudioState(
+      muted: muted,
+      deafened: _isDeafened,
+    );
+  }
+
+  void _unbindTray() {
+    _scope.calls.removeListener(_syncTrayAudio);
+    final tray = widget.dependencies.tray;
+    tray.onToggleMute = null;
+    tray.onToggleDeafen = null;
+    tray.onOpenVoiceSettings = null;
+    tray.onCheckUpdates = null;
+    tray.onOpenThanks = null;
+  }
+
+  void _thanks() {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xff16171b),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xff27282e)),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.favorite, color: Color(0xfff43f5e), size: 22),
+              SizedBox(width: 8),
+              Text(
+                'Teşekkürler',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'QubeCord Topluluğu ve Geliştiricileri',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'QubeCord\'u kullandığınız ve geri bildirimlerinizle gelişimine katkıda bulunduğunuz için teşekkür ederiz.\n\nSürüm: ${widget.dependencies.updates.currentVersion}',
+                style: const TextStyle(
+                  color: Color(0xff949ba4),
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Kapat'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   String? _lastInvite;
@@ -74,6 +173,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   @override
   void dispose() {
+    _unbindTray();
     _filter.dispose();
     _scope.dispose();
     super.dispose();

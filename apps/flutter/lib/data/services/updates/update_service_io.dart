@@ -156,7 +156,15 @@ class WindowsUpdateService implements UpdateService {
     _openClients.add(client);
     try {
       final document = await (() async {
-        final response = await _request(client, verifier.feed);
+        final response = await client
+            .send(http.Request('GET', verifier.feed)..followRedirects = false)
+            .timeout(const Duration(seconds: 20));
+        if (response.statusCode == 404) {
+          return null;
+        }
+        if (response.statusCode != 200) {
+          throw const FormatException('Update server unavailable');
+        }
         if ((response.contentLength ?? 0) > 48 * 1024) {
           throw const FormatException('Manifest too large');
         }
@@ -169,8 +177,13 @@ class WindowsUpdateService implements UpdateService {
           }
           bytes.add(chunk);
         }
-        return utf8.decode(bytes.takeBytes());
+        final text = utf8.decode(bytes.takeBytes());
+        if (text.trimLeft().startsWith('<')) {
+          return null;
+        }
+        return text;
       })().timeout(const Duration(seconds: 30));
+      if (document == null) return null;
       _ensureOpen();
       final next = await verifier.verify(document, _clock().toUtc());
       final saved = await _watermark.read();

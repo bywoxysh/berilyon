@@ -146,4 +146,29 @@ void main() {
       service.close();
     },
   );
+  test('returns null when manifest endpoint returns 404 or HTML fallback', () async {
+    final notFoundService = WindowsUpdateService(
+      verifier: await updateVerifier(),
+      build: 1,
+      currentVersion: '0.1.0',
+      watermark: MemoryWatermark(),
+      clock: () => updateNow,
+      cacheDirectory: () async => cache,
+      clients: () => MockClient((_) async => http.Response('Not Found', 404)),
+    );
+    expect(await notFoundService.check(), isNull);
+    notFoundService.close();
+
+    final htmlService = WindowsUpdateService(
+      verifier: await updateVerifier(),
+      build: 1,
+      currentVersion: '0.1.0',
+      watermark: MemoryWatermark(),
+      clock: () => updateNow,
+      cacheDirectory: () async => cache,
+      clients: () => MockClient((_) async => http.Response('<!DOCTYPE html><html><body>Error</body></html>', 200)),
+    );
+    expect(await htmlService.check(), isNull);
+    htmlService.close();
+  });
 }

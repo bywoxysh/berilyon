@@ -12,10 +12,14 @@ class ProfileImageService {
 
   /// Banners are wide and need more pixels than a 512 px profile picture.
   Future<String> normalizeBanner(Uint8List bytes) =>
-      normalize(bytes, maxSide: 1200);
+      normalize(bytes, maxSide: 1200, maxInputBytes: 10485760);
 
-  Future<String> normalize(Uint8List bytes, {int maxSide = 512}) async {
-    if (bytes.isEmpty || bytes.length > 1048576) {
+  Future<String> normalize(
+    Uint8List bytes, {
+    int maxSide = 512,
+    int maxInputBytes = 1048576,
+  }) async {
+    if (bytes.isEmpty || bytes.length > maxInputBytes) {
       throw const ApiProblem(413, 'profile_image_too_large');
     }
     final size = encodedImageSize(bytes);
@@ -42,7 +46,8 @@ class ProfileImageService {
       );
       image = (await codec.getNextFrame()).image;
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (png == null || png.lengthInBytes > 1100000) {
+      final maxPngBytes = maxSide > 512 ? 3500000 : 1100000;
+      if (png == null || png.lengthInBytes > maxPngBytes) {
         throw const ApiProblem(413, 'profile_image_too_large');
       }
       return 'data:image/png;base64,${base64Encode(png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes))}';

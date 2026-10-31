@@ -3,6 +3,9 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include <flutter/encodable_value.h>
 
 #include <memory>
 #include <shellapi.h>
@@ -32,6 +35,10 @@ class FlutterWindow : public Win32Window {
   NOTIFYICONDATAW tray_icon_{};
   bool tray_icon_added_ = false;
   UINT taskbar_created_message_ = 0;
+  bool is_muted_ = false;
+  bool is_deafened_ = false;
+
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> tray_channel_;
 
   // The project to run.
   flutter::DartProject project_;
