@@ -2,6 +2,13 @@ name: Publish Flutter Web and Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/windows/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - '.github/workflows/publish-flutter.yml'
 
 permissions:
   contents: read
@@ -71,9 +78,7 @@ jobs:
 
   publish:
     needs: [windows, web]
-    # Manual publication from main; deployment fails closed without its secret.
     if: github.ref == 'refs/heads/main'
-    environment: preview-release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
