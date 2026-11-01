@@ -50,6 +50,9 @@ abstract class WorkspaceRepository extends ChangeNotifier {
   Future<String?> pickProfileImage({
     Future<Uint8List?> Function(Uint8List bytes)? edit,
   });
+  Future<String?> pickProfileBanner({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  });
   Future<void> edit(ChatMessage message, String text);
   Future<void> delete(ChatMessage message);
   Future<List<ChatMessage>> search(String conversationId, String query);

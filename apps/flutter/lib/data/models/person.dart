@@ -8,10 +8,11 @@ class Person {
     required this.name,
     this.bio = '',
     this.avatar,
+    this.banner,
     this.color = '#8b7cf8',
   });
   final String id, handle, username, discriminator, tag, name, bio, color;
-  final String? avatar;
+  final String? avatar, banner;
   factory Person.fromJson(Map<String, dynamic> j) => Person(
     id: j['id'] as String,
     handle: j['handle'] as String,
@@ -21,6 +22,7 @@ class Person {
     name: j['name'] as String,
     bio: j['bio'] as String? ?? '',
     avatar: j['avatar'] as String?,
+    banner: j['banner'] as String?,
     color: j['color'] as String? ?? '#8b7cf8',
   );
 }

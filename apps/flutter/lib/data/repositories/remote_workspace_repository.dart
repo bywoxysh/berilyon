@@ -435,6 +435,21 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }
 
   @override
+  Future<String?> pickProfileBanner({
+    Future<Uint8List?> Function(Uint8List bytes)? edit,
+  }) async {
+    final file = await files.pick();
+    if (file == null || !_alive) return null;
+    var bytes = file.bytes;
+    if (edit != null) {
+      final edited = await edit(bytes);
+      if (edited == null || !_alive) return null;
+      bytes = edited;
+    }
+    return (normalizeBannerImage ?? normalizeProfileImage)(bytes);
+  }
+
+  @override
   Future<void> edit(ChatMessage message, String text) async {
     final value = await _authorized(() => _api.editMessage(message.id, text));
     if (_alive) {
