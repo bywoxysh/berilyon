@@ -8,6 +8,7 @@ import 'package:qubecord_flutter/data/services/preferences_service.dart';
 import 'support/fake_preferences.dart';
 import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
 import 'package:qubecord_flutter/data/services/media/livekit_media_service.dart';
+import 'package:qubecord_flutter/data/services/media/noise/voice_filter.dart';
 
 import 'support/fakes.dart';
 
@@ -42,8 +43,8 @@ void main() {
     final migrated = AppPreferences.fromJson({'version': 1});
     final options = LiveKitMediaService.captureOptions(migrated);
     expect(options.autoGainControl, isFalse);
-    expect(options.noiseSuppression, isTrue);
-    expect(options.highPassFilter, isTrue);
+    expect(options.noiseSuppression, !supportsNeuralVoiceFilter);
+    expect(options.highPassFilter, !supportsNeuralVoiceFilter);
     expect(options.echoCancellation, isTrue);
     final disabled = LiveKitMediaService.captureOptions(
       migrated.copyWith(noiseSuppression: false, autoGainControl: true),
