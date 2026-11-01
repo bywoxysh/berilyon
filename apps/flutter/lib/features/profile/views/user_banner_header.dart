@@ -112,7 +112,7 @@ class UserBannerHeader extends StatelessWidget {
                                     tooltip: 'Banner değiştir',
                                     onPressed: onEditBanner,
                                   ),
-                                if (topTrailing != null) topTrailing!,
+                                ?topTrailing,
                               ],
                             ),
                           ),
@@ -218,7 +218,7 @@ class UserBannerHeader extends StatelessWidget {
             ),
           ),
         ],
-        if (bottomContent != null) bottomContent!,
+        ?bottomContent,
       ],
     );
   }
@@ -249,3 +249,4 @@ class UserBannerHeader extends StatelessWidget {
     );
   }
 }
+

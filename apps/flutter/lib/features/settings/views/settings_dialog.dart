@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../data/models/person.dart';
-import '../../../ui/core/avatar.dart';
 import '../../profile/view_models/profile_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';

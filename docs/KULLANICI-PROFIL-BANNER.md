@@ -54,3 +54,4 @@ ALTER TABLE qc_people ADD COLUMN IF NOT EXISTS banner text;
 * `ProfileViewModel` birim testleri ile banner seçme, kaldırma ve kaydetme akışları doğrulandı (`user_profile_banner_test.dart`).
 * `UserBannerHeader`, `PersonProfileDialog` ve `ProfileDialog` için widget testleri yazıldı.
 * Tüm testler başarıyla geçmektedir.
+
