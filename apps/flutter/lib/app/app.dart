@@ -7,6 +7,7 @@ import '../features/auth/views/login_view.dart';
 import '../features/chat/views/workspace_view.dart';
 import '../features/settings/views/update_banner.dart';
 import '../data/models/app_preferences.dart';
+import '../ui/core/splash_view.dart';
 import '../ui/core/theme/app_theme.dart';
 import 'dependencies.dart';
 
@@ -86,7 +87,10 @@ class _QubeCordAppState extends State<QubeCordApp> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.dependencies.preferences,
+    listenable: Listenable.merge([
+      widget.dependencies.preferences,
+      widget.dependencies.auth,
+    ]),
     builder: (_, _) => MaterialApp.router(
       title: 'QubeCord',
       debugShowCheckedModeBanner: false,
@@ -104,6 +108,8 @@ class _QubeCordAppState extends State<QubeCordApp> {
           ? Duration.zero
           : kThemeAnimationDuration,
       builder: (context, child) {
+        // Oturum geri yüklenirken giriş ekranı yerine yüklenme ekranı görünür.
+        if (widget.dependencies.auth.restoring) return const SplashView();
         final media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(
@@ -167,31 +173,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
     return MaterialApp(
       title: 'QubeCord',
       theme: appTheme(Brightness.light),
-      home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.forum_rounded, size: 56),
-                const SizedBox(height: 20),
-                Text(
-                  _failed ? 'QubeCord’a bağlanılamadı.' : 'QubeCord açılıyor…',
-                ),
-                const SizedBox(height: 20),
-                if (_failed)
-                  FilledButton(
-                    onPressed: _load,
-                    child: const Text('Yeniden dene'),
-                  )
-                else
-                  const CircularProgressIndicator(),
-              ],
-            ),
-          ),
-        ),
-      ),
+      home: SplashView(failed: _failed, onRetry: _load),
     );
   }
 }
