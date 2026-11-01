@@ -4,6 +4,12 @@ QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/
 
 ---
 
+## Son çalışmalar
+
+Arkadaşlık, grup sohbetleri ve mesaj gönderimindeki düzeltmeler ile ses filtresi,
+ekran paylaşımı ve güncelleme çalışmalarının özeti:
+[1 Kasım 2026 geliştirme notları](docs/GELISTIRME-NOTLARI-2026-11-01.md).
+
 ## 🏗️ Mimari ve Ortak Arayüz
 
 * **Tek Kod Tabanı:** Web ve Windows istemcileri `apps/flutter` dizini altında Flutter/Dart ile ortak geliştirilir.

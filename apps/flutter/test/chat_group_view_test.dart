@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qubecord_flutter/core/config/service_config.dart';
@@ -5,6 +6,8 @@ import 'package:qubecord_flutter/core/realtime/events_client.dart';
 import 'package:qubecord_flutter/core/session/session_cookie.dart';
 import 'package:qubecord_flutter/core/session/session_store.dart';
 import 'package:qubecord_flutter/data/models/conversation.dart';
+import 'package:qubecord_flutter/data/models/app_preferences.dart';
+import 'package:qubecord_flutter/features/chat/views/widgets/message_bubble.dart';
 import 'package:qubecord_flutter/data/models/person.dart';
 import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
 import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
@@ -32,9 +35,15 @@ Future<CallViewModel> _pumpGroupChat(
   WidgetTester tester, {
   required List<Map<String, dynamic>> messages,
   bool inCall = false,
+  bool group = true,
+  MessageStyle messageStyle = MessageStyle.classic,
+  Future<Map<String, dynamic>> Function(Map<String, dynamic>)? sendMessage,
 }) async {
   final transport = FakeTransport()
     ..onPost = (path, body) {
+      if (path.endsWith('/messages') && sendMessage != null) {
+        return sendMessage(body);
+      }
       if (path.endsWith('/calls')) {
         return {
           'call': {...callJson(), 'conversationId': 'g1'},
@@ -57,7 +66,9 @@ Future<CallViewModel> _pumpGroupChat(
     ..onGet = (path) {
       if (path == '/v1/conversations') {
         return {
-          'conversations': [_groupJson()],
+          'conversations': [
+            {..._groupJson(), 'kind': group ? 'group' : 'direct'},
+          ],
         };
       }
       if (path == '/v1/relationships') return {'relationships': []};
@@ -109,14 +120,20 @@ Future<CallViewModel> _pumpGroupChat(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      theme: appTheme(Brightness.dark),
+      theme: appTheme(
+        Brightness.dark,
+        AppPreferences(messageStyle: messageStyle),
+      ),
       home: Scaffold(
-        body: ChatView(
-          model: model,
-          calls: callModel,
-          me: Person.fromJson(personJson()),
-          onBack: () {},
-          onSettings: () {},
+        body: ListenableBuilder(
+          listenable: model,
+          builder: (context, _) => ChatView(
+            model: model,
+            calls: callModel,
+            me: Person.fromJson(personJson()),
+            onBack: () {},
+            onSettings: () {},
+          ),
         ),
       ),
     ),
@@ -126,6 +143,73 @@ Future<CallViewModel> _pumpGroupChat(
 }
 
 void main() {
+  for (final group in [false, true]) {
+    for (final style in MessageStyle.values) {
+      testWidgets(
+        'send acknowledgement keeps row geometry and element: group=$group style=$style',
+        (tester) async {
+          final ack = Completer<Map<String, dynamic>>();
+          Map<String, dynamic>? sent;
+          await _pumpGroupChat(
+            tester,
+            group: group,
+            messageStyle: style,
+            messages: [
+              messageJson(
+                id: 'old',
+                clientId: 'old-client',
+                conversationId: 'g1',
+                position: '1',
+                text: 'Önceki mesaj',
+              ),
+            ],
+            sendMessage: (body) {
+              sent = body;
+              return ack.future;
+            },
+          );
+          const text = 'Yeni mesaj\nikinci satır';
+          await tester.enterText(find.byType(TextField), text);
+          await tester.tap(find.byTooltip('Gönder'));
+          await tester.pump();
+          final pending = find.byWidgetPredicate(
+            (w) => w is MessageBubble && w.message.text == text,
+          );
+          expect(pending, findsOneWidget);
+          final element = tester.element(pending);
+          final bounds = tester.getRect(pending);
+          final oldBounds = tester.getRect(
+            find.byWidgetPredicate(
+              (w) => w is MessageBubble && w.message.id == 'old',
+            ),
+          );
+          expect(find.byTooltip('Gönderiliyor…'), findsOneWidget);
+          ack.complete({
+            'message': messageJson(
+              id: 'confirmed',
+              clientId: sent!['clientId'] as String,
+              conversationId: 'g1',
+              position: '2',
+              text: text,
+            ),
+          });
+          await tester.pump();
+          expect(tester.element(pending), same(element));
+          expect(tester.getRect(pending), bounds);
+          expect(
+            tester.getRect(
+              find.byWidgetPredicate(
+                (w) => w is MessageBubble && w.message.id == 'old',
+              ),
+            ),
+            oldBounds,
+          );
+          expect(find.byTooltip('Gönderiliyor…'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
   testWidgets('a new group shows its profile and the empty-chat note', (
     tester,
   ) async {

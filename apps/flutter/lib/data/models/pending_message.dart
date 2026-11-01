@@ -7,15 +7,19 @@ class PendingMessage {
     required this.text,
     required List<Attachment> attachments,
     this.failed = false,
-  }) : attachments = List.unmodifiable(attachments);
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now(),
+       attachments = List.unmodifiable(attachments);
   final String clientId, conversationId, text;
   final List<Attachment> attachments;
   final bool failed;
+  final DateTime createdAt;
   PendingMessage withFailure(bool value) => PendingMessage(
     clientId: clientId,
     conversationId: conversationId,
     text: text,
     attachments: attachments,
     failed: value,
+    createdAt: createdAt,
   );
 }

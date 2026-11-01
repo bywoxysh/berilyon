@@ -200,6 +200,16 @@ class _ChatViewState extends State<ChatView> {
       widget.me.id: widget.me,
     };
     final messages = widget.model.messages;
+    final pending = widget.model.pending;
+    // The client ID survives acknowledgement, keeping the same list element
+    // and text selection when a local message becomes a server message.
+    final messageKeys = [
+      for (final p in pending.reversed) ValueKey('${c.id}:${p.clientId}'),
+      for (final m in messages.reversed) ValueKey('${c.id}:${m.clientId}'),
+    ];
+    final indices = {
+      for (var i = 0; i < messageKeys.length; i++) messageKeys[i]: i,
+    };
     final isGroup = c.kind == 'group';
     // The group profile is pinned above the list and never scrolls away; an
     // empty group also shows the "chat starts here" note.
@@ -334,7 +344,7 @@ class _ChatViewState extends State<ChatView> {
             ),
           ),
         Expanded(
-          child: messages.isEmpty && widget.model.loading
+          child: messages.isEmpty && pending.isEmpty && widget.model.loading
               ? const Center(child: CircularProgressIndicator())
               : showIntro
               ? const Center(child: _EmptyChat())
@@ -343,26 +353,33 @@ class _ChatViewState extends State<ChatView> {
                   reverse: true,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   itemCount: total,
+                  findChildIndexCallback: (key) => indices[key],
                   itemBuilder: (context, index) {
-                    final pending = widget.model.pending;
                     if (index < pending.length) {
                       final p = pending.reversed.elementAt(index);
-                      return ListTile(
-                        title: Text(p.text.isEmpty ? 'Dosya' : p.text),
-                        subtitle: Text(
-                          p.failed ? 'Gönderilemedi' : 'Gönderiliyor…',
+                      return MessageBubble(
+                        key: messageKeys[index],
+                        message: ChatMessage(
+                          id: p.clientId,
+                          clientId: p.clientId,
+                          conversationId: p.conversationId,
+                          authorId: widget.me.id,
+                          text: p.text,
+                          position: '0',
+                          createdAt: p.createdAt,
+                          attachments: p.attachments,
                         ),
-                        trailing: p.failed
-                            ? TextButton(
-                                onPressed: () => widget.model.retry(p.clientId),
-                                child: const Text('Yeniden dene'),
-                              )
-                            : const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
+                        author: widget.me,
+                        mine: true,
+                        sending: !p.failed,
+                        failed: p.failed,
+                        onRetry: () => widget.model.retry(p.clientId),
+                        onFile: _file,
+                        onEdit: () {},
+                        onDelete: () {},
+                        onProfile: widget.onProfile == null
+                            ? null
+                            : () => widget.onProfile!(widget.me),
                       );
                     }
                     final i = index - pending.length;
@@ -382,7 +399,7 @@ class _ChatViewState extends State<ChatView> {
                     }
                     final m = messages.reversed.elementAt(i);
                     return MessageBubble(
-                      key: ValueKey(m.id),
+                      key: messageKeys[index],
                       message: m,
                       author: people[m.authorId],
                       mine: m.authorId == widget.me.id,

@@ -16,11 +16,15 @@ class MessageBubble extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onProfile,
+    this.sending = false,
+    this.failed = false,
+    this.onRetry,
   });
 
   final ChatMessage message;
   final Person? author;
-  final bool mine;
+  final bool mine, sending, failed;
+  final VoidCallback? onRetry;
   final void Function(Attachment) onFile;
   final VoidCallback onEdit, onDelete;
   final VoidCallback? onProfile;
@@ -56,7 +60,24 @@ class MessageBubble extends StatelessWidget {
               SizedBox(width: compact ? 8 : 12),
             ],
             Expanded(child: _content(context, style, kind)),
-            if (mine) _menu(),
+            if (mine)
+              SizedBox.square(
+                dimension: 48,
+                child: sending || failed
+                    ? failed
+                          ? IconButton(
+                              tooltip: 'Gönderilemedi · Yeniden dene',
+                              onPressed: onRetry,
+                              icon: const Icon(Icons.error_outline),
+                            )
+                          : const Center(
+                              child: Tooltip(
+                                message: 'Gönderiliyor…',
+                                child: Icon(Icons.schedule, size: 18),
+                              ),
+                            )
+                    : _menu(),
+              ),
           ],
         ),
       ),
