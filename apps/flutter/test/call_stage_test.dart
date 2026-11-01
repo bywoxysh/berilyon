@@ -1,0 +1,245 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qubecord_flutter/data/models/conversation.dart';
+import 'package:qubecord_flutter/data/models/media_participant.dart';
+import 'package:qubecord_flutter/data/models/person.dart';
+import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+import 'package:qubecord_flutter/data/services/window/window_service.dart';
+import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:qubecord_flutter/features/calls/views/call_stream_viewer.dart';
+import 'package:qubecord_flutter/features/calls/views/call_view.dart';
+
+import 'support/fakes.dart';
+
+MediaParticipant _p(String id, {bool local = false, bool speaking = false}) =>
+    MediaParticipant(
+      id: id,
+      local: local,
+      speaking: speaking,
+      microphone: true,
+      camera: false,
+    );
+
+class _FakeWindow extends WindowService {
+  final calls = <bool>[];
+  @override
+  Future<void> setFullScreen(bool enabled) async => calls.add(enabled);
+}
+
+void main() {
+  registerCallTests();
+  for (final size in [const Size(1100, 800), const Size(390, 844)]) {
+    testWidgets('stage shows tiles and controls at $size, dock hides', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final media = FakeMedia()
+        ..people = [_p('me', local: true), _p('other', speaking: true)];
+      final calls = RemoteCallsRepository(
+        QubeCordApiService(FakeTransport()),
+        () => media,
+        me: 'me',
+        onUnauthorized: () {},
+      );
+      final model = CallViewModel(calls);
+      addTearDown(model.dispose);
+      addTearDown(calls.dispose);
+      await calls.start(Conversation.fromJson(conversationJson()));
+      final people = {
+        'me': Person.fromJson(personJson()),
+        'other': Person.fromJson(personJson('other')),
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CallView(
+                  model: model,
+                  people: people,
+                  openConversationId: 'c1',
+                  stage: true,
+                ),
+                const Expanded(child: SizedBox()),
+                CallView(
+                  model: model,
+                  people: people,
+                  openConversationId: 'c1',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Sen'), findsOneWidget);
+      expect(find.byTooltip('Mikrofonu kapat'), findsOneWidget);
+      expect(find.byTooltip('Ayrıl'), findsOneWidget);
+      // Aynı sohbet açıkken alttaki çubuk görünmez.
+      expect(find.text('Ayrıl'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await calls.leave();
+    });
+  }
+
+  testWidgets('stage hidden and dock shown when another page is open', (
+    tester,
+  ) async {
+    final media = FakeMedia()..people = [_p('me', local: true)];
+    final calls = RemoteCallsRepository(
+      QubeCordApiService(FakeTransport()),
+      () => media,
+      me: 'me',
+      onUnauthorized: () {},
+    );
+    final model = CallViewModel(calls);
+    addTearDown(model.dispose);
+    addTearDown(calls.dispose);
+    await calls.start(Conversation.fromJson(conversationJson()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              CallView(
+                model: model,
+                people: const {},
+                openConversationId: 'c2',
+                stage: true,
+              ),
+              const Expanded(child: SizedBox()),
+              CallView(
+                model: model,
+                people: const {},
+                openConversationId: 'c2',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Ayrıl'), findsOneWidget);
+    expect(find.byTooltip('Ayrıl'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await calls.leave();
+  });
+}
+
+void registerCallTests() {
+  testWidgets('headphones button deafens, mutes the mic and restores it', (
+    tester,
+  ) async {
+    final media = FakeMedia()..people = [_p('me', local: true)];
+    final calls = RemoteCallsRepository(
+      QubeCordApiService(FakeTransport()),
+      () => media,
+      me: 'me',
+      onUnauthorized: () {},
+    );
+    final model = CallViewModel(calls);
+    addTearDown(model.dispose);
+    addTearDown(calls.dispose);
+    await calls.start(Conversation.fromJson(conversationJson()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: CallView(model: model, people: const {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(media.microphone, isTrue);
+    await tester.tap(find.byTooltip('Kulaklığı kapat'));
+    await tester.pumpAndSettle();
+    expect(media.deaf, isTrue);
+    expect(media.microphone, isFalse);
+    expect(find.byTooltip('Kulaklığı aç'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kulaklığı aç'));
+    await tester.pumpAndSettle();
+    expect(media.deaf, isFalse);
+    expect(media.microphone, isTrue);
+    // Kulaklık kapalıyken mikrofonu açmak kulaklığı da açar.
+    await tester.tap(find.byTooltip('Kulaklığı kapat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mikrofonu aç'));
+    await tester.pumpAndSettle();
+    expect(media.deaf, isFalse);
+    expect(media.microphone, isTrue);
+    await calls.leave();
+  });
+
+  testWidgets('stream viewer takes the window full screen and gives it back', (
+    tester,
+  ) async {
+    final media = FakeMedia()
+      ..people = [
+        MediaParticipant(
+          id: 'me',
+          local: true,
+          speaking: false,
+          microphone: true,
+          camera: false,
+        ),
+      ];
+    final calls = RemoteCallsRepository(
+      QubeCordApiService(FakeTransport()),
+      () => media,
+      me: 'me',
+      onUnauthorized: () {},
+    );
+    final model = CallViewModel(calls);
+    addTearDown(model.dispose);
+    addTearDown(calls.dispose);
+    final window = _FakeWindow();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              useSafeArea: false,
+              builder: (_) => CallStreamViewer(
+                model: model,
+                participantId: 'me',
+                title: 'Sen',
+                window: window,
+              ),
+            ),
+            child: const Text('aç'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('aç'));
+    await tester.pumpAndSettle();
+    expect(window.calls, [true]);
+    expect(find.text('Yayın sona erdi.'), findsOneWidget);
+    Offset slide() =>
+        tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset;
+    expect(slide(), Offset.zero);
+    // Fare durunca alt çubuk aşağı kayarak kapanır, fare gelince geri açılır.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(slide(), const Offset(0, 1));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(10, 10));
+    await mouse.moveTo(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(slide(), Offset.zero);
+    await mouse.removePointer();
+    await tester.tap(find.byTooltip('Tam ekrandan çık (Esc)'));
+    await tester.pumpAndSettle();
+    expect(window.calls, [true, false]);
+    expect(find.byType(CallStreamViewer), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+}

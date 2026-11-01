@@ -89,7 +89,13 @@ void main() {
         expect(media.sharing, isFalse);
         await tester.tap(find.byTooltip('Ekran paylaş'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('screen-source-window:42')));
+        final windowTile = find.byKey(
+          const ValueKey('screen-source-window:42'),
+        );
+        await tester.scrollUntilVisible(windowTile, 120);
+        await tester.ensureVisible(windowTile);
+        await tester.pumpAndSettle();
+        await tester.tap(windowTile);
         await tester.pump();
         await tester.tap(find.widgetWithText(FilledButton, 'Paylaş'));
         await tester.pumpAndSettle();

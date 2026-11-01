@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/person.dart';
 import '../../../data/models/chat_message.dart';
 import '../../../ui/core/avatar.dart';
+import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/draft_edit.dart';
 import '../../../ui/core/theme/qube_style.dart';
@@ -206,9 +207,14 @@ class _ChatViewState extends State<ChatView> {
         messages.length +
         widget.model.pending.length +
         (widget.model.hasHistory ? 1 : 0);
+    // Aramadayken büyük grup kartı yerine ince başlık görünür; arama alanı
+    // sohbetin üstünü kaplar.
+    final inCall =
+        widget.calls.phase != 'idle' &&
+        widget.calls.active?.conversationId == c.id;
     return Column(
       children: [
-        if (c.kind == 'group')
+        if (c.kind == 'group' && !inCall)
           GroupProfileCard(
             group: c,
             leading: MediaQuery.sizeOf(context).width < 760
@@ -271,6 +277,8 @@ class _ChatViewState extends State<ChatView> {
                         size: 36,
                       ),
                     )
+                  else if (c.kind == 'group')
+                    GroupAvatar(group: c, size: 36)
                   else
                     Avatar(label: c.title(widget.me.id), size: 36),
                   const SizedBox(width: 12),
@@ -302,6 +310,12 @@ class _ChatViewState extends State<ChatView> {
                       tooltip: 'Mesajlarda ara',
                       onPressed: widget.onSearch,
                       icon: const Icon(Icons.search),
+                    ),
+                  if (c.kind == 'group' && widget.onSettings != null)
+                    IconButton(
+                      tooltip: 'Grup ayarları',
+                      onPressed: widget.onSettings,
+                      icon: const Icon(Icons.settings_outlined),
                     ),
                   IconButton.filledTonal(
                     tooltip: 'Sesli görüşme başlat veya katıl',

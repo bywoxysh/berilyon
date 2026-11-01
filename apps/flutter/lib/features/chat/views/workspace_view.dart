@@ -59,19 +59,10 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     if (old.path != widget.path) unawaited(_route());
   }
 
-  bool _isDeafened = false;
-
   void _bindTray() {
     final tray = widget.dependencies.tray;
     tray.onToggleMute = () => unawaited(_scope.call.toggleMicrophone());
-    tray.onToggleDeafen = () {
-      final next = !_isDeafened;
-      setState(() => _isDeafened = next);
-      if (next && _scope.call.microphone) {
-        unawaited(_scope.call.toggleMicrophone());
-      }
-      _syncTrayAudio();
-    };
+    tray.onToggleDeafen = () => unawaited(_scope.call.toggleDeafened());
     tray.onOpenVoiceSettings = () => _settings(2);
     tray.onCheckUpdates = () {
       _settings(4);
@@ -82,11 +73,9 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   }
 
   void _syncTrayAudio() {
-    final muted = !_scope.call.microphone || _isDeafened;
-    widget.dependencies.tray.setAudioState(
-      muted: muted,
-      deafened: _isDeafened,
-    );
+    final deafened = _scope.call.deafened;
+    final muted = !_scope.call.microphone || deafened;
+    widget.dependencies.tray.setAudioState(muted: muted, deafened: deafened);
   }
 
   void _unbindTray() {
@@ -431,19 +420,32 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       };
       Widget content;
       if (chat && vm.selected != null) {
-        content = ChatView(
-          key: ValueKey(vm.selected!.id),
-          model: vm,
-          calls: _scope.call,
-          me: me,
-          onBack: () => context.go('/home'),
-          onInvite: () => _invite(vm.selected!),
-          onSettings:
-              vm.selected!.kind == 'group' && vm.selected!.ownerId == me.id
-              ? () => _groupSettings(vm.selected!)
-              : null,
-          onSearch: _searchMessages,
-          onProfile: _personProfile,
+        content = Column(
+          children: [
+            CallView(
+              model: _scope.call,
+              people: people,
+              openConversationId: vm.selected!.id,
+              stage: true,
+            ),
+            Expanded(
+              child: ChatView(
+                key: ValueKey(vm.selected!.id),
+                model: vm,
+                calls: _scope.call,
+                me: me,
+                onBack: () => context.go('/home'),
+                onInvite: () => _invite(vm.selected!),
+                onSettings:
+                    vm.selected!.kind == 'group' &&
+                        vm.selected!.ownerId == me.id
+                    ? () => _groupSettings(vm.selected!)
+                    : null,
+                onSearch: _searchMessages,
+                onProfile: _personProfile,
+              ),
+            ),
+          ],
         );
       } else if (widget.path == '/friends') {
         content = _FriendsView(
@@ -691,7 +693,11 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   },
                 ),
               ),
-              CallView(model: _scope.call, people: people),
+              CallView(
+                model: _scope.call,
+                people: people,
+                openConversationId: chat ? vm.selected?.id : null,
+              ),
             ],
           ),
         ),

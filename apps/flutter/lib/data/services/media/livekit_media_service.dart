@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:livekit_client/livekit_client.dart';
@@ -44,6 +46,7 @@ class LiveKitMediaService extends MediaService {
   bool _closed = false;
   int _generation = 0;
   final _owned = <LocalTrack>{};
+  bool _deafened = false;
   @override
   bool get connected => _room?.connectionState == ConnectionState.connected;
   @override
@@ -136,6 +139,33 @@ class LiveKitMediaService extends MediaService {
     return p.setMicrophoneEnabled(enabled);
   });
   @override
+  bool get deafened => _deafened;
+  @override
+  Future<void> setDeafened(bool enabled) async {
+    _deafened = enabled;
+    await _applyDeafened();
+    _changed();
+  }
+
+  // Kulaklık kapalıyken gelen ses akışlarını durdurur; sonradan katılanlar da
+  // ilk değişiklik bildiriminde durdurulur.
+  Future<void> _applyDeafened() async {
+    final room = _room;
+    if (room == null || _closed) return;
+    for (final participant in room.remoteParticipants.values) {
+      for (final publication in participant.audioTrackPublications) {
+        if (_deafened == publication.enabled) {
+          if (_deafened) {
+            await publication.disable();
+          } else {
+            await publication.enable();
+          }
+        }
+      }
+    }
+  }
+
+  @override
   Future<void> setCamera(bool enabled) =>
       _change((p) => p.setCameraEnabled(enabled));
   @override
@@ -191,6 +221,7 @@ class LiveKitMediaService extends MediaService {
 
   void _changed() {
     if (connected) _everConnected = true;
+    if (_deafened && !_closed) unawaited(_applyDeafened());
     if (!_closed) notifyListeners();
   }
 

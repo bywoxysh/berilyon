@@ -45,6 +45,9 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   bool get sharing => _media?.sharing ?? false;
   @override
+  bool get deafened => _media?.deafened ?? false;
+  bool _micBeforeDeafen = true;
+  @override
   List<MediaParticipant> get participants => _media?.participants ?? const [];
   @override
   Future<void> start(Conversation conversation) async {
@@ -223,8 +226,23 @@ class RemoteCallsRepository extends CallsRepository {
   }
 
   @override
-  Future<void> toggleMicrophone() =>
-      _toggle((m) => m.setMicrophone(!m.microphone));
+  Future<void> toggleMicrophone() => _toggle((m) async {
+    // Kulaklık kapalıyken mikrofonu açmak kulaklığı da açar.
+    final wasDeafened = m.deafened;
+    if (wasDeafened) await m.setDeafened(false);
+    await m.setMicrophone(wasDeafened || !m.microphone);
+  });
+  @override
+  Future<void> toggleDeafened() => _toggle((m) async {
+    if (!m.deafened) {
+      _micBeforeDeafen = m.microphone;
+      await m.setDeafened(true);
+      if (m.microphone) await m.setMicrophone(false);
+    } else {
+      await m.setDeafened(false);
+      if (_micBeforeDeafen && !m.microphone) await m.setMicrophone(true);
+    }
+  });
   @override
   Future<void> toggleCamera() => _toggle((m) => m.setCamera(!m.camera));
   @override
