@@ -161,6 +161,15 @@ class FakeMedia extends MediaService {
       camera = false,
       sharing = false;
   List<MediaParticipant> people = [];
+  bool deaf = false;
+  @override
+  bool get deafened => deaf;
+  @override
+  Future<void> setDeafened(bool enabled) async {
+    deaf = enabled;
+    notifyListeners();
+  }
+
   @override
   List<MediaParticipant> get participants => people;
   @override

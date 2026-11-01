@@ -12,6 +12,7 @@ abstract class CallsRepository extends ChangeNotifier {
   bool get microphone;
   bool get camera;
   bool get sharing;
+  bool get deafened => false;
   List<MediaParticipant> get participants;
   Future<void> start(Conversation conversation);
   Future<void> accept(Call call);
@@ -19,6 +20,7 @@ abstract class CallsRepository extends ChangeNotifier {
   Future<void> decline(Call call);
   Future<void> toggleMicrophone();
   Future<void> toggleCamera();
+  Future<void> toggleDeafened() async {}
   Future<void> toggleSharing({String? sourceId});
   void receive(Map<String, dynamic> event);
   Future<void> recover();

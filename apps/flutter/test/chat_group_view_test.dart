@@ -4,6 +4,7 @@ import 'package:qubecord_flutter/core/config/service_config.dart';
 import 'package:qubecord_flutter/core/realtime/events_client.dart';
 import 'package:qubecord_flutter/core/session/session_cookie.dart';
 import 'package:qubecord_flutter/core/session/session_store.dart';
+import 'package:qubecord_flutter/data/models/conversation.dart';
 import 'package:qubecord_flutter/data/models/person.dart';
 import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
 import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
@@ -27,11 +28,32 @@ Map<String, dynamic> _groupJson() => {
 
 /// Pumps the real ChatView on a group, so layout problems that a stand-alone
 /// widget test cannot see (like a child that cannot report its size) surface.
-Future<void> _pumpGroupChat(
+Future<CallViewModel> _pumpGroupChat(
   WidgetTester tester, {
   required List<Map<String, dynamic>> messages,
+  bool inCall = false,
 }) async {
   final transport = FakeTransport()
+    ..onPost = (path, body) {
+      if (path.endsWith('/calls')) {
+        return {
+          'call': {...callJson(), 'conversationId': 'g1'},
+        };
+      }
+      if (path.endsWith('/accept')) {
+        return {
+          'call': {...callJson('active'), 'conversationId': 'g1'},
+        };
+      }
+      if (path.endsWith('/media')) {
+        return {
+          'endpoint': 'wss://media.qubezone.com',
+          'token': 'test-not-a-real-token',
+          'expiresIn': 300,
+        };
+      }
+      return {};
+    }
     ..onGet = (path) {
       if (path == '/v1/conversations') {
         return {
@@ -77,6 +99,7 @@ Future<void> _pumpGroupChat(
     await repository.initialize();
     await repository.select('g1');
   });
+  if (inCall) await calls.start(Conversation.fromJson(_groupJson()));
   final model = WorkspaceViewModel(repository);
   addTearDown(model.dispose);
   final callModel = CallViewModel(calls);
@@ -99,6 +122,7 @@ Future<void> _pumpGroupChat(
     ),
   );
   await tester.pump(const Duration(milliseconds: 200));
+  return callModel;
 }
 
 void main() {
@@ -143,5 +167,21 @@ void main() {
     expect(find.text('2 üye · Merhaba'), findsOneWidget);
     expect(find.text('Grubu ara'), findsOneWidget);
   });
-}
 
+  testWidgets('during a call the big group card gives way to a slim header', (
+    tester,
+  ) async {
+    final callModel = await _pumpGroupChat(
+      tester,
+      messages: const [],
+      inCall: true,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Test Grubu'), findsOneWidget);
+    expect(find.text('2 üye · Merhaba'), findsNothing);
+    expect(find.text('Grubu ara'), findsNothing);
+    expect(find.byTooltip('Grup ayarları'), findsOneWidget);
+    expect(find.byTooltip('Mesajlarda ara'), findsNothing);
+    await callModel.leave();
+  });
+}

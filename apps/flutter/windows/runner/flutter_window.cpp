@@ -118,10 +118,66 @@ bool FlutterWindow::OnCreate() {
         }
       });
 
+  window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(),
+      "qubecord/window",
+      &flutter::StandardMethodCodec::GetInstance());
+
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() == "setFullScreen") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          bool enable = false;
+          if (args) {
+            auto it = args->find(flutter::EncodableValue("enabled"));
+            if (it != args->end() && std::holds_alternative<bool>(it->second)) {
+              enable = std::get<bool>(it->second);
+            }
+          }
+          SetFullScreen(enable);
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   return true;
 }
 
+// Pencereyi başlık çubuğu ve kenarlıksız, bulunduğu monitörü kaplayacak şekilde
+// tam ekrana alır; kapatınca önceki konum ve boyuta döner.
+void FlutterWindow::SetFullScreen(bool enable) {
+  HWND hwnd = GetHandle();
+  if (!hwnd || enable == fullscreen_) {
+    return;
+  }
+  if (enable) {
+    saved_placement_.length = sizeof(saved_placement_);
+    GetWindowPlacement(hwnd, &saved_placement_);
+    saved_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info)) {
+      SetWindowLongPtr(hwnd, GWL_STYLE, saved_style_ & ~WS_OVERLAPPEDWINDOW);
+      SetWindowPos(hwnd, HWND_TOP, info.rcMonitor.left, info.rcMonitor.top,
+                   info.rcMonitor.right - info.rcMonitor.left,
+                   info.rcMonitor.bottom - info.rcMonitor.top,
+                   SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+      fullscreen_ = true;
+    }
+  } else {
+    SetWindowLongPtr(hwnd, GWL_STYLE, saved_style_);
+    SetWindowPlacement(hwnd, &saved_placement_);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                     SWP_FRAMECHANGED);
+    fullscreen_ = false;
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  window_channel_.reset();
   noise_channel_.reset();
   RemoveTrayIcon();
   if (tray_channel_) {

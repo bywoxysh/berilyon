@@ -1,7 +1,13 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
+
+import '../../../data/models/screen_source.dart';
+import '../../../ui/core/theme/qube_style.dart';
 import '../view_models/call_view_model.dart';
 
+/// Paylaşılacak ekran veya pencereyi seçtiren pencere: üstte ekranlar, altta
+/// pencereler; her kutuda önizleme, altında ad.
 class ScreenSourcePicker extends StatefulWidget {
   const ScreenSourcePicker({super.key, required this.model});
   final CallViewModel model;
@@ -19,170 +25,245 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) => Dialog(
-    insetPadding: const EdgeInsets.all(16),
-    child: SizedBox(
-      width: 760,
-      height: min(600, MediaQuery.sizeOf(context).height - 48),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ListenableBuilder(
-          listenable: widget.model,
-          builder: (context, _) {
-            final model = widget.model;
-            final selectedExists = model.screenSources.any(
-              (s) => s.id == _selected,
-            );
-            return Column(
+  static const _grid = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 230,
+    mainAxisExtent: 156,
+    crossAxisSpacing: 12,
+    mainAxisSpacing: 12,
+  );
+
+  Widget _section(QubeStyle style, String title, int count) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 10),
+    child: Text(
+      '$title · $count',
+      style: TextStyle(
+        color: style.text2,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: .6,
+      ),
+    ),
+  );
+
+  Widget _tile(QubeStyle style, ScreenSource source, bool busy) {
+    final chosen = source.id == _selected;
+    final fallback = Center(
+      child: Icon(
+        source.isScreen ? Icons.desktop_windows : Icons.web_asset,
+        size: 36,
+        color: style.text2,
+      ),
+    );
+    final thumb = source.thumbnail;
+    return Semantics(
+      selected: chosen,
+      button: true,
+      label: source.name,
+      child: Material(
+        color: chosen
+            ? style.accent.withValues(alpha: .16)
+            : style.panelAlt.withValues(alpha: .6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: chosen ? style.accent : style.border,
+            width: chosen ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('screen-source-${source.id}'),
+          onTap: busy ? null : () => setState(() => _selected = source.id),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Paylaşılacak ekran veya pencere',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    IconButton(
-                      tooltip: 'Listeyi yenile',
-                      onPressed: model.screenSourcesBusy
-                          ? null
-                          : model.refreshScreenSources,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
-                ),
-                if (model.screenSourcesBusy) const LinearProgressIndicator(),
-                if (model.screenSourcesError != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      model.screenSourcesError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: thumb == null || thumb.isEmpty
+                          ? fallback
+                          : Image.memory(
+                              thumb,
+                              fit: BoxFit.contain,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, error, stack) => fallback,
+                            ),
                     ),
                   ),
-                Expanded(
-                  child: model.screenSources.isEmpty
-                      ? Center(
-                          child: Text(
-                            model.screenSourcesBusy
-                                ? 'Ekran ve pencereler aranıyor…'
-                                : 'Paylaşılabilecek ekran veya pencere bulunamadı.',
-                          ),
-                        )
-                      : GridView.builder(
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 260,
-                                childAspectRatio: 1.45,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                              ),
-                          itemCount: model.screenSources.length,
-                          itemBuilder: (context, index) {
-                            final source = model.screenSources[index];
-                            final chosen = source.id == _selected;
-                            final icon = Icon(
-                              source.isScreen
-                                  ? Icons.desktop_windows
-                                  : Icons.web_asset,
-                              size: 40,
-                            );
-                            return Semantics(
-                              selected: chosen,
-                              button: true,
-                              child: Card(
-                                color: chosen
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.secondaryContainer
-                                    : null,
-                                clipBehavior: Clip.antiAlias,
-                                child: InkWell(
-                                  key: ValueKey('screen-source-${source.id}'),
-                                  onTap: model.screenSourcesBusy
-                                      ? null
-                                      : () => setState(
-                                          () => _selected = source.id,
-                                        ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Column(
-                                      children: [
-                                        Expanded(
-                                          child:
-                                              source.thumbnail == null ||
-                                                  source.thumbnail!.isEmpty
-                                              ? Center(child: icon)
-                                              : Image.memory(
-                                                  source.thumbnail!,
-                                                  fit: BoxFit.contain,
-                                                  gaplessPlayback: true,
-                                                  errorBuilder:
-                                                      (_, error, stack) =>
-                                                          Center(child: icon),
-                                                ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              chosen
-                                                  ? Icons.check_circle
-                                                  : (source.isScreen
-                                                        ? Icons.desktop_windows
-                                                        : Icons.web_asset),
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                source.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Yalnızca seçtiğin görüntü paylaşılır. Sistem sesi paylaşılmaz.',
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Vazgeç'),
+                    Icon(
+                      chosen
+                          ? Icons.check_circle
+                          : (source.isScreen
+                                ? Icons.desktop_windows
+                                : Icons.web_asset),
+                      size: 15,
+                      color: chosen ? style.accent : style.text2,
                     ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: !model.screenSourcesBusy && selectedExists
-                          ? () => Navigator.pop(context, _selected)
-                          : null,
-                      child: const Text('Paylaş'),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        source.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: style.text, fontSize: 13),
+                      ),
                     ),
                   ],
                 ),
               ],
-            );
-          },
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = QubeStyle.of(context);
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      backgroundColor: style.panel,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 820,
+          maxHeight: min(640, MediaQuery.sizeOf(context).height - 48),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: ListenableBuilder(
+            listenable: widget.model,
+            builder: (context, _) {
+              final model = widget.model;
+              final sources = model.screenSources;
+              final screens = sources.where((s) => s.isScreen).toList();
+              final windows = sources.where((s) => !s.isScreen).toList();
+              final selectedExists = sources.any((s) => s.id == _selected);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Paylaşılacak ekran veya pencere',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Listeyi yenile',
+                        onPressed: model.screenSourcesBusy
+                            ? null
+                            : model.refreshScreenSources,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  ),
+                  if (model.screenSourcesBusy) const LinearProgressIndicator(),
+                  if (model.screenSourcesError != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        model.screenSourcesError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: sources.isEmpty
+                        ? Center(
+                            child: Text(
+                              model.screenSourcesBusy
+                                  ? 'Ekran ve pencereler aranıyor…'
+                                  : 'Paylaşılabilecek ekran veya pencere bulunamadı.',
+                            ),
+                          )
+                        : CustomScrollView(
+                            slivers: [
+                              if (screens.isNotEmpty) ...[
+                                SliverToBoxAdapter(
+                                  child: _section(
+                                    style,
+                                    'EKRANLAR',
+                                    screens.length,
+                                  ),
+                                ),
+                                SliverGrid.builder(
+                                  gridDelegate: _grid,
+                                  itemCount: screens.length,
+                                  itemBuilder: (_, i) => _tile(
+                                    style,
+                                    screens[i],
+                                    model.screenSourcesBusy,
+                                  ),
+                                ),
+                              ],
+                              if (windows.isNotEmpty) ...[
+                                SliverToBoxAdapter(
+                                  child: _section(
+                                    style,
+                                    'PENCERELER',
+                                    windows.length,
+                                  ),
+                                ),
+                                SliverGrid.builder(
+                                  gridDelegate: _grid,
+                                  itemCount: windows.length,
+                                  itemBuilder: (_, i) => _tile(
+                                    style,
+                                    windows[i],
+                                    model.screenSourcesBusy,
+                                  ),
+                                ),
+                              ],
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 8),
+                              ),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Yalnızca seçtiğin görüntü paylaşılır. Sistem sesi paylaşılmaz.',
+                          style: TextStyle(color: style.text2, fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Vazgeç'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: !model.screenSourcesBusy && selectedExists
+                            ? () => Navigator.pop(context, _selected)
+                            : null,
+                        child: const Text('Paylaş'),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }

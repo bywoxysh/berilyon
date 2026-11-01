@@ -31,6 +31,7 @@ class FlutterWindow : public Win32Window {
   void RemoveTrayIcon();
   void RestoreFromTray();
   void ShowTrayMenu();
+  void SetFullScreen(bool enable);
 
   NOTIFYICONDATAW tray_icon_{};
   bool tray_icon_added_ = false;
@@ -42,6 +43,11 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> tray_channel_;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> noise_channel_;
+
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
+  bool fullscreen_ = false;
+  WINDOWPLACEMENT saved_placement_{};
+  LONG_PTR saved_style_ = 0;
 
   // The project to run.
   flutter::DartProject project_;

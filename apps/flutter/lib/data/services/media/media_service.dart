@@ -14,5 +14,9 @@ abstract class MediaService extends ChangeNotifier {
   Future<void> setMicrophone(bool enabled);
   Future<void> setCamera(bool enabled);
   Future<void> setSharing(bool enabled, {String? sourceId});
+
+  /// Kulaklık kapalıyken karşıdakilerin sesi gelmez.
+  bool get deafened => false;
+  Future<void> setDeafened(bool enabled) async {}
   Future<void> close();
 }

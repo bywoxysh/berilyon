@@ -27,6 +27,7 @@ class CallViewModel extends ChangeNotifier {
   bool get microphone => _repository.microphone;
   bool get camera => _repository.camera;
   bool get sharing => _repository.sharing;
+  bool get deafened => _repository.deafened;
   List<MediaParticipant> get participants => _repository.participants;
   Future<void> start(Conversation c) => _repository.start(c);
   Future<void> accept(Call c) => _repository.accept(c);
@@ -34,6 +35,7 @@ class CallViewModel extends ChangeNotifier {
   Future<void> leave() => _repository.leave();
   Future<void> toggleMicrophone() => _repository.toggleMicrophone();
   Future<void> toggleCamera() => _repository.toggleCamera();
+  Future<void> toggleDeafened() => _repository.toggleDeafened();
   Future<void> toggleSharing({String? sourceId, String? expectedCallId}) async {
     if (expectedCallId != null && active?.id != expectedCallId) return;
     if (!sharing && !kIsWeb && !screenSources.any((s) => s.id == sourceId)) {
