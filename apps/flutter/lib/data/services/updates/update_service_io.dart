@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as hashes;
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -320,56 +319,19 @@ class WindowsUpdateService implements UpdateService {
     }
     final system = Platform.environment['SystemRoot'];
     if (system == null) throw StateError('Windows system directory missing');
-    final ready = File('${_stage!.path}\\helper.ready');
-    final helper = await rootBundle.loadString(
-      'assets/updater/windows-update.ps1',
-    );
-    final job = base64Encode(
-      utf8.encode(
-        jsonEncode({
-          'processId': pid,
-          'installer': _installer!.path,
-          'sha256': release.sha256,
-          'executable': Platform.resolvedExecutable,
-          'directory': File(Platform.resolvedExecutable).parent.path,
-          'ready': ready.path,
-          'result': '${_stage!.parent.path}\\last-result.json',
-        }),
-      ),
-    );
-    final script = "\$encodedJob = '$job'\n$helper";
-    final utf16 = ByteData(script.codeUnits.length * 2);
-    for (var i = 0; i < script.codeUnits.length; i++) {
-      utf16.setUint16(i * 2, script.codeUnits[i], Endian.little);
-    }
-    final child = await Process.start(
-      '$system\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-      [
-        '-NoLogo',
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-EncodedCommand',
-        base64Encode(utf16.buffer.asUint8List()),
+    if (!mayRestart()) throw UpdateDeferred();
+    await Process.start(
+      _installer!.path,
+      const [
+        '/VERYSILENT',
+        '/SP-',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+        '/FORCECLOSEAPPLICATIONS',
       ],
       mode: ProcessStartMode.detached,
     );
-    try {
-      final deadline = DateTime.now().add(const Duration(seconds: 45));
-      while (!await ready.exists()) {
-        if (DateTime.now().isAfter(deadline)) {
-          throw TimeoutException('Update helper');
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-      // No await between the final activity check and process termination.
-      if (!mayRestart()) throw UpdateDeferred();
-      exit(0);
-    } catch (_) {
-      child.kill();
-      rethrow;
-    }
+    exit(0);
   }
 
   Future<void> _removeStage() async {

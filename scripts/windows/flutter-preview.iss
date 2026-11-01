@@ -56,7 +56,7 @@ Name: "{group}\QubeCord Flutter {#ChannelTitle}"; Filename: "{app}\qubecord_flut
 Name: "{userdesktop}\QubeCord Flutter {#ChannelTitle}"; Filename: "{app}\qubecord_flutter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\qubecord_flutter.exe"; Description: "QubeCord Flutter Preview uygulamasını aç"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\qubecord_flutter.exe"; Description: "QubeCord Flutter Preview uygulamasını aç"; Flags: nowait postinstall
 
 [Code]
 function InitializeSetup(): Boolean;
