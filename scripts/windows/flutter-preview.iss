@@ -57,3 +57,22 @@ Name: "{userdesktop}\QubeCord Flutter {#ChannelTitle}"; Filename: "{app}\qubecor
 
 [Run]
 Filename: "{app}\qubecord_flutter.exe"; Description: "QubeCord Flutter Preview uygulamasını aç"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function InitializeSetup(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(250);
+  Result := True;
+end;
+
+function InitializeUninstall(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(250);
+  Result := True;
+end;
