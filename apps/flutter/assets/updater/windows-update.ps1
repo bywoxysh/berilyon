@@ -26,12 +26,19 @@ try {
     if ((Get-FileHash -LiteralPath $job.installer -Algorithm SHA256).Hash -ine $job.sha256) {
         throw 'Installer changed before launch.'
     }
+    # Ensure any lingering or tray instances are terminated before setup overwrites files
+    Get-Process -Name 'qubecord_flutter' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 600
+
     $arguments = @('/VERYSILENT', '/SP-', '/SUPPRESSMSGBOXES', '/NORESTART',
-        '/NOCLOSEAPPLICATIONS', '/NOFORCECLOSEAPPLICATIONS', '/NORESTARTAPPLICATIONS',
-        ('/DIR="' + $job.directory + '"'))
+        '/FORCECLOSEAPPLICATIONS',
+        "/LOG=$($job.result).log")
+    if ($job.directory) {
+        $arguments += "/DIR=$($job.directory)"
+    }
     $installer = Start-Process -FilePath $job.installer -ArgumentList $arguments -PassThru -Wait
     $code = $installer.ExitCode
-    if ($code -ne 0) { throw 'Installer did not complete.' }
+    if ($code -ne 0) { throw "Installer did not complete (code $code)." }
 }
 catch {
     $errorMsg = $_.Exception.Message
