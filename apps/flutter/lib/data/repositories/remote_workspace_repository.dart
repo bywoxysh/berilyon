@@ -331,15 +331,27 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   @override
   Future<List<Person>> findPeople(String query) =>
       _authorized(() => _api.people(query));
+  void _mergeRelationship(Relationship relationship) {
+    if (!_alive) return;
+    _relationships = [
+      relationship,
+      ..._relationships.where((r) => r.id != relationship.id),
+    ];
+    _structureMutation++;
+    _notify();
+  }
+
   @override
   Future<void> requestFriend(String id) async {
-    await _authorized(() => _api.requestFriend(id));
+    final relationship = await _authorized(() => _api.requestFriend(id));
+    _mergeRelationship(relationship);
     await refresh();
   }
 
   @override
   Future<void> acceptFriend(String id) async {
-    await _authorized(() => _api.acceptFriend(id));
+    final relationship = await _authorized(() => _api.acceptFriend(id));
+    _mergeRelationship(relationship);
     await refresh();
   }
 
@@ -354,6 +366,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     );
     if (_alive) {
       _conversations = [c, ..._conversations.where((v) => v.id != c.id)];
+      _structureMutation++;
       _notify();
       await select(c.id);
     }

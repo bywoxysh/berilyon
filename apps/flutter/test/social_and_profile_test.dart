@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:qubecord_flutter/features/groups/views/create_group_dialog.dart';
 import 'package:qubecord_flutter/core/config/service_config.dart';
 import 'package:qubecord_flutter/core/network/api_problem.dart';
 import 'package:qubecord_flutter/core/realtime/events_client.dart';
@@ -151,6 +153,99 @@ void main() {
       });
     },
   );
+  test('a late snapshot cannot erase a newly created group', () async {
+    final snapshot = Completer<Map<String, dynamic>>();
+    transport.onGet = (path) async {
+      if (path == '/v1/conversations') return snapshot.future;
+      if (path == '/v1/relationships') return {'relationships': []};
+      if (path == '/v1/presence') return {'online': []};
+      return {'items': [], 'before': null};
+    };
+    transport.onPost = (_, _) async => {
+      'conversation': {
+        ...conversationJson('new-group'),
+        'kind': 'group',
+        'name': 'Takım',
+      },
+    };
+    final pending = repository.refresh();
+    await repository.create('group', [], name: 'Takım');
+    snapshot.complete({'conversations': []});
+    await pending;
+    expect(repository.conversations.single.id, 'new-group');
+    expect(repository.selectedId, 'new-group');
+  });
+  test('successful friendship survives a failed follow-up refresh', () async {
+    transport.onPost = (_, _) async => {
+      'relationship': {
+        'id': 'r1',
+        'from': personJson(),
+        'to': personJson('other'),
+        'state': 'accepted',
+      },
+    };
+    transport.onGet = (_) async => throw const ApiProblem(503, 'unavailable');
+    await repository.requestFriend('other');
+    expect(repository.relationships.single.state, 'accepted');
+  });
+  test('new and failed searches do not leave old people actionable', () async {
+    final search = PeopleSearchViewModel(repository);
+    addTearDown(search.dispose);
+    transport.onGet = (_) async => {
+      'people': [personJson('old')],
+    };
+    await search.search('old');
+    final pending = Completer<Map<String, dynamic>>();
+    transport.onGet = (_) => pending.future;
+    final next = search.search('new');
+    expect(search.results, isEmpty);
+    pending.completeError(const ApiProblem(503, 'unavailable'));
+    await next;
+    expect(search.results, isEmpty);
+    expect(search.error, isNotNull);
+    await search.search('x' * 38);
+    expect(search.busy, isFalse);
+    expect(search.error, contains('37'));
+  });
+  testWidgets('group can be created on a narrow screen with keyboard open', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final model = CreateGroupViewModel(repository, 'me');
+    addTearDown(model.dispose);
+    transport.onPost = (_, _) async => {
+      'conversation': {...conversationJson(), 'kind': 'group', 'name': 'Takım'},
+    };
+    transport.onGet = (_) async => {'items': [], 'before': null};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => CreateGroupDialog(model: model),
+              ),
+              child: const Text('Aç'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Takım');
+    await tester.tap(find.text('Oluştur'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CreateGroupDialog), findsNothing);
+    expect(repository.conversations.single.kind, 'group');
+  });
   test('profile image rejects oversized and corrupt inputs safely', () async {
     const processor = ProfileImageService();
     await expectLater(

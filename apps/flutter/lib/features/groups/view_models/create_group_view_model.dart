@@ -6,7 +6,9 @@ import '../../../data/models/conversation.dart';
 import '../../../data/repositories/workspace_repository.dart';
 
 class CreateGroupViewModel extends ChangeNotifier {
-  CreateGroupViewModel(this._repository, this.me);
+  CreateGroupViewModel(this._repository, this.me) {
+    _repository.addListener(_relationshipsChanged);
+  }
   final WorkspaceRepository _repository;
   final String me;
   final _selected = <String>{};
@@ -21,13 +23,19 @@ class CreateGroupViewModel extends ChangeNotifier {
         .map((r) => r.from.id == me ? r.to : r.from),
   );
   void toggle(String id) {
-    if (_busy) return;
+    if (!_alive || _busy || !friends.any((p) => p.id == id)) return;
+    if (!_selected.contains(id) && _selected.length >= 99) {
+      _error = 'Bir gruba en fazla 99 arkadaş ekleyebilirsin.';
+      notifyListeners();
+      return;
+    }
+    _error = null;
     if (!_selected.remove(id)) _selected.add(id);
     notifyListeners();
   }
 
   Future<Conversation?> create(String name) async {
-    if (_busy) return null;
+    if (!_alive || _busy) return null;
     if (name.trim().isEmpty || name.trim().length > 80) {
       _error = 'Grup adını yaz (en fazla 80 karakter).';
       notifyListeners();
@@ -52,9 +60,17 @@ class CreateGroupViewModel extends ChangeNotifier {
     }
   }
 
+  void _relationshipsChanged() {
+    if (!_alive || _busy) return;
+    final ids = friends.map((p) => p.id).toSet();
+    _selected.removeWhere((id) => !ids.contains(id));
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _alive = false;
+    _repository.removeListener(_relationshipsChanged);
     super.dispose();
   }
 }

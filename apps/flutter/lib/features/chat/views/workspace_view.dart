@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'friend_search_action.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../ui/core/accessible_selectable_text.dart';
@@ -1330,38 +1332,18 @@ class _FriendsViewState extends State<_FriendsView> {
                           ],
                         ),
                       ),
-                      FilledButton(
-                        onPressed: () async {
-                          try {
-                            await widget.model.requestFriend(p.id);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Arkadaşlık isteği gönderildi.',
-                                  ),
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            widget.model.showError(e);
-                          }
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.1),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
+                      FriendSearchAction(
+                        key: ValueKey(p.id),
+                        relationship: widget.model.relationshipWith(
+                          widget.me.id,
+                          p.id,
                         ),
-                        child: const Text(
-                          'Ekle',
-                          style: TextStyle(fontSize: 12),
+                        me: widget.me.id,
+                        onRequest: () => widget.model.requestFriend(p.id),
+                        onAccept: () => widget.model.acceptFriend(
+                          widget.model.relationshipWith(widget.me.id, p.id)!.id,
                         ),
+                        onError: widget.model.showError,
                       ),
                     ],
                   ),

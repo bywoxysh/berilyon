@@ -75,6 +75,13 @@ class WorkspaceViewModel extends ChangeNotifier {
 
   List<Conversation> get conversations => _repository.conversations;
   List<Relationship> get relationships => _repository.relationships;
+  Relationship? relationshipWith(String me, String other) => relationships
+      .where(
+        (r) =>
+            (r.from.id == me && r.to.id == other) ||
+            (r.to.id == me && r.from.id == other),
+      )
+      .firstOrNull;
   Set<String> get online => _repository.online;
   Conversation? get selected =>
       conversations.where((c) => c.id == _repository.selectedId).firstOrNull;

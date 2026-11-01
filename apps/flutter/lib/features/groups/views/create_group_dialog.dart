@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../view_models/create_group_view_model.dart';
@@ -24,9 +25,18 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     listenable: widget.model,
     builder: (context, _) => AlertDialog(
       title: const Text('Grup oluştur'),
+      scrollable: true,
       content: SizedBox(
         width: 400,
-        height: 360,
+        height: min(
+          360,
+          max(
+            180,
+            MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                220,
+          ),
+        ),
         child: Column(
           children: [
             TextField(
