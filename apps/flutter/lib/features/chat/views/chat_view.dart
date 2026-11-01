@@ -48,9 +48,14 @@ class _ChatViewState extends State<ChatView> {
   }
 
   Future<void> _send() async {
+    // Enter ve Gönder düğmesi alanı odaktan çıkarır; art arda yazabilmek için
+    // odak yazı alanında kalır.
+    _draftFocus.requestFocus();
     final text = _draft.text;
     final accepted = await widget.model.sendDraft(text);
-    if (mounted && accepted && _draft.text == text) _draft.clear();
+    if (!mounted) return;
+    if (accepted && _draft.text == text) _draft.clear();
+    _draftFocus.requestFocus();
   }
 
   Future<void> _emoji() async {

@@ -138,6 +138,31 @@ void main() {
     expect(find.byTooltip('Grup ayarları'), findsOneWidget);
   });
 
+  testWidgets('the message box keeps focus after sending so typing continues', (
+    tester,
+  ) async {
+    await _pumpGroupChat(tester, messages: const []);
+    final field = find.byType(TextField);
+    FocusNode focus() => tester.widget<TextField>(field).focusNode!;
+    await tester.tap(field);
+    await tester.pump();
+    for (final text in ['bir', 'iki']) {
+      await tester.enterText(field, text);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(focus().hasFocus, isTrue, reason: 'Enter sonrası odak kaldı');
+    }
+    await tester.enterText(field, 'üç');
+    await tester.tap(find.byTooltip('Gönder'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      focus().hasFocus,
+      isTrue,
+      reason: 'Gönder düğmesi sonrası odak kaldı',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('with messages the profile stays pinned while the list scrolls', (
     tester,
   ) async {
@@ -167,7 +192,6 @@ void main() {
     expect(find.text('2 üye · Merhaba'), findsOneWidget);
     expect(find.text('Grubu ara'), findsOneWidget);
   });
-
   testWidgets('during a call the big group card gives way to a slim header', (
     tester,
   ) async {
