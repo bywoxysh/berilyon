@@ -64,7 +64,6 @@ var
   ResultCode: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(250);
   Result := True;
 end;
 
@@ -73,6 +72,5 @@ var
   ResultCode: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(250);
   Result := True;
 end;

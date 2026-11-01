@@ -63,6 +63,11 @@ add_subdirectory("../third_party/rnnoise" "rnnoise")
 target_sources(${BINARY_NAME} PRIVATE "audio/noise_channel.cpp")
 target_link_libraries(${BINARY_NAME} PRIVATE qubecord_rnnoise flutter_webrtc_plugin)
 target_include_directories(${BINARY_NAME} PRIVATE "audio")
+target_include_directories(${BINARY_NAME} PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/.plugin_symlinks/flutter_webrtc/common/cpp/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/.plugin_symlinks/flutter_webrtc/third_party/libwebrtc/include"
+)
+target_compile_definitions(${BINARY_NAME} PRIVATE LIB_WEBRTC_API_DLL RTC_DESKTOP_DEVICE)
 add_executable(qubecord_voice_filter_test EXCLUDE_FROM_ALL "audio/tests/voice_denoiser_test.cpp")
 target_compile_features(qubecord_voice_filter_test PRIVATE cxx_std_17)
 target_include_directories(qubecord_voice_filter_test PRIVATE "audio")
