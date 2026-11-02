@@ -16,6 +16,11 @@ class UpdateDeferred implements Exception {}
 
 class UpdateInstallationFailed implements Exception {}
 
+class UpdateLaunchFailed implements Exception {
+  UpdateLaunchFailed(this.errorCode);
+  final int errorCode;
+}
+
 class UnavailableUpdateService implements UpdateService {
   UnavailableUpdateService(this.description);
   @override

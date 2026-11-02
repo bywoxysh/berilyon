@@ -31,11 +31,15 @@ void main() {
   Future<WindowsUpdateService> make({
     Future<http.StreamedResponse> Function(http.BaseRequest)? package,
     MemoryWatermark? watermark,
+    Future<void> Function(String, List<String>)? launchInstaller,
+    void Function()? exitApplication,
     Future<String> Function()? envelope,
   }) async {
     final document = await (envelope?.call() ?? updateEnvelope());
     return WindowsUpdateService(
       verifier: await updateVerifier(),
+      launchInstaller: launchInstaller,
+      exitApplication: exitApplication,
       build: 1,
       currentVersion: '0.1.0',
       watermark: watermark ?? MemoryWatermark(),
@@ -69,6 +73,100 @@ void main() {
     service.close();
     await Future<void>.delayed(const Duration(milliseconds: 10));
   });
+  test('launches verified installer with logging before exiting', () async {
+    var launched = false;
+    var exited = false;
+    final service = await make(
+      launchInstaller: (executable, arguments) async {
+        expect(await File(executable).readAsBytes(), updatePackage);
+        expect(arguments, contains('/FORCECLOSEAPPLICATIONS'));
+        expect(
+          arguments,
+          contains('/DIR=${File(Platform.resolvedExecutable).parent.path}'),
+        );
+        expect(
+          arguments,
+          contains(
+            '/LOG=${cache.path}${Platform.pathSeparator}updates${Platform.pathSeparator}install-2.log',
+          ),
+        );
+        expect(exited, false);
+        launched = true;
+      },
+      exitApplication: () {
+        expect(launched, true);
+        exited = true;
+      },
+    );
+    await service.download((await service.check())!, (_) {});
+    await service.install(mayRestart: () => true);
+    expect(exited, true);
+    service.close();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  });
+
+  test('launch failure retains client and records Windows error', () async {
+    var exited = false;
+    final service = await make(
+      launchInstaller: (executable, arguments) async {
+        throw ProcessException(executable, arguments, 'Access denied', 5);
+      },
+      exitApplication: () => exited = true,
+    );
+    await service.download((await service.check())!, (_) {});
+    await expectLater(
+      service.install(mayRestart: () => true),
+      throwsA(
+        isA<UpdateLaunchFailed>().having((e) => e.errorCode, 'errorCode', 5),
+      ),
+    );
+    expect(exited, false);
+    expect(
+      await File(
+        '${cache.path}/updates/install-2.log.launch-error.txt',
+      ).readAsString(),
+      contains('Access denied'),
+    );
+    service.close();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  });
+
+  test('never launches modified packages or exits during a call', () async {
+    var launches = 0;
+    var exits = 0;
+    final service = await make(
+      launchInstaller: (_, _) async {
+        launches++;
+      },
+      exitApplication: () {
+        exits++;
+      },
+    );
+    await service.download((await service.check())!, (_) {});
+    await expectLater(
+      service.install(mayRestart: () => false),
+      throwsA(isA<UpdateDeferred>()),
+    );
+    var checks = 0;
+    await expectLater(
+      service.install(mayRestart: () => ++checks == 1),
+      throwsA(isA<UpdateDeferred>()),
+    );
+    final installer = await cache
+        .list(recursive: true)
+        .where((e) => e is File && e.path.endsWith('installer.exe'))
+        .single;
+    await (installer as File).writeAsBytes([0x4d, 0x5a, 9]);
+    await expectLater(
+      service.install(mayRestart: () => true),
+      throwsFormatException,
+    );
+    expect(launches, 0);
+    expect(exits, 0);
+    service.close();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  });
+
   for (final kind in [
     'hash',
     'truncated',
@@ -146,29 +244,37 @@ void main() {
       service.close();
     },
   );
-  test('returns null when manifest endpoint returns 404 or HTML fallback', () async {
-    final notFoundService = WindowsUpdateService(
-      verifier: await updateVerifier(),
-      build: 1,
-      currentVersion: '0.1.0',
-      watermark: MemoryWatermark(),
-      clock: () => updateNow,
-      cacheDirectory: () async => cache,
-      clients: () => MockClient((_) async => http.Response('Not Found', 404)),
-    );
-    expect(await notFoundService.check(), isNull);
-    notFoundService.close();
+  test(
+    'returns null when manifest endpoint returns 404 or HTML fallback',
+    () async {
+      final notFoundService = WindowsUpdateService(
+        verifier: await updateVerifier(),
+        build: 1,
+        currentVersion: '0.1.0',
+        watermark: MemoryWatermark(),
+        clock: () => updateNow,
+        cacheDirectory: () async => cache,
+        clients: () => MockClient((_) async => http.Response('Not Found', 404)),
+      );
+      expect(await notFoundService.check(), isNull);
+      notFoundService.close();
 
-    final htmlService = WindowsUpdateService(
-      verifier: await updateVerifier(),
-      build: 1,
-      currentVersion: '0.1.0',
-      watermark: MemoryWatermark(),
-      clock: () => updateNow,
-      cacheDirectory: () async => cache,
-      clients: () => MockClient((_) async => http.Response('<!DOCTYPE html><html><body>Error</body></html>', 200)),
-    );
-    expect(await htmlService.check(), isNull);
-    htmlService.close();
-  });
+      final htmlService = WindowsUpdateService(
+        verifier: await updateVerifier(),
+        build: 1,
+        currentVersion: '0.1.0',
+        watermark: MemoryWatermark(),
+        clock: () => updateNow,
+        cacheDirectory: () async => cache,
+        clients: () => MockClient(
+          (_) async => http.Response(
+            '<!DOCTYPE html><html><body>Error</body></html>',
+            200,
+          ),
+        ),
+      );
+      expect(await htmlService.check(), isNull);
+      htmlService.close();
+    },
+  );
 }

@@ -64,19 +64,12 @@ function ShouldLaunchSilent(): Boolean;
 begin
   Result := WizardSilent;
 end;
-function InitializeSetup(): Boolean;
-var
-  ResultCode: Integer;
-begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Result := True;
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  { Never kill the process tree: Setup may be a child of the running client. }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := '';
 end;
 
@@ -84,6 +77,7 @@ function InitializeUninstall(): Boolean;
 var
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  { Never kill the process tree: Setup may be a child of the running client. }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := True;
 end;

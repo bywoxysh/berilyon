@@ -12,8 +12,13 @@ import '../ui/core/theme/app_theme.dart';
 import 'dependencies.dart';
 
 class QubeCordApp extends StatefulWidget {
-  const QubeCordApp({super.key, required this.dependencies});
+  const QubeCordApp({
+    super.key,
+    required this.dependencies,
+    this.showStartupSplash = false,
+  });
   final AppDependencies dependencies;
+  final bool showStartupSplash;
   @override
   State<QubeCordApp> createState() => _QubeCordAppState();
 }
@@ -109,7 +114,9 @@ class _QubeCordAppState extends State<QubeCordApp> {
           : kThemeAnimationDuration,
       builder: (context, child) {
         // Oturum geri yüklenirken giriş ekranı yerine yüklenme ekranı görünür.
-        if (widget.dependencies.auth.restoring) return const SplashView();
+        if (widget.showStartupSplash || widget.dependencies.auth.restoring) {
+          return const SplashView();
+        }
         final media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(
@@ -143,9 +150,18 @@ class BootstrapApp extends StatefulWidget {
 class _BootstrapAppState extends State<BootstrapApp> {
   AppDependencies? _dependencies;
   bool _failed = false;
+  bool _showStartupSplash = true;
+  Timer? _splashTimer;
   @override
   void initState() {
     super.initState();
+    // Count visible time from the first frame, while services load in parallel.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _splashTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _showStartupSplash = false);
+      });
+    });
     unawaited(_load());
   }
 
@@ -161,6 +177,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
 
   @override
   void dispose() {
+    _splashTimer?.cancel();
     _dependencies?.dispose();
     super.dispose();
   }
@@ -168,7 +185,10 @@ class _BootstrapAppState extends State<BootstrapApp> {
   @override
   Widget build(BuildContext context) {
     if (_dependencies case final AppDependencies d) {
-      return QubeCordApp(dependencies: d);
+      return QubeCordApp(
+        dependencies: d,
+        showStartupSplash: _showStartupSplash,
+      );
     }
     return MaterialApp(
       title: 'QubeCord',

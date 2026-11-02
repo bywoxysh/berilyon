@@ -95,10 +95,13 @@ class UpdateRepository extends ChangeNotifier {
     } on UpdateDeferred {
       if (!_alive) return;
       phase = UpdatePhase.ready;
-    } catch (_) {
+    } catch (failure) {
       if (!_alive) return;
       phase = UpdatePhase.failed;
-      error = 'Kurulum başlatılamadı. Güncellemeyi yeniden kontrol et.';
+      error = failure is UpdateLaunchFailed
+          ? 'Windows kurulumu başlatamadı (hata ${failure.errorCode}). '
+                'Güncellemeyi yeniden kontrol et.'
+          : 'Kurulum başlatılamadı. Güncellemeyi yeniden kontrol et.';
     }
     if (_alive) notifyListeners();
   }

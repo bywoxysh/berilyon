@@ -94,10 +94,14 @@ class WindowsUpdateService implements UpdateService {
     Future<Directory> Function()? cacheDirectory,
     UpdateWatermark? watermark,
     DateTime Function()? clock,
+    Future<void> Function(String, List<String>)? launchInstaller,
+    void Function()? exitApplication,
   }) : _clients = clients ?? http.Client.new,
        _cacheDirectory = cacheDirectory ?? getApplicationSupportDirectory,
        _watermark = watermark ?? LocalUpdateWatermark(verifier.channel),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _launchInstaller = launchInstaller ?? _startInstaller,
+       _exitApplication = exitApplication ?? (() => exit(0));
   final SignedUpdateManifest verifier;
   final int build;
   @override
@@ -108,6 +112,19 @@ class WindowsUpdateService implements UpdateService {
   final Future<Directory> Function() _cacheDirectory;
   final UpdateWatermark _watermark;
   final DateTime Function() _clock;
+  final Future<void> Function(String, List<String>) _launchInstaller;
+  final void Function() _exitApplication;
+
+  static Future<void> _startInstaller(
+    String executable,
+    List<String> arguments,
+  ) async {
+    if (!Platform.isWindows) {
+      throw UnsupportedError('Windows installer requires Windows');
+    }
+    await Process.start(executable, arguments, mode: ProcessStartMode.detached);
+  }
+
   final _openClients = <http.Client>{};
   String? _checkedEnvelope;
   UpdateRelease? _checked, _downloaded;
@@ -298,7 +315,7 @@ class WindowsUpdateService implements UpdateService {
   @override
   Future<void> install({required bool Function() mayRestart}) async {
     _ensureOpen();
-    if (!Platform.isWindows || _downloaded == null || _installer == null) {
+    if (_downloaded == null || _installer == null) {
       throw StateError('No Windows update prepared');
     }
     if (!mayRestart()) throw UpdateDeferred();
@@ -317,21 +334,31 @@ class WindowsUpdateService implements UpdateService {
             release.sha256) {
       throw const FormatException('Staged package changed');
     }
-    final system = Platform.environment['SystemRoot'];
-    if (system == null) throw StateError('Windows system directory missing');
+    final cache = await _cacheDirectory();
+    final log = File(
+      '${cache.path}${Platform.pathSeparator}updates${Platform.pathSeparator}install-${release.build}.log',
+    );
+    await log.parent.create(recursive: true);
     if (!mayRestart()) throw UpdateDeferred();
-    await Process.start(
-      _installer!.path,
-      const [
+    try {
+      await _launchInstaller(_installer!.path, [
         '/VERYSILENT',
         '/SP-',
         '/SUPPRESSMSGBOXES',
         '/NORESTART',
+        '/CLOSEAPPLICATIONS',
         '/FORCECLOSEAPPLICATIONS',
-      ],
-      mode: ProcessStartMode.detached,
-    );
-    exit(0);
+        '/LOG=${log.path}',
+        '/DIR=${File(Platform.resolvedExecutable).parent.path}',
+      ]);
+    } on ProcessException catch (failure) {
+      // Keep the client open and retain the verified package on launch failure.
+      await File(
+        '${log.path}.launch-error.txt',
+      ).writeAsString('${_clock().toUtc().toIso8601String()}\n$failure\n');
+      throw UpdateLaunchFailed(failure.errorCode);
+    }
+    _exitApplication();
   }
 
   Future<void> _removeStage() async {
