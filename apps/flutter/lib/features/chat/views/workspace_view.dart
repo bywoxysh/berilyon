@@ -255,6 +255,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         builder: (_) => SettingsDialog(
           model: widget.dependencies.preferences,
           devices: widget.dependencies.devices,
+          sounds: widget.dependencies.sounds,
           updates: widget.dependencies.updates,
           profileModel: profileModel,
           onLogout: () => widget.dependencies.auth.logout(),

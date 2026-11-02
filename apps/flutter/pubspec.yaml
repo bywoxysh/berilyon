@@ -1,7 +1,7 @@
 name: qubecord_flutter
 description: QubeCord cross-platform client, Flutter migration preview.
 publish_to: none
-version: 0.1.1+23
+version: 0.1.1+24
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -24,6 +24,7 @@ dependencies:
   crypto: 3.0.8
   cryptography: 2.9.0
   path_provider: 2.1.6
+  audioplayers: 6.8.1
 
 
 dev_dependencies:
@@ -46,4 +47,5 @@ flutter:
     - assets/branding/login-bg.jpg
     - assets/updater/windows-update.ps1
     - assets/audio/
+    - assets/audio/notifications/
     - assets/fonts/LICENSE-DejaVu.txt

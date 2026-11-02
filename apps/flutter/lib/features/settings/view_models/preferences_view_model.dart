@@ -26,6 +26,7 @@ class PreferencesViewModel extends ChangeNotifier {
     const AppPreferences().copyWith(
       noiseSuppression: value.noiseSuppression,
       autoGainControl: value.autoGainControl,
+      sounds: value.sounds,
     ),
   );
 
@@ -34,7 +35,8 @@ class PreferencesViewModel extends ChangeNotifier {
     'version': 1,
     'preferences': value.toJson()
       ..remove('noiseSuppression')
-      ..remove('autoGainControl'),
+      ..remove('autoGainControl')
+      ..remove('sounds'),
   });
 
   /// Applies a theme file; returns false (and changes nothing) when the file
@@ -56,6 +58,7 @@ class PreferencesViewModel extends ChangeNotifier {
         ).copyWith(
           noiseSuppression: value.noiseSuppression,
           autoGainControl: value.autoGainControl,
+          sounds: value.sounds,
         ),
       );
       return true;

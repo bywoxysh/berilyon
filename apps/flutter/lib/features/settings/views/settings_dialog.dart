@@ -10,6 +10,8 @@ import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
 import 'update_settings.dart';
 import 'device_settings.dart';
+import 'sound_settings.dart';
+import '../../../data/repositories/notification_sounds.dart';
 import '../view_models/devices_view_model.dart';
 
 class SettingsDialog extends StatefulWidget {
@@ -17,6 +19,7 @@ class SettingsDialog extends StatefulWidget {
     super.key,
     required this.model,
     this.devices,
+    this.sounds,
     this.updates,
     this.profileModel,
     this.onLogout,
@@ -25,6 +28,7 @@ class SettingsDialog extends StatefulWidget {
 
   final PreferencesViewModel model;
   final DevicesViewModel? devices;
+  final NotificationSounds? sounds;
   final UpdateViewModel? updates;
   final ProfileViewModel? profileModel;
   final VoidCallback? onLogout;
@@ -289,8 +293,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     ),
                     if (model?.hasBanner == true)
                       TextButton(
-                        onPressed:
-                            model?.busy == true ? null : model?.removeBanner,
+                        onPressed: model?.busy == true
+                            ? null
+                            : model?.removeBanner,
                         style: TextButton.styleFrom(
                           foregroundColor: const Color(0xff949ba4),
                         ),
@@ -321,8 +326,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     ),
                     if (model?.hasImage == true)
                       TextButton(
-                        onPressed:
-                            model?.busy == true ? null : model?.removeImage,
+                        onPressed: model?.busy == true
+                            ? null
+                            : model?.removeImage,
                         style: TextButton.styleFrom(
                           foregroundColor: const Color(0xff949ba4),
                         ),
@@ -565,10 +571,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
         : DeviceSettings(model: model, preferences: widget.model);
   }
 
-  Widget _buildSoundsTab() => const Text(
-    'Bildirim sesi özelleştirmeleri bu Flutter sürümünde henüz bağlı değil. '
-    'Mikrofon ve hoparlör seçimi için Ses ve kamera sekmesini kullan. '
-    'Bu bölüm görüşme sesini açıp kapatmaz.',
+  Widget _buildSoundsTab() => Theme(
+    // The settings dialog uses a dark surface even with a light app theme.
+    data: ThemeData(
+      useMaterial3: true,
+      fontFamily: 'QubeSans',
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xff8e75ff),
+        brightness: Brightness.dark,
+      ),
+    ),
+    child: SoundSettings(model: widget.model, sounds: widget.sounds),
   );
 
   Widget _buildAppTab() {

@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
+import 'sound_preferences.dart';
+
 enum AppThemePreference { system, light, dark }
 
 enum FontChoice { system, segoe, arial, verdana, georgia, consolas }
@@ -49,6 +53,7 @@ class AppPreferences {
     this.avatarShape = AvatarShape.circle,
     this.noiseSuppression = true,
     this.autoGainControl = false,
+    this.sounds = const SoundPreferences(),
   });
 
   final AppThemePreference theme;
@@ -69,6 +74,7 @@ class AppPreferences {
   final bool showAvatars, showTimes;
   final AvatarShape avatarShape;
   final bool noiseSuppression, autoGainControl;
+  final SoundPreferences sounds;
 
   static const _d = AppPreferences();
 
@@ -106,6 +112,7 @@ class AppPreferences {
     AvatarShape? avatarShape,
     bool? noiseSuppression,
     bool? autoGainControl,
+    SoundPreferences? sounds,
   }) => AppPreferences(
     theme: theme ?? this.theme,
     reduceMotion: reduceMotion ?? this.reduceMotion,
@@ -138,6 +145,7 @@ class AppPreferences {
     avatarShape: avatarShape ?? this.avatarShape,
     noiseSuppression: noiseSuppression ?? this.noiseSuppression,
     autoGainControl: autoGainControl ?? this.autoGainControl,
+    sounds: sounds ?? this.sounds,
   );
 
   /// Drops every colour override so the selected preset palette is used again.
@@ -167,6 +175,7 @@ class AppPreferences {
     avatarShape: avatarShape,
     noiseSuppression: noiseSuppression,
     autoGainControl: autoGainControl,
+    sounds: sounds,
   );
 
   /// Sparse: only values that differ from the defaults are written.
@@ -174,6 +183,7 @@ class AppPreferences {
     'version': 1,
     'theme': theme.name,
     'reduceMotion': reduceMotion,
+    if (sounds != _d.sounds) 'sounds': sounds.toJson(),
     if (presetId != _d.presetId) 'presetId': presetId,
     'accent': ?accent,
     'appBg': ?appBg,
@@ -217,6 +227,7 @@ class AppPreferences {
     return AppPreferences(
       theme: _pick(v['theme'], AppThemePreference.values, _d.theme),
       reduceMotion: v['reduceMotion'] == true,
+      sounds: SoundPreferences.fromJson(v['sounds']),
       presetId: id is String && id.isNotEmpty && id.length <= 32
           ? id
           : _d.presetId,
@@ -299,7 +310,7 @@ class AppPreferences {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AppPreferences && _fields.toString() == other._fields.toString();
+      other is AppPreferences && listEquals(_fields, other._fields);
 
   @override
   int get hashCode => Object.hashAll(_fields);
@@ -336,5 +347,6 @@ class AppPreferences {
     avatarShape,
     noiseSuppression,
     autoGainControl,
+    sounds,
   ];
 }

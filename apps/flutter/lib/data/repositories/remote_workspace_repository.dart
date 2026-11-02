@@ -24,6 +24,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     this.normalizeBannerImage,
     required this.onPerson,
     this.onServiceEvent,
+    this.onMessageCreated,
     this.onRecovered,
     this.clipboard = const SystemClipboardService(),
   });
@@ -36,6 +37,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   final void Function() onUnauthorized;
   final void Function(Person) onPerson;
   final void Function(Map<String, dynamic>)? onServiceEvent;
+  final void Function(ChatMessage)? onMessageCreated;
   final Future<void> Function()? onRecovered;
   List<Conversation> _conversations = [];
   List<Relationship> _relationships = [];
@@ -494,6 +496,14 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     try {
       switch (event['type']) {
         case 'message.created':
+          final message = ChatMessage.fromJson(
+            data['message'] as Map<String, dynamic>,
+          );
+          final known =
+              _messages[message.conversationId]?.containsKey(message.id) ??
+              false;
+          _putMessage(message);
+          if (!known) onMessageCreated?.call(message);
         case 'message.updated':
           _putMessage(
             ChatMessage.fromJson(data['message'] as Map<String, dynamic>),

@@ -13,6 +13,8 @@ import '../core/session/session_store_factory.dart';
 import '../core/realtime/events_client.dart';
 import '../data/models/person.dart';
 import '../data/repositories/preferences_repository.dart';
+import '../data/repositories/notification_sounds.dart';
+import '../data/services/notification_audio.dart';
 import '../data/services/preferences_service.dart';
 import '../features/settings/view_models/preferences_view_model.dart';
 import '../data/repositories/remote_session_repository.dart';
@@ -64,6 +66,10 @@ class AppDependencies {
       LocalPreferencesService(config.origin.origin),
     );
     preferences = PreferencesViewModel(preferencesRepository);
+    sounds = NotificationSounds(
+      preferencesRepository,
+      PlayerNotificationAudio(),
+    );
     devicesService = LiveKitDevicesService();
     devicesRepository = DevicesRepository(devicesService);
     devices = DevicesViewModel(devicesRepository);
@@ -81,6 +87,7 @@ class AppDependencies {
   late final AuthViewModel auth;
   late final PreferencesRepository preferencesRepository;
   late final PreferencesViewModel preferences;
+  late final NotificationSounds sounds;
   late final LiveKitDevicesService devicesService;
   late final DevicesRepository devicesRepository;
   late final DevicesViewModel devices;
@@ -93,6 +100,7 @@ class AppDependencies {
     session.dispose();
     api.transport.close();
     preferences.dispose();
+    sounds.dispose();
     preferencesRepository.dispose();
     devices.dispose();
     devicesRepository.dispose();
@@ -104,6 +112,7 @@ class AppDependencies {
 
 class WorkspaceScope {
   WorkspaceScope(AppDependencies d, Person me) {
+    _sounds = d.sounds;
     calls = RemoteCallsRepository(
       d.api,
       () => LiveKitMediaService(
@@ -125,6 +134,9 @@ class WorkspaceScope {
       normalizeBannerImage: const ProfileImageService().normalizeBanner,
       onPerson: d.session.mergePerson,
       onServiceEvent: calls.receive,
+      onMessageCreated: (message) {
+        if (message.authorId != me.id) _sounds.message();
+      },
       onRecovered: calls.recover,
     );
     workspace = WorkspaceViewModel(repository);
@@ -132,6 +144,7 @@ class WorkspaceScope {
     call = CallViewModel(calls, sourceRepository: _screenSources);
     _updates = d.updatesRepository;
     calls.addListener(_protectUpdate);
+    calls.addListener(_callSoundsChanged);
     _protectUpdate();
   }
   late final RemoteWorkspaceRepository repository;
@@ -140,6 +153,12 @@ class WorkspaceScope {
   late final CallViewModel call;
   late final ScreenSourcesRepository _screenSources;
   late final UpdateRepository _updates;
+  late final NotificationSounds _sounds;
+  void _callSoundsChanged() => _sounds.updateCall(
+    incomingId: calls.incoming?.id,
+    connected: calls.phase == 'connected',
+    deafened: calls.deafened,
+  );
   void _protectUpdate() => _updates.protect(
     this,
     calls.phase != 'idle' ||
@@ -164,6 +183,8 @@ class WorkspaceScope {
 
   void dispose() {
     calls.removeListener(_protectUpdate);
+    calls.removeListener(_callSoundsChanged);
+    _sounds.reset();
     // Keep the restart lock until local media teardown has finished on logout.
     _updates.protect(this, true);
     unawaited(calls.leave().whenComplete(() => _updates.protect(this, false)));

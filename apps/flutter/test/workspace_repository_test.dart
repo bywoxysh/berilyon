@@ -16,6 +16,7 @@ void main() {
   late FakeTransport transport;
   late FakeSocket socket;
   late RemoteWorkspaceRepository repository;
+  final notifications = <ChatMessage>[];
   var eventId = 0;
   void event(String type, Map<String, dynamic> data) => socket.emit({
     'version': 1,
@@ -24,6 +25,7 @@ void main() {
     'data': data,
   });
   setUp(() async {
+    notifications.clear();
     transport = FakeTransport();
     socket = FakeSocket();
     final config = ServiceConfig('https://qubezone.com');
@@ -38,11 +40,27 @@ void main() {
       files: FakeFiles(),
       normalizeProfileImage: (_) async => 'test-profile',
       onPerson: (_) {},
+      onMessageCreated: notifications.add,
     );
     await repository.initialize();
     await repository.select('c1');
   });
   tearDown(() => repository.dispose());
+  test(
+    'only new live messages notify, not history, edits or duplicate creates',
+    () async {
+      expect(notifications, isEmpty);
+      final message = messageJson(id: 'notification-test');
+      event('message.created', {'message': message});
+      await settle();
+      event('message.created', {'message': message});
+      event('message.updated', {
+        'message': {...message, 'text': 'Edited'},
+      });
+      await settle();
+      expect(notifications.map((m) => m.id), ['notification-test']);
+    },
+  );
   test(
     'uncertain send retries use exact clientId, text and immutable attachments',
     () async {
