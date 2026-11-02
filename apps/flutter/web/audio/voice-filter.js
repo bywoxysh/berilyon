@@ -3,8 +3,14 @@
 window.qubecordVoiceFilter = {
   async create(track, autoGainControl) {
     if (!window.AudioWorkletNode) throw new Error('AudioWorklet unavailable.');
+    // Reapplying constraints can reset omitted flags to browser defaults.
+    const echoCancellation = track.getConstraints().echoCancellation
+      ?? track.getSettings().echoCancellation ?? false;
     await track.applyConstraints({
-      echoCancellation: true, noiseSuppression: false,
+      // Echo cancellation is owned by the independent capture preference.
+      // Preserve the input track's current setting when adding RNNoise.
+      noiseSuppression: false,
+      echoCancellation,
       autoGainControl, voiceIsolation: false, channelCount: 1,
     });
     const context = new AudioContext({sampleRate: 48000, latencyHint: 'interactive'});

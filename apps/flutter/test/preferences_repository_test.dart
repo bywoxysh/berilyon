@@ -20,12 +20,21 @@ void main() {
     addTearDown(repository.dispose);
     addTearDown(model.dispose);
     await repository.update(
-      const AppPreferences(noiseSuppression: false, autoGainControl: true),
+      const AppPreferences(
+        noiseSuppression: false,
+        echoCancellation: false,
+        autoGainControl: true,
+      ),
     );
     await model.reset();
     expect(repository.value.noiseSuppression, isFalse);
+    expect(repository.value.echoCancellation, isFalse);
     expect(repository.value.autoGainControl, isTrue);
     final exported = jsonDecode(model.exportTheme()) as Map<String, dynamic>;
+    expect(
+      (exported['preferences'] as Map).containsKey('echoCancellation'),
+      isFalse,
+    );
     expect(
       (exported['preferences'] as Map).containsKey('autoGainControl'),
       isFalse,
@@ -35,6 +44,8 @@ void main() {
     addTearDown(reopened.dispose);
     await reopened.initialize();
     expect(reopened.value.noiseSuppression, isFalse);
+    expect(reopened.value.echoCancellation, isFalse);
+    expect(reopened.value.clearColors().echoCancellation, isFalse);
     expect(reopened.value.autoGainControl, isTrue);
     expect(reopened.value.clearColors().autoGainControl, isTrue);
   });

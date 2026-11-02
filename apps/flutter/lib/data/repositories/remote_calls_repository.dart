@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/network/api_problem.dart';
 import '../models/call.dart';
+import '../models/app_preferences.dart';
 import '../models/conversation.dart';
 import '../models/media_participant.dart';
 import '../services/qubecord_api_service.dart';
@@ -30,6 +31,20 @@ class RemoteCallsRepository extends CallsRepository {
   int _eventRevision = 0;
   int _closingMedia = 0;
   bool get mediaClosing => _closingMedia > 0;
+  Future<void> updateAudioPreferences(AppPreferences preferences) async {
+    final media = _media;
+    if (!_alive || media == null) return;
+    try {
+      await media.updateAudioPreferences(preferences);
+    } catch (_) {
+      if (_alive && identical(_media, media)) {
+        _error =
+            'Ses ayarları uygulanamadı. Mikrofon aygıtını kontrol edip yeniden dene.';
+        _notify();
+      }
+    }
+  }
+
   @override
   Call? get active => _active;
   @override

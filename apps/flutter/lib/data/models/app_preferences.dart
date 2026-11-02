@@ -52,6 +52,7 @@ class AppPreferences {
     this.showTimes = true,
     this.avatarShape = AvatarShape.circle,
     this.noiseSuppression = true,
+    this.echoCancellation = true,
     this.autoGainControl = false,
     this.sounds = const SoundPreferences(),
   });
@@ -73,7 +74,7 @@ class AppPreferences {
   final double messageFontSize, messageLineHeight;
   final bool showAvatars, showTimes;
   final AvatarShape avatarShape;
-  final bool noiseSuppression, autoGainControl;
+  final bool noiseSuppression, echoCancellation, autoGainControl;
   final SoundPreferences sounds;
 
   static const _d = AppPreferences();
@@ -111,6 +112,7 @@ class AppPreferences {
     bool? showTimes,
     AvatarShape? avatarShape,
     bool? noiseSuppression,
+    bool? echoCancellation,
     bool? autoGainControl,
     SoundPreferences? sounds,
   }) => AppPreferences(
@@ -144,6 +146,7 @@ class AppPreferences {
     showTimes: showTimes ?? this.showTimes,
     avatarShape: avatarShape ?? this.avatarShape,
     noiseSuppression: noiseSuppression ?? this.noiseSuppression,
+    echoCancellation: echoCancellation ?? this.echoCancellation,
     autoGainControl: autoGainControl ?? this.autoGainControl,
     sounds: sounds ?? this.sounds,
   );
@@ -174,6 +177,7 @@ class AppPreferences {
     showTimes: showTimes,
     avatarShape: avatarShape,
     noiseSuppression: noiseSuppression,
+    echoCancellation: echoCancellation,
     autoGainControl: autoGainControl,
     sounds: sounds,
   );
@@ -212,6 +216,8 @@ class AppPreferences {
       'messageLineHeight': messageLineHeight,
     if (showAvatars != _d.showAvatars) 'showAvatars': showAvatars,
     if (showTimes != _d.showTimes) 'showTimes': showTimes,
+    if (echoCancellation != _d.echoCancellation)
+      'echoCancellation': echoCancellation,
     if (noiseSuppression != _d.noiseSuppression)
       'noiseSuppression': noiseSuppression,
     if (autoGainControl != _d.autoGainControl)
@@ -278,6 +284,9 @@ class AppPreferences {
       showAvatars: v['showAvatars'] != false,
       showTimes: v['showTimes'] != false,
       avatarShape: _pick(v['avatarShape'], AvatarShape.values, _d.avatarShape),
+      echoCancellation: v['echoCancellation'] is bool
+          ? v['echoCancellation'] as bool
+          : _d.echoCancellation,
       noiseSuppression: v['noiseSuppression'] is bool
           ? v['noiseSuppression'] as bool
           : _d.noiseSuppression,
@@ -346,6 +355,7 @@ class AppPreferences {
     showTimes,
     avatarShape,
     noiseSuppression,
+    echoCancellation,
     autoGainControl,
     sounds,
   ];

@@ -20,7 +20,7 @@ class LiveKitMediaService extends MediaService {
     this.devices,
     this.audioPreferences = const AppPreferences(),
   });
-  final AppPreferences audioPreferences;
+  AppPreferences audioPreferences;
 
   /// Keep manual mic gain stable instead of lifting quiet background noise.
   static AudioCaptureOptions captureOptions(AppPreferences preferences) =>
@@ -30,11 +30,12 @@ class LiveKitMediaService extends MediaService {
           processor: preferences.noiseSuppression
               ? createVoiceFilter(autoGainControl: preferences.autoGainControl)
               : null,
-          echoCancellation: true,
+          echoCancellation: preferences.echoCancellation,
           noiseSuppression:
               preferences.noiseSuppression && !supportsNeuralVoiceFilter,
           autoGainControl: preferences.autoGainControl,
-          highPassFilter: !supportsNeuralVoiceFilter,
+          highPassFilter:
+              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
           typingNoiseDetection:
               preferences.noiseSuppression && !supportsNeuralVoiceFilter,
         ),
@@ -126,18 +127,42 @@ class LiveKitMediaService extends MediaService {
   }
 
   @override
-  Future<void> setMicrophone(bool enabled) => _change((p) async {
-    if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
-      if (!enabled) {
-        _owned.removeWhere((track) => track.source == TrackSource.microphone);
-      }
-      return serializeMicrophoneUpdate(
-        _room!,
-        () => setFilteredMicrophoneEnabled(p, enabled),
-      );
+  Future<void> updateAudioPreferences(AppPreferences preferences) async {
+    if (preferences.noiseSuppression == audioPreferences.noiseSuppression &&
+        preferences.echoCancellation == audioPreferences.echoCancellation &&
+        preferences.autoGainControl == audioPreferences.autoGainControl) {
+      return;
     }
-    return p.setMicrophoneEnabled(enabled);
-  });
+    audioPreferences = preferences;
+    final room = _room, gen = _generation;
+    if (room == null || _closed) return;
+    _owned.removeWhere((t) => t.source == TrackSource.microphone);
+    final publication = await replaceMicrophoneCapture(
+      room,
+      captureOptions(preferences),
+      isCurrent: () => !_closed && gen == _generation && identical(room, _room),
+    );
+    if (_closed || gen != _generation) {
+      await publication?.track?.stop();
+      await publication?.track?.dispose();
+      return;
+    }
+    if (publication?.track case final track?) _owned.add(track);
+    _changed();
+  }
+
+  @override
+  Future<void> setMicrophone(bool enabled) => _change(
+    (p) => serializeMicrophoneUpdate(_room!, () async {
+      if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
+        if (!enabled) {
+          _owned.removeWhere((track) => track.source == TrackSource.microphone);
+        }
+        return setFilteredMicrophoneEnabled(p, enabled);
+      }
+      return p.setMicrophoneEnabled(enabled);
+    }),
+  );
   @override
   bool get deafened => _deafened;
   @override

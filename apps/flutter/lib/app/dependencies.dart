@@ -113,6 +113,7 @@ class AppDependencies {
 class WorkspaceScope {
   WorkspaceScope(AppDependencies d, Person me) {
     _sounds = d.sounds;
+    _preferences = d.preferencesRepository;
     calls = RemoteCallsRepository(
       d.api,
       () => LiveKitMediaService(
@@ -145,6 +146,7 @@ class WorkspaceScope {
     _updates = d.updatesRepository;
     calls.addListener(_protectUpdate);
     calls.addListener(_callSoundsChanged);
+    _preferences.addListener(_audioPreferencesChanged);
     _protectUpdate();
   }
   late final RemoteWorkspaceRepository repository;
@@ -154,6 +156,9 @@ class WorkspaceScope {
   late final ScreenSourcesRepository _screenSources;
   late final UpdateRepository _updates;
   late final NotificationSounds _sounds;
+  late final PreferencesRepository _preferences;
+  void _audioPreferencesChanged() =>
+      unawaited(calls.updateAudioPreferences(_preferences.value));
   void _callSoundsChanged() => _sounds.updateCall(
     incomingId: calls.incoming?.id,
     connected: calls.phase == 'connected',
@@ -183,6 +188,7 @@ class WorkspaceScope {
 
   void dispose() {
     calls.removeListener(_protectUpdate);
+    _preferences.removeListener(_audioPreferencesChanged);
     calls.removeListener(_callSoundsChanged);
     _sounds.reset();
     // Keep the restart lock until local media teardown has finished on logout.

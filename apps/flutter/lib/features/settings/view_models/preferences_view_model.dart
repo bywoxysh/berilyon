@@ -25,6 +25,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> reset() => _repository.update(
     const AppPreferences().copyWith(
       noiseSuppression: value.noiseSuppression,
+      echoCancellation: value.echoCancellation,
       autoGainControl: value.autoGainControl,
       sounds: value.sounds,
     ),
@@ -35,6 +36,7 @@ class PreferencesViewModel extends ChangeNotifier {
     'version': 1,
     'preferences': value.toJson()
       ..remove('noiseSuppression')
+      ..remove('echoCancellation')
       ..remove('autoGainControl')
       ..remove('sounds'),
   });
@@ -57,6 +59,7 @@ class PreferencesViewModel extends ChangeNotifier {
           decoded['preferences'] as Map<String, dynamic>,
         ).copyWith(
           noiseSuppression: value.noiseSuppression,
+          echoCancellation: value.echoCancellation,
           autoGainControl: value.autoGainControl,
           sounds: value.sounds,
         ),

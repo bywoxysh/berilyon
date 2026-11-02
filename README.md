@@ -6,6 +6,10 @@ QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/
 
 ## Son çalışmalar
 
+Otomatik mikrofon/hoparlör seçimi, görüşme sırasında değiştirilebilen ses
+filtreleri ve önceki açılış/bildirim sesi güncellemeleri:
+[3 Kasım 2026 — 0.1.1+25 sürüm notları](docs/GELISTIRME-NOTLARI-2026-11-03.md).
+
 Arkadaşlık, grup sohbetleri ve mesaj gönderimindeki düzeltmeler ile ses filtresi,
 ekran paylaşımı ve güncelleme çalışmalarının özeti:
 [1 Kasım 2026 geliştirme notları](docs/GELISTIRME-NOTLARI-2026-11-01.md).

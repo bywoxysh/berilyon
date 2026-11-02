@@ -6,6 +6,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "resource.h"
+#include "system_audio_devices.h"
 
 namespace {
 constexpr UINT kTrayMessage = WM_APP + 1;
@@ -126,7 +127,9 @@ bool FlutterWindow::OnCreate() {
   window_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-        if (call.method_name() == "setFullScreen") {
+        if (call.method_name() == "getDefaultAudioDevices") {
+          result->Success(flutter::EncodableValue(GetSystemAudioDevices()));
+        } else if (call.method_name() == "setFullScreen") {
           const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
           bool enable = false;
           if (args) {

@@ -4,8 +4,11 @@ Windows ve webde varsayılan gürültü azaltma RNNoise'un cihaz üzerinde çal�
 sinir ağı modelini kullanır. Ses bu işlem için ayrı bir sunucuya gönderilmez.
 Diğer platformlarda mevcut WebRTC gürültü bastırması kullanılır.
 
-Ayarlar → Ses ve kamera → Akıllı gürültü azaltma. Değişiklikler sonraki görüşmede
-uygulanır. Otomatik kazanç varsayılan kapalıdır; kısık bir mikrofon için ayrıca
+Ayarlar → Ses ve kamera → Akıllı gürültü azaltma. Değişiklikler açık görüşmede de
+uygulanır; mikrofon yayını kısa süreli yeniden oluşturulur. Seçili mikrofon ve
+sessize alma durumu korunur. Yankı engelleme ayrı bir anahtardır ve varsayılan
+açıktır; gürültü filtresi bu tercihi zorla değiştirmez.
+Otomatik kazanç varsayılan kapalıdır; kısık bir mikrofon için ayrıca
 etkinleştirilebilir. Filtre pitch-shift veya bas artırma uygulamaz. RNNoise
 spektral kazançları değiştirir; doğal ses rengi/algılanan kalite yine gerçek
 mikrofon ve dinleyiciyle değerlendirilmelidir. Tüm tıklamaların, özellikle
@@ -13,7 +16,8 @@ konuşmayla üst üste gelenlerin, tamamen yok olacağı garanti edilmez.
 
 ## İşleme hattı
 
-- WebRTC yankı engelleme korunur. RNNoise açıkken WebRTC gürültü bastırması ve
+- WebRTC yankı engelleme kullanıcının bağımsız tercihine göre uygulanır.
+  RNNoise açıkken WebRTC gürültü bastırması ve
   voice-isolation kapalıdır; iki gürültü filtresi üst üste uygulanmaz.
 - RNNoise 48 kHz mono, 480 örneklik (10 ms) bloklar işler. Windows adaptörü
   16/32 kHz WebRTC bloklarını durumunu koruyan sinc dönüştürücüyle taşır;

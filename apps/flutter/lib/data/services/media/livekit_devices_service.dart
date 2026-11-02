@@ -3,11 +3,13 @@ import 'package:livekit_client/livekit_client.dart';
 
 import '../../models/media_device.dart';
 import 'devices_service.dart';
+import 'system_device_resolver.dart';
 import 'noise/microphone_control.dart';
 
 class LiveKitDevicesService implements DevicesService {
   Room? _room;
   final _selected = <MediaDeviceKind, MediaDeviceInfo>{};
+  final _defaults = const SystemDeviceResolver();
 
   @override
   bool supportsSelection(MediaDeviceKind kind) {
@@ -62,15 +64,28 @@ class LiveKitDevicesService implements DevicesService {
       throw UnsupportedError('Device selection is controlled by the platform.');
     }
     final room = _room;
-    if (room != null) await _apply(room, device);
-    _selected[device.kind] = device;
+    final automatic = device.id == MediaDeviceInfo.automaticId;
+    if (room != null) {
+      final target = automatic
+          ? await _defaults.resolve(device.kind, await enumerate())
+          : device;
+      if (target != null && identical(_room, room)) await _apply(room, target);
+    }
+    if (automatic) {
+      _selected.remove(device.kind);
+    } else {
+      _selected[device.kind] = device;
+    }
   }
 
   Future<void> attach(Room room) async {
     _room = room;
-    for (final device in _selected.values.toList()) {
+    final found = await enumerate();
+    for (final kind in MediaDeviceKind.values) {
       if (!identical(_room, room)) return;
-      await _apply(room, device);
+      if (!supportsSelection(kind)) continue;
+      final device = _selected[kind] ?? await _defaults.resolve(kind, found);
+      if (device != null && identical(_room, room)) await _apply(room, device);
     }
   }
 

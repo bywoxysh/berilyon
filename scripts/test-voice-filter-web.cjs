@@ -53,23 +53,30 @@ const server = http.createServer((request, response) => {
       input.stop(); await ctx.close();
       // Real getUserMedia path (Chromium's virtual device), repeated like
       // mute/unmute or changing input. Start with the same modern constraints.
-      const stream = await navigator.mediaDevices.getUserMedia({audio: {
-        echoCancellation: true, noiseSuppression: false, autoGainControl: false,
-        voiceIsolation: false, channelCount: 1, sampleRate: 48000,
-      }});
-      const microphone = stream.getAudioTracks()[0];
-      const settings = microphone.getSettings();
-      for (let i = 0; i < 3; i++) {
+      const echoStates = [];
+      let settings;
+      for (const echo of [false, true, false]) {
+        // Audio processing changes replace the capture publication in the app.
+        const stream = await navigator.mediaDevices.getUserMedia({audio: {
+          echoCancellation: echo, noiseSuppression: false, autoGainControl: false,
+          voiceIsolation: false, channelCount: 1, sampleRate: 48000,
+        }});
+        const microphone = stream.getAudioTracks()[0];
         const filter = await qubecordVoiceFilter.create(microphone, false);
+        settings = microphone.getSettings();
+        const actualEcho = settings.echoCancellation;
+        if (actualEcho !== echo) throw new Error(`RNNoise changed echo setting: expected=${echo} actual=${actualEcho}`);
+        echoStates.push(actualEcho);
         if (filter.track.readyState !== 'live') throw new Error('Processed track did not start');
         await filter.destroy();
         if (microphone.readyState !== 'live') throw new Error('Filter stopped SDK-owned input');
+        microphone.stop();
       }
-      microphone.stop();
-      return {attenuation, live, stopped, original, gain: settings.autoGainControl, noise: settings.noiseSuppression};
+      return {attenuation, live, stopped, original, echoStates, gain: settings.autoGainControl, noise: settings.noiseSuppression};
     });
     assert.equal(result.live, 'live'); assert.equal(result.stopped, 'ended');
     assert.equal(result.original, 'live'); assert.equal(result.gain, false); assert.equal(result.noise, false);
+    assert.deepEqual(result.echoStates, [false, true, false]);
     assert.ok(Number.isFinite(result.attenuation) && result.attenuation > 20, JSON.stringify(result));
     console.log('Browser voice filter checks passed:', result);
   } finally { if (browser) await browser.close(); server.close(); }

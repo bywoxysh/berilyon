@@ -52,6 +52,30 @@ void main() {
     },
   );
 
+  test(
+    'starts automatic and can return to automatic after a manual choice',
+    () async {
+      final service = FakeDevices();
+      final repository = DevicesRepository(service);
+      addTearDown(repository.dispose);
+      for (final kind in MediaDeviceKind.values) {
+        expect(repository.selected(kind), MediaDeviceInfo.automaticId);
+      }
+      await repository.refresh();
+      await repository.select(MediaDeviceKind.microphone, 'usb-mic');
+      await repository.select(
+        MediaDeviceKind.microphone,
+        MediaDeviceInfo.automaticId,
+      );
+      expect(
+        repository.selected(MediaDeviceKind.microphone),
+        MediaDeviceInfo.automaticId,
+      );
+      expect(service.applied?.id, MediaDeviceInfo.automaticId);
+      expect(service.permissionRequests, 0);
+    },
+  );
+
   test('permission denial is recoverable and leaves no busy state', () async {
     final service = FakeDevices()..denied = true;
     final repository = DevicesRepository(service);
@@ -72,7 +96,10 @@ void main() {
     await repository.refresh();
     await repository.select(MediaDeviceKind.microphone, 'usb-mic');
     expect(repository.error, isNotNull);
-    expect(repository.selected(MediaDeviceKind.microphone), isNull);
+    expect(
+      repository.selected(MediaDeviceKind.microphone),
+      MediaDeviceInfo.automaticId,
+    );
   });
 
   test(
@@ -85,7 +112,11 @@ void main() {
       await repository.select(MediaDeviceKind.microphone, 'usb-mic');
       service.found = [];
       await repository.refresh();
-      expect(repository.selected(MediaDeviceKind.microphone), isNull);
+      expect(service.applied?.id, MediaDeviceInfo.automaticId);
+      expect(
+        repository.selected(MediaDeviceKind.microphone),
+        MediaDeviceInfo.automaticId,
+      );
       await repository.select(MediaDeviceKind.microphone, 'usb-mic');
       expect(repository.error, isNotNull);
       expect(repository.devices, isEmpty);

@@ -45,6 +45,16 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                     ),
                   ),
                   SwitchListTile(
+                    title: const Text('Yankı engelleme'),
+                    subtitle: const Text(
+                      'Hoparlörden çıkan sesin mikrofona geri dönmesini azaltır. Karşı taraf kendi sesini geri duyuyorsa aç.',
+                    ),
+                    value: preferences.value.echoCancellation,
+                    onChanged: (value) => preferences.update(
+                      (p) => p.copyWith(echoCancellation: value),
+                    ),
+                  ),
+                  SwitchListTile(
                     title: const Text('Otomatik mikrofon kazancı'),
                     subtitle: const Text(
                       'Kısık mikrofonu yükseltir; klavye ve fare seslerini de artırabilir.',
@@ -55,7 +65,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                     ),
                   ),
                   const Text(
-                    'Ses işleme değişiklikleri bir sonraki görüşmede uygulanır. Gürültü azaltmanın etkisi aygıta ve platforma bağlıdır.',
+                    'Değişiklikler görüşme sırasında da uygulanır; mikrofon kısa süreli yeniden başlatılır. Gürültü ve yankı azaltmanın etkisi aygıta ve platforma bağlıdır.',
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -85,6 +95,11 @@ class _DeviceSettingsState extends State<DeviceSettings> {
               ],
             ),
           ],
+          const Text(
+            'Mikrofon ve hoparlör otomatik olarak sistem varsayılanını kullanır. '
+            'Kamera açıldığında ilk kullanılabilir kamera seçilir. '
+            'İstersen aşağıdan başka bir aygıt seçebilirsin.',
+          ),
           if (model.busy) const LinearProgressIndicator(),
           if (model.error != null)
             Padding(
@@ -126,6 +141,14 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                 : 'Sistem varsayılanı',
           ),
           items: [
+            DropdownMenuItem(
+              value: MediaDeviceInfo.automaticId,
+              child: Text(
+                kind == MediaDeviceKind.camera
+                    ? 'Otomatik — kullanılabilir kamera'
+                    : 'Otomatik — sistem varsayılanı',
+              ),
+            ),
             for (var i = 0; i < devices.length; i++)
               DropdownMenuItem(
                 value: devices[i].id,
