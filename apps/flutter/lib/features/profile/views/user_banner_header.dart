@@ -19,6 +19,8 @@ class UserBannerHeader extends StatelessWidget {
     this.topTrailing,
     this.onEditBanner,
     this.onEditAvatar,
+    this.onRemoveBanner,
+    this.onRemoveAvatar,
     this.showDetails = true,
     this.bottomContent,
   });
@@ -27,8 +29,13 @@ class UserBannerHeader extends StatelessWidget {
   final double bannerHeight;
   final double avatarSize;
   final Widget? topTrailing;
+
+  /// Banner'a / avatara tıklayınca çalışır (resim seçme). Sağ tık veya uzun
+  /// basış menüsünde "Kaldır" yalnızca ilgili kaldırma işlevi verilirse çıkar.
   final VoidCallback? onEditBanner;
   final VoidCallback? onEditAvatar;
+  final VoidCallback? onRemoveBanner;
+  final VoidCallback? onRemoveAvatar;
   final bool showDetails;
   final Widget? bottomContent;
 
@@ -91,31 +98,25 @@ class UserBannerHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // Sağ üst butonlar (banner düzenleme veya kapatma)
-                      if (topTrailing != null || onEditBanner != null)
+                      // Banner'ın üstüne basınca resim değişir (fare gelince ipucu).
+                      if (onEditBanner != null)
+                        Positioned.fill(
+                          child: _EditSurface(
+                            label: 'Banner değiştir',
+                            icon: Icons.panorama_outlined,
+                            onTap: onEditBanner!,
+                            onRemove: bannerBytes != null
+                                ? onRemoveBanner
+                                : null,
+                          ),
+                        ),
+                      // Sağ üst düğme (örneğin kapatma)
+                      if (topTrailing != null)
                         Align(
                           alignment: Alignment.topRight,
                           child: Padding(
                             padding: const EdgeInsets.all(8),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (onEditBanner != null)
-                                  IconButton.filledTonal(
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.black45,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.camera_alt_outlined,
-                                      size: 18,
-                                    ),
-                                    tooltip: 'Banner değiştir',
-                                    onPressed: onEditBanner,
-                                  ),
-                                ?topTrailing,
-                              ],
-                            ),
+                            child: topTrailing,
                           ),
                         ),
                       // Banner alt kenar çizgisi
@@ -136,62 +137,49 @@ class UserBannerHeader extends StatelessWidget {
               // 2. Banner'ın yarısına denk gelecek şekilde tam ortalanmış logo / avatar
               Positioned(
                 top: bannerHeight - avatarSize / 2,
-                child: MouseRegion(
-                  cursor: onEditAvatar != null
-                      ? SystemMouseCursors.click
-                      : SystemMouseCursors.basic,
-                  child: GestureDetector(
-                    onTap: onEditAvatar,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: style.panel,
-                            borderRadius: BorderRadius.circular(ringRadius),
-                            border: Border.all(
-                              color: style.accent.withValues(alpha: 0.85),
-                              width: 2.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: style.panel,
+                        borderRadius: BorderRadius.circular(ringRadius),
+                        border: Border.all(
+                          color: style.accent.withValues(alpha: 0.85),
+                          width: 2.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                          child: Avatar(
-                            person: person,
-                            size: avatarSize,
-                            playback: GifPlayback.always,
+                        ],
+                      ),
+                      child: Avatar(
+                        person: person,
+                        size: avatarSize,
+                        playback: GifPlayback.always,
+                      ),
+                    ),
+                    if (onEditAvatar != null)
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: _EditSurface(
+                            label: 'Fotoğraf değiştir',
+                            icon: Icons.account_circle_outlined,
+                            onTap: onEditAvatar!,
+                            onRemove: person.avatar != null
+                                ? onRemoveAvatar
+                                : null,
+                            radius: avatarSize,
+                            compactLabel: true,
                           ),
                         ),
-                        if (onEditAvatar != null)
-                          Positioned(
-                            bottom: 2,
-                            right: 2,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: style.accent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: style.panel,
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.edit,
-                                size: 12,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -253,4 +241,97 @@ class UserBannerHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Üstüne basınca resim seçtiren yüzey: fare gelince koyulaşır, simge ve ipucu
+/// çıkar. Sağ tık veya uzun basış, "Kaldır" seçeneği olan bir menü açar.
+class _EditSurface extends StatefulWidget {
+  const _EditSurface({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.onRemove,
+    this.radius = 0,
+    this.compactLabel = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final VoidCallback? onRemove;
+  final double radius;
+  final bool compactLabel;
+
+  @override
+  State<_EditSurface> createState() => _EditSurfaceState();
+}
+
+class _EditSurfaceState extends State<_EditSurface> {
+  bool _hover = false;
+
+  Future<void> _menu(Offset position) async {
+    final remove = widget.onRemove;
+    if (remove == null) return;
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx,
+        position.dy,
+        position.dx,
+        position.dy,
+      ),
+      items: const [
+        PopupMenuItem(value: 'change', child: Text('Değiştir')),
+        PopupMenuItem(value: 'remove', child: Text('Kaldır')),
+      ],
+    );
+    if (choice == 'change') widget.onTap();
+    if (choice == 'remove') remove();
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    onEnter: (_) => setState(() => _hover = true),
+    onExit: (_) => setState(() => _hover = false),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onSecondaryTapUp: (d) => _menu(d.globalPosition),
+      onLongPressStart: (d) => _menu(d.globalPosition),
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: AnimatedOpacity(
+          opacity: _hover ? 1 : 0,
+          duration: const Duration(milliseconds: 140),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(widget.radius),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(widget.icon, color: Colors.white, size: 26),
+                  if (!widget.compactLabel) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
