@@ -100,6 +100,7 @@ class CallTile extends StatelessWidget {
                           person: person,
                           label: name,
                           size: avatarSize,
+                          playNow: participant.speaking,
                         ),
                       ),
               ),
