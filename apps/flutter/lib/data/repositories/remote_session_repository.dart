@@ -55,6 +55,21 @@ class RemoteSessionRepository extends SessionRepository {
   }
 
   @override
+  Future<void> register(
+    String handle,
+    String password, {
+    String name = '',
+  }) async {
+    final gen = ++_generation;
+    final p = await _api.register(handle.trim(), password, name: name.trim());
+    if (gen == _generation && !_disposed) {
+      _person = p;
+      _restoring = false;
+      _notify();
+    }
+  }
+
+  @override
   Future<void> logout() async {
     await _api.logout();
     await expire();
