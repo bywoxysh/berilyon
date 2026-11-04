@@ -83,11 +83,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('missing registration endpoint is explained', () {
+    expect(
+      const RegistrationProblem(ApiProblem(404, 'not_found')).message,
+      contains('kayıt henüz açık değil'),
+    );
+  });
+
   testWidgets('a server without registration says so in plain words', (
     tester,
   ) async {
     final t = FakeTransport()
-      ..onPost = (_, _) async => throw const ApiProblem(404, 'not_found');
+      ..onPost = (_, _) async =>
+          throw const ApiProblem(401, 'authentication_required');
     final r = await _pump(tester, transport: t);
     await tester.tap(find.widgetWithText(AuthSecondaryButton, 'Kayıt Ol'));
     await tester.pumpAndSettle();

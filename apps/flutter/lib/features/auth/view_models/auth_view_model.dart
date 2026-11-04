@@ -11,7 +11,9 @@ class RegistrationProblem implements Exception {
 
   String get message {
     final status = cause.status;
-    if (status == 404 || status == 405) {
+    if (status == 404 ||
+        status == 405 ||
+        (status == 401 && cause.code == 'authentication_required')) {
       return 'Bu sunucuda kayıt henüz açık değil. Hesabını yönetici oluşturur.';
     }
     if (status == 409 || cause.code.contains('taken')) {

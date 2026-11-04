@@ -285,6 +285,7 @@ class _EditSurfaceState extends State<_EditSurface> {
         PopupMenuItem(value: 'remove', child: Text('Kaldır')),
       ],
     );
+    if (!mounted) return;
     if (choice == 'change') widget.onTap();
     if (choice == 'remove') remove();
   }
