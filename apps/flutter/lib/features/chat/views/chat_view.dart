@@ -375,6 +375,8 @@ class _ChatViewState extends State<ChatView> {
                         failed: p.failed,
                         onRetry: () => widget.model.retry(p.clientId),
                         onFile: _file,
+                        loadImage: (a) =>
+                            widget.model.download(a, preview: true),
                         onEdit: () {},
                         onDelete: () {},
                         onProfile: widget.onProfile == null
@@ -404,6 +406,7 @@ class _ChatViewState extends State<ChatView> {
                       author: people[m.authorId],
                       mine: m.authorId == widget.me.id,
                       onFile: _file,
+                      loadImage: (a) => widget.model.download(a, preview: true),
                       onEdit: () => _edit(m),
                       onDelete: () => _delete(m),
                       onProfile:

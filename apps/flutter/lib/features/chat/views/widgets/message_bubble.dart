@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import 'message_image_preview.dart';
 
 import '../../../../data/models/app_preferences.dart';
 import '../../../../data/models/chat_message.dart';
@@ -16,6 +20,7 @@ class MessageBubble extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onProfile,
+    this.loadImage,
     this.sending = false,
     this.failed = false,
     this.onRetry,
@@ -28,6 +33,7 @@ class MessageBubble extends StatelessWidget {
   final void Function(Attachment) onFile;
   final VoidCallback onEdit, onDelete;
   final VoidCallback? onProfile;
+  final Future<Uint8List> Function(Attachment)? loadImage;
 
   @override
   Widget build(BuildContext context) {
@@ -183,16 +189,25 @@ class MessageBubble extends StatelessWidget {
 
   Widget _attachment(Attachment a) => Padding(
     padding: const EdgeInsets.only(top: 6),
-    child: OutlinedButton.icon(
-      onPressed: () => onFile(a),
-      icon: Icon(
-        a.mime.startsWith('image/') ? Icons.image_outlined : Icons.attach_file,
-      ),
-      label: Text(
-        '${a.name} · ${(a.size / 1024).ceil()} KB',
-        overflow: TextOverflow.ellipsis,
-      ),
-    ),
+    child: a.mime.startsWith('image/') && loadImage != null
+        ? MessageImagePreview(
+            key: ValueKey(a.id),
+            attachment: a,
+            load: loadImage!,
+            onOpen: () => onFile(a),
+          )
+        : OutlinedButton.icon(
+            onPressed: () => onFile(a),
+            icon: Icon(
+              a.mime.startsWith('image/')
+                  ? Icons.image_outlined
+                  : Icons.attach_file,
+            ),
+            label: Text(
+              '${a.name} · ${(a.size / 1024).ceil()} KB',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
   );
 
   Widget _menu() => PopupMenuButton<String>(
