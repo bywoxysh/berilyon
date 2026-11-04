@@ -18,6 +18,22 @@ class QubeCordApiService {
         }))['person']
         as Map<String, dynamic>,
   );
+
+  /// Yeni hesap açar ve oturumu başlatır (giriş yanıtıyla aynı biçim).
+  /// Sunucu sözleşmesi doğrulanmadı: `POST /v1/auth/register`
+  /// `{handle, password, name?}` varsayıldı.
+  Future<Person> register(
+    String handle,
+    String password, {
+    String name = '',
+  }) async => Person.fromJson(
+    (await transport.post('/v1/auth/register', {
+          'handle': handle,
+          'password': password,
+          if (name.isNotEmpty) 'name': name,
+        }))['person']
+        as Map<String, dynamic>,
+  );
   Future<void> logout() async {
     await transport.post('/v1/auth/logout', {});
   }
