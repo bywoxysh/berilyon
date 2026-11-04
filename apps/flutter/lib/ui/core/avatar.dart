@@ -9,10 +9,23 @@ import 'data_image.dart';
 import 'theme/qube_style.dart';
 
 class Avatar extends StatefulWidget {
-  const Avatar({super.key, this.person, this.label, this.size = 40});
+  const Avatar({
+    super.key,
+    this.person,
+    this.label,
+    this.size = 40,
+    this.playback = GifPlayback.hover,
+    this.playNow = false,
+  });
   final Person? person;
   final String? label;
   final double size;
+
+  /// Hareketli GIF avatar: varsayılan olarak fare üstüne gelince oynar.
+  final GifPlayback playback;
+
+  /// Fare olmasa da oynat (örneğin görüşmede konuşurken).
+  final bool playNow;
   @override
   State<Avatar> createState() => _AvatarState();
 }
@@ -60,6 +73,8 @@ class _AvatarState extends State<Avatar> {
                     height: widget.size,
                     fit: BoxFit.cover,
                     cacheWidth: 128,
+                    playback: widget.playback,
+                    playNow: widget.playNow,
                     fallback: initial,
                   ),
           ),

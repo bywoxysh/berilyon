@@ -69,6 +69,7 @@ class GroupProfileCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           width: double.infinity,
                           height: double.infinity,
+                          playback: GifPlayback.hover,
                           fallback: _fallbackBanner(style),
                         )
                       else

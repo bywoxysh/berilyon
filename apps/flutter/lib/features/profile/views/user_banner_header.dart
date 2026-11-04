@@ -72,6 +72,7 @@ class UserBannerHeader extends StatelessWidget {
                           fit: BoxFit.cover,
                           width: double.infinity,
                           height: double.infinity,
+                          playback: GifPlayback.always,
                           fallback: _fallbackBanner(style),
                         )
                       else
@@ -161,7 +162,11 @@ class UserBannerHeader extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Avatar(person: person, size: avatarSize),
+                          child: Avatar(
+                            person: person,
+                            size: avatarSize,
+                            playback: GifPlayback.always,
+                          ),
                         ),
                         if (onEditAvatar != null)
                           Positioned(
@@ -249,4 +254,3 @@ class UserBannerHeader extends StatelessWidget {
     );
   }
 }
-

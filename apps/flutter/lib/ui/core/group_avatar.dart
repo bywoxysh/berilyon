@@ -10,10 +10,18 @@ import 'theme/qube_style.dart';
 
 /// A group's profile picture (animated when it is a GIF), or its initials.
 class GroupAvatar extends StatefulWidget {
-  const GroupAvatar({super.key, required this.group, this.size = 40});
+  const GroupAvatar({
+    super.key,
+    required this.group,
+    this.size = 40,
+    this.playback = GifPlayback.hover,
+  });
 
   final Conversation group;
   final double size;
+
+  /// Hareketli GIF grup resmi: varsayılan olarak fare üstüne gelince oynar.
+  final GifPlayback playback;
 
   @override
   State<GroupAvatar> createState() => _GroupAvatarState();
@@ -68,6 +76,7 @@ class _GroupAvatarState extends State<GroupAvatar> {
                   height: size,
                   fit: BoxFit.cover,
                   cacheWidth: (size * 3).round(),
+                  playback: widget.playback,
                   fallback: initials,
                 ),
         ),

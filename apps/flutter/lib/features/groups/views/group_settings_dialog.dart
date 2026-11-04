@@ -84,6 +84,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
+                              playback: GifPlayback.always,
                               fallback: const SizedBox.shrink(),
                             )
                           : ColoredBox(
@@ -133,6 +134,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
                     children: [
                       GroupAvatar(
                         size: 72,
+                        playback: GifPlayback.always,
                         group: Conversation(
                           id: group.id,
                           kind: 'group',
