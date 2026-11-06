@@ -61,7 +61,7 @@ impl Fixture {
             }),
         };
         let app = App::connect(config).await.unwrap();
-        assert_eq!(qubecord_api::database::check(&app.db).await.unwrap(), 3);
+        assert_eq!(qubecord_api::database::check(&app.db).await.unwrap(), 4);
         let (a, b, c) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         let hash = bcrypt::hash("test-password", 4).unwrap();
         sqlx::query("insert into qc_people(id,handle,name,password_hash) values($1,'synthetic_a','A',$4),($2,'synthetic_b','B',$4),($3,'synthetic_c','C',$4)").bind(a).bind(b).bind(c).bind(hash).execute(&app.db).await.unwrap();
@@ -260,4 +260,125 @@ async fn api_contract_and_realtime() {
     println!(
         "PASS: native Rust auth, relationships, conversations, message idempotency/permissions, files, GIF profiles, invites, call lifecycle/JWT, presence, realtime delivery/revocation, cleanup workers and fresh schema migration"
     );
+}
+
+#[tokio::test]
+#[ignore = "requires QUBECORD_ENV_FILE and local PostgreSQL/Valkey"]
+async fn concurrent_retries_commit_once() {
+    let f = Fixture::new().await;
+    let result=std::panic::AssertUnwindSafe(async {
+        let create=json!({"kind":"direct","memberIds":[f.b]});
+        let results=futures_util::future::join_all((0..32).map(|_|f.call("POST","/v1/conversations",&f.ta,Some(create.clone()),200))).await;
+        assert!(results.iter().all(|v|v==&results[0]));
+        let cid=results[0]["conversation"]["id"].as_str().unwrap();
+        let path=format!("/v1/conversations/{cid}/messages");
+        let payload=json!({"clientId":Uuid::new_v4(),"text":"concurrent network retry"});
+        let results=futures_util::future::join_all((0..64).map(|_|f.call("POST",&path,&f.ta,Some(payload.clone()),200))).await;
+        assert!(results.iter().all(|v|v==&results[0]));
+        let count:i64=sqlx::query_scalar("select count(*) from qc_messages").fetch_one(&f.app.db).await.unwrap();
+        assert_eq!(count,1);
+        let events:i64=sqlx::query_scalar("select count(*) from qc_events where payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
+        assert_eq!(events,1,"retry must not duplicate delivery events");
+        let deliveries:i64=sqlx::query_scalar("select count(*) from qc_deliveries d join qc_events e on e.id=d.event_id where e.payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
+        assert_eq!(deliveries,2);
+        // Rolling back an unfinished write must also discard its event/outbox.
+        let mut tx=f.app.db.begin().await.unwrap();
+        qubecord_api::events::record(&mut tx,&[f.a],"synthetic.rollback",json!({})).await.unwrap();
+        tx.rollback().await.unwrap();
+        let count:i64=sqlx::query_scalar("select count(*) from qc_events where payload->>'type'='synthetic.rollback'").fetch_one(&f.app.db).await.unwrap();
+        assert_eq!(count,0);
+    }).catch_unwind().await;
+    f.cleanup().await;
+    if let Err(panic) = result {
+        std::panic::resume_unwind(panic);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires QUBECORD_ENV_FILE and local PostgreSQL/Valkey"]
+async fn media_cleanup_releases_database_and_survives_cancellation() {
+    let mut f = Fixture::new().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::sync::Arc::make_mut(&mut f.app.config)
+        .livekit
+        .as_mut()
+        .unwrap()
+        .api = format!("http://{addr}");
+    let fake = tokio::spawn(async move {
+        let (_socket, _) = listener.accept().await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+    });
+    let result = std::panic::AssertUnwindSafe(async {
+        let c = f
+            .call(
+                "POST",
+                "/v1/conversations",
+                &f.ta,
+                Some(json!({"kind":"direct","memberIds":[f.b]})),
+                200,
+            )
+            .await;
+        let cid = c["conversation"]["id"].as_str().unwrap();
+        let c = f
+            .call(
+                "POST",
+                &format!("/v1/conversations/{cid}/calls"),
+                &f.ta,
+                Some(json!({})),
+                200,
+            )
+            .await;
+        let call = c["call"]["id"].as_str().unwrap();
+        tokio::time::timeout(
+            std::time::Duration::from_secs(1),
+            f.call(
+                "POST",
+                &format!("/v1/calls/{call}/end"),
+                &f.ta,
+                Some(json!({})),
+                200,
+            ),
+        )
+        .await
+        .expect("call end must not wait for media API");
+        let app = f.app.clone();
+        let cleanup = tokio::spawn(async move { qubecord_api::calls::flush(&app).await });
+        tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            loop {
+                let count: i64 = sqlx::query_scalar(
+                    "select count(*) from qc_media_jobs where attempts=1 and next_attempt>now()",
+                )
+                .fetch_one(&f.app.db)
+                .await
+                .unwrap();
+                if count == 1 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("lease must commit before slow external I/O");
+        cleanup.abort();
+        let _ = cleanup.await;
+        let count: i64 = sqlx::query_scalar(
+            "select count(*) from qc_media_jobs where attempts=1 and next_attempt>now()",
+        )
+        .fetch_one(&f.app.db)
+        .await
+        .unwrap();
+        assert_eq!(
+            count, 1,
+            "cancelled worker must leave retryable durable work"
+        );
+    })
+    .catch_unwind()
+    .await;
+    fake.abort();
+    let _ = fake.await;
+    f.cleanup().await;
+    if let Err(panic) = result {
+        std::panic::resume_unwind(panic);
+    }
 }

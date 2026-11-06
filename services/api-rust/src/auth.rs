@@ -72,9 +72,15 @@ pub async fn guard(State(app): State<App>, mut req: Request, next: Next) -> Resp
     }
     next.run(req).await
 }
+pub async fn persons(app: &App, ids: &[Uuid]) -> Result<std::collections::HashMap<Uuid, Value>> {
+    let rows: Vec<(Uuid,Value)> = sqlx::query_as("select id,jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from qc_people where id=any($1)")
+        .bind(ids).fetch_all(&app.db).await?;
+    Ok(rows.into_iter().collect())
+}
 pub async fn person(app: &App, id: Uuid) -> Result<Value> {
-    let row:Option<(Value,)>=sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from qc_people where id=$1") .bind(id).fetch_optional(&app.db).await?;
-    row.map(|r| r.0)
+    persons(app, &[id])
+        .await?
+        .remove(&id)
         .ok_or(Error::new(401, "authentication_required"))
 }
 pub async fn me(State(app): State<App>, Extension(id): Extension<Identity>) -> Result<Json<Value>> {
@@ -135,6 +141,13 @@ pub async fn login(State(app): State<App>, body: axum::body::Bytes) -> Result<Re
     {
         return Err(Error::invalid());
     }
+    // Scrypt allocates ~16 MiB per check. Bound work across all IP addresses,
+    // including queued/cancelled requests, to prevent login bursts exhausting RAM.
+    let permit = app
+        .password_work
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| Error::new(429, "rate_limited"))?;
     let row = sqlx::query("select id,password_hash from qc_people where handle=$1")
         .bind(handle)
         .fetch_optional(&app.db)
@@ -143,9 +156,12 @@ pub async fn login(State(app): State<App>, body: axum::body::Bytes) -> Result<Re
         .as_ref()
         .and_then(|r| r.get::<Option<String>, _>("password_hash"))
         .unwrap_or_else(|| format!("scrypt$invalid${}", "00".repeat(64)));
-    let valid = tokio::task::spawn_blocking(move || verify_password(&input.password, &hash))
-        .await
-        .unwrap_or(false);
+    let valid = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        verify_password(&input.password, &hash)
+    })
+    .await
+    .unwrap_or(false);
     if !valid || row.is_none() {
         return Err(Error::new(401, "invalid_credentials"));
     }

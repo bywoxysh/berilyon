@@ -1,6 +1,6 @@
 use crate::{
     App,
-    auth::{Identity, person},
+    auth::{Identity, persons},
     error::{Error, Result},
 };
 use axum::{
@@ -45,10 +45,8 @@ pub async fn search(
         );
         sqlx::query_scalar("select id from qc_people where (handle like $1 escape '!' or lower(username) like $1 escape '!') and id<>$2 order by lower(username),discriminator limit 20").bind(prefix).bind(id.person).fetch_all(&app.db).await?
     };
-    let mut people = vec![];
-    for pid in ids {
-        people.push(person(&app, pid).await?);
-    }
+    let mut found = persons(&app, &ids).await?;
+    let people: Vec<Value> = ids.into_iter().filter_map(|id| found.remove(&id)).collect();
     Ok(Json(json!({"people":people})))
 }
 pub async fn relationships(
@@ -57,9 +55,14 @@ pub async fn relationships(
 ) -> Result<Json<Value>> {
     use sqlx::Row;
     let rows=sqlx::query("select id,sender_id,recipient_id,state from qc_relationships where sender_id=$1 or recipient_id=$1 order by created_at desc limit 500").bind(id.person).fetch_all(&app.db).await?;
+    let ids: Vec<Uuid> = rows
+        .iter()
+        .flat_map(|r| [r.get("sender_id"), r.get("recipient_id")])
+        .collect();
+    let people = persons(&app, &ids).await?;
     let mut relationships = vec![];
     for r in rows {
-        relationships.push(json!({"id":r.get::<Uuid,_>("id"),"state":r.get::<String,_>("state"),"from":person(&app,r.get("sender_id")).await?,"to":person(&app,r.get("recipient_id")).await?}));
+        relationships.push(json!({"id":r.get::<Uuid,_>("id"),"state":r.get::<String,_>("state"),"from":&people[&r.get::<Uuid,_>("sender_id")],"to":&people[&r.get::<Uuid,_>("recipient_id")]}));
     }
     Ok(Json(json!({"relationships":relationships})))
 }

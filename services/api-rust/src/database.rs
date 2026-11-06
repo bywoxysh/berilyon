@@ -9,6 +9,7 @@ pub async fn migrate(db: &PgPool) -> Result<(), sqlx::Error> {
         (1, include_str!("../migrations/001.sql")),
         (2, include_str!("../migrations/002.sql")),
         (3, include_str!("../migrations/003.sql")),
+        (4, include_str!("../migrations/004.sql")),
     ] {
         let exists = sqlx::query("select version from qc_migrations where version=$1")
             .bind(version)
@@ -21,8 +22,9 @@ pub async fn migrate(db: &PgPool) -> Result<(), sqlx::Error> {
     tx.commit().await
 }
 pub async fn check(db: &PgPool) -> Result<i32, sqlx::Error> {
-    let r = sqlx::query("select count(*)::int as count from qc_migrations where version in(1,2,3)")
-        .fetch_one(db)
-        .await?;
+    let r =
+        sqlx::query("select count(*)::int as count from qc_migrations where version in(1,2,3,4)")
+            .fetch_one(db)
+            .await?;
     Ok(r.get("count"))
 }

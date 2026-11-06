@@ -15,6 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         qubecord_api::events::workers(app.clone())
     };
     let shutdown = app.shutdown.clone();
+    let realtime = app.realtime.clone();
     eprintln!("QubeCord Rust API listening on {address}");
     axum::serve(
         listener,
@@ -35,6 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let _ = shutdown.send(true);
     })
     .await?;
+    realtime.drain().await;
     for worker in workers {
         worker.abort();
     }

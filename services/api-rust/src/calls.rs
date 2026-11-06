@@ -169,7 +169,7 @@ async fn end_inner(app: &App, person: Uuid, call: Uuid) -> Result<Value> {
         .await?;
     let v = updated(&mut tx, cid, call, "call.updated").await?;
     tx.commit().await?;
-    flush(app).await?;
+    app.media_jobs.notify_one();
     Ok(v)
 }
 pub async fn end(
@@ -197,7 +197,7 @@ pub async fn leave(
         sqlx::query("update qc_call_participants set state='left',last_seen=now() where call_id=$1 and person_id=$2").bind(call).bind(id.person).execute(&mut *tx).await?;
         sqlx::query("insert into qc_media_jobs(job_key,call_id,person_id) values($1,$2,$3) on conflict do nothing").bind(format!("{call}:{}",id.person)).bind(call).bind(id.person).execute(&mut *tx).await?;
         tx.commit().await?;
-        flush(&app).await?;
+        app.media_jobs.notify_one();
     }
     Ok(Json(json!({"ok":true})))
 }
@@ -246,7 +246,11 @@ pub async fn flush(app: &App) -> Result<()> {
         return Ok(());
     };
     let mut tx = app.db.begin().await?;
-    let jobs=sqlx::query("select * from qc_media_jobs where next_attempt<=now() order by next_attempt limit 10 for update skip locked").fetch_all(&mut *tx).await?;
+    // Lease work, then release the database connection before external I/O.
+    // A process crash leaves jobs retryable after the lease, and attempt numbers
+    // prevent a late response from deleting work reclaimed by another worker.
+    let jobs=sqlx::query("update qc_media_jobs j set attempts=j.attempts+1,next_attempt=now()+interval '60 seconds' where job_key in (select job_key from qc_media_jobs where next_attempt<=now() order by next_attempt limit 10 for update skip locked) returning j.*").fetch_all(&mut *tx).await?;
+    tx.commit().await?;
     for job in jobs {
         let call: Uuid = job.get("call_id");
         let person: Option<Uuid> = job.get("person_id");
@@ -293,17 +297,17 @@ pub async fn flush(app: &App) -> Result<()> {
             Err(_) => false,
         };
         if done {
-            sqlx::query("delete from qc_media_jobs where job_key=$1")
+            sqlx::query("delete from qc_media_jobs where job_key=$1 and attempts=$2")
                 .bind(key)
-                .execute(&mut *tx)
+                .bind(job.get::<i32, _>("attempts"))
+                .execute(&app.db)
                 .await?;
         } else {
             let attempts: i32 = job.get("attempts");
-            let delay = (1i32 << attempts.clamp(0, 6)).min(60);
-            sqlx::query("update qc_media_jobs set attempts=attempts+1,next_attempt=now()+$2*interval '1 second' where job_key=$1").bind(key).bind(delay as f64).execute(&mut *tx).await?;
+            let delay = (1i32 << (attempts - 1).clamp(0, 6)).min(60);
+            sqlx::query("update qc_media_jobs set next_attempt=now()+$2*interval '1 second' where job_key=$1 and attempts=$3").bind(key).bind(delay as f64).bind(attempts).execute(&app.db).await?;
         }
     }
-    tx.commit().await?;
     Ok(())
 }
 pub async fn sweep(app: &App) -> Result<()> {

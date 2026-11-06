@@ -29,6 +29,9 @@ pub struct App {
     pub db: PgPool,
     pub redis: redis::Client,
     pub cache: ConnectionManager,
+    pub realtime: Arc<events::Hub>,
+    pub password_work: Arc<tokio::sync::Semaphore>,
+    pub media_jobs: Arc<tokio::sync::Notify>,
     pub http: reqwest::Client,
     pub shutdown: tokio::sync::watch::Sender<bool>,
 }
@@ -58,11 +61,15 @@ impl App {
             .redirect(reqwest::redirect::Policy::none())
             .timeout(std::time::Duration::from_secs(65))
             .build()?;
+        let realtime = events::Hub::connect(redis.clone()).await?;
         let app = Self {
             config: Arc::new(config),
             db,
             redis,
             cache,
+            realtime,
+            password_work: Arc::new(tokio::sync::Semaphore::new(4)),
+            media_jobs: Arc::new(tokio::sync::Notify::new()),
             http,
             shutdown: tokio::sync::watch::channel(false).0,
         };

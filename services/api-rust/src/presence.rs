@@ -88,6 +88,13 @@ pub async fn get(
             .await?
     };
     let now = chrono::Utc::now().timestamp_millis();
+    let mut connected = std::collections::HashMap::<Uuid, bool>::new();
+    for (i, session) in sessions.iter().enumerate() {
+        if live[i].unwrap_or(0.) > (now - 60000) as f64 {
+            let awake = activity[i].is_none_or(|a| a > now - 300000);
+            *connected.entry(session.get("person_id")).or_default() |= awake;
+        }
+    }
     let mut statuses = Map::new();
     let mut own = "online".to_owned();
     for p in people {
@@ -99,21 +106,9 @@ pub async fn get(
         if preference == "invisible" {
             continue;
         }
-        let indices: Vec<usize> = sessions
-            .iter()
-            .enumerate()
-            .filter(|(i, s)| {
-                s.get::<Uuid, _>("person_id") == pid
-                    && live[*i].unwrap_or(0.) > (now - 60000) as f64
-            })
-            .map(|(i, _)| i)
-            .collect();
-        if indices.is_empty() {
+        let Some(&awake) = connected.get(&pid) else {
             continue;
-        }
-        let awake = indices
-            .iter()
-            .any(|i| activity[*i].is_none_or(|a| a > now - 300000));
+        };
         let status = if preference == "online" {
             if awake { "online" } else { "idle" }
         } else {
