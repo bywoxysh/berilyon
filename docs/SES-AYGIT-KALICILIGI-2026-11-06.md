@@ -1,7 +1,14 @@
 # Ses seviyesi ve aygıt tercihlerinin korunması — 6 Kasım 2026
 
-Durum: yerel düzeltme; henüz yayımlanmadı. Windows gerçek cihaz ve mixer ile
-kurulum/güncelleme sonrası kabul ayrıca yapılmalıdır.
+Durum: `0.1.1+38` özel Windows test kurulumu oluşturuldu. Otomatik güncelleme
+kanalı değiştirilmedi. Windows gerçek cihaz ve mixer ile kurulum/güncelleme
+sonrası kabul ayrıca yapılmalıdır.
+
+[Windows test EXE ve dosya özetleri](https://github.com/bywoxysh/qubecord/releases/tag/test-0.1.1-38)
+GitHub oturumuyla özel depodan indirilebilir.
+[Windows derlemesi](https://github.com/bywoxysh/qubecord/actions/runs/42284580021)
+ve test paketi yüklemesi başarılı. Paket kaynağı `919d098` (`build/windows-0.1.1-38`);
+uygulama kodu `15b841a` ile aynıdır, fark yalnızca test derleme workflow'udur.
 
 ## Kullanıcıya yansıyan davranış
 

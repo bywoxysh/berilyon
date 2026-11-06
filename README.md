@@ -12,8 +12,10 @@ gerekmez. Windows'ta kişi sesi %200'e kadar yükseltilebilir. Otomatik aygıt s
 her görüşmede güncel sistem varsayılanını uygular; tek aygıt hatası tüm medya
 bağlantısını kapatmaz. Başka kişiye sağ tıklamak önceki menüyü kapatıp yeni menüyü açar.
 
-260 Flutter testi, analiz ve release web derlemesi başarılı. Gerçek Windows/mixer
-kabulü ve bu sürümün yayını henüz yapılmadı.
+260 Flutter testi, analiz, release web derlemesi ve GitHub Windows paketlemesi başarılı.
+[Windows 0.1.1+38 test kurulumu](https://github.com/bywoxysh/qubecord/releases/tag/test-0.1.1-38)
+özel depoda indirilebilir. Otomatik güncelleme kanalı hâlâ build 37'dir;
+gerçek Windows/mixer kabulü henüz yapılmadı.
 [Aygıt ve ses kalıcılığı ayrıntıları](docs/SES-AYGIT-KALICILIGI-2026-11-06.md).
 
 ## Güncel yayın — 6 Kasım 2026 · 0.1.1+37
