@@ -17,6 +17,13 @@ class NotificationSounds {
   SoundPreferences? _ringSettings;
   SoundPreferences get settings => _preferences.value.sounds;
 
+  bool _doNotDisturb = false;
+  void setDoNotDisturb(bool value) {
+    if (_doNotDisturb == value) return;
+    _doNotDisturb = value;
+    _settingsChanged();
+  }
+
   void message() => _play(NotificationCue.message);
 
   void updateCall({
@@ -36,7 +43,7 @@ class NotificationSounds {
   }
 
   void _play(NotificationCue cue) {
-    if (_closed || _deafened || !settings.allows(cue)) return;
+    if (_closed || _deafened || _doNotDisturb || !settings.allows(cue)) return;
     unawaited(
       _audio
           .play(cue, settings.tone, settings.volume)
@@ -48,6 +55,7 @@ class NotificationSounds {
     if (_closed) return;
     final next =
         !_deafened &&
+            !_doNotDisturb &&
             _incomingId != null &&
             settings.allows(NotificationCue.incomingCall)
         ? settings
@@ -72,6 +80,7 @@ class NotificationSounds {
 
   void reset() {
     _incomingId = null;
+    _doNotDisturb = false;
     _connected = false;
     _deafened = false;
     _settingsChanged();
