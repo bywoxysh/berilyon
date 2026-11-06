@@ -3,7 +3,7 @@ name: Windows EXE
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, 'build/windows-*']
     paths:
       - 'apps/flutter/**'
       - 'scripts/build-flutter-windows.ps1'
@@ -78,3 +78,78 @@ jobs:
           Bu işlem public Release oluşturmaz ve güncelleme feed'ini yayımlamaz.
           Windows kurulum ve gerçek cihaz kabulü ayrıca doğrulanmalıdır.
           '@ >> $env:GITHUB_STEP_SUMMARY
+
+  test-download:
+    needs: package
+    if: always() && github.event.repository.private == true && github.ref == 'refs/heads/build/windows-0.1.1-38'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TEST_TAG: test-0.1.1-38
+      STATUS_TAG: windows-test-status-38-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Download tested Windows package
+        if: needs.package.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: QubeCord-Windows-x64-${{ github.run_number }}
+          path: package
+
+      - name: Create private test download
+        id: release
+        if: needs.package.result == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$(find package -type f -name '*0.1.1.38-win-x64-Setup.exe')"
+          sums="$(find package -type f -name SHA256SUMS.txt)"
+          test -f "$installer"
+          test -f "$sums"
+          cd "$(dirname "$installer")"
+          sha256sum --check SHA256SUMS.txt
+          cd "$GITHUB_WORKSPACE"
+          cat > "$RUNNER_TEMP/test-notes.md" <<'NOTES'
+          Windows x64 test paketi 0.1.1+38: kişi ses seviyesinin ve aygıt seçimlerinin korunması, Windows'ta %200 kişi sesi ve sağ tık menüsü düzeltmesi.
+
+          Bu özel test yayını otomatik güncelleme kanalını değiştirmez. Kurulum mevcut Preview uygulamasını günceller. Gerçek cihaz/mixer testi kullanıcı tarafından yapılmalıdır.
+          NOTES
+          gh release create "$TEST_TAG" "$installer" "$sums" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'QubeCord Windows test 0.1.1+38' \
+            --notes-file "$RUNNER_TEMP/test-notes.md"
+          gh release view "$TEST_TAG" --json assets --jq '.assets[].name'
+
+      - name: Record test package result
+        if: always()
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          RELEASE_RESULT: ${{ steps.release.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, json, os, pathlib
+          e = os.environ
+          result = {
+              'version': '0.1.1+38',
+              'sha': e['GITHUB_SHA'],
+              'package': e['PACKAGE_RESULT'],
+              'release': e['RELEASE_RESULT'],
+              'runUrl': f"https://github.com/{e['GITHUB_REPOSITORY']}/actions/runs/{e['GITHUB_RUN_ID']}",
+              'downloadUrl': f"https://github.com/{e['GITHUB_REPOSITORY']}/releases/download/{e['TEST_TAG']}/QubeCord-Flutter-Preview-0.1.1.38-win-x64-Setup.exe",
+          }
+          tag = {
+              'tag': e['STATUS_TAG'], 'message': json.dumps(result),
+              'object': e['GITHUB_SHA'], 'type': 'commit',
+              'tagger': {'name': 'github-actions[bot]',
+                         'email': '41898282+github-actions[bot]@users.noreply.github.com',
+                         'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
+          }
+          pathlib.Path(e['RUNNER_TEMP'], 'test-status.json').write_text(json.dumps(tag))
+          PY
+          status_object="$(gh api "repos/$GH_REPO/git/tags" --input "$RUNNER_TEMP/test-status.json" --jq '.sha')"
+          gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$STATUS_TAG" -f "sha=$status_object"
