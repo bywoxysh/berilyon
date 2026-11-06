@@ -100,9 +100,16 @@ jobs:
           }
       - name: Test and package candidate without automatic updates
         run: ./scripts/build-flutter-windows.ps1 -GraphicsEngineDirectory ./graphics-engine -WithoutAutomaticUpdates
+      - name: Verify installed candidate starts in both graphics modes
+        run: |
+          $installers = @(Get-ChildItem dist-release/flutter/windows/preview -Recurse -Filter '*-Setup.exe')
+          if ($installers.Count -ne 1) { throw 'Expected one candidate installer.' }
+          ./scripts/engine/test-windows-candidate.ps1 -Installer $installers[0].FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qubecord-graphics-candidate
-          path: dist-release/flutter/windows/preview/*/*-Setup.exe
+          path: |
+            dist-release/flutter/windows/preview/*/*-Setup.exe
+            dist-release/flutter/windows/preview/*/graphics-startup.json
           if-no-files-found: error
           retention-days: 7
