@@ -1,0 +1,2 @@
+# Preserve dependency license texts verbatim, including upstream whitespace.
+services/api-rust/THIRD-PARTY-NOTICES.txt -whitespace

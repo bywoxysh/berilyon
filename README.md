@@ -4,7 +4,61 @@ QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/
 
 ---
 
-## 6 Kasım 2026 — 0.1.1+32 sürüm notları
+## Güncel yayın — 6 Kasım 2026 · 0.1.1+37
+
+**Web ve Windows x64 Preview**
+
+[**Windows EXE indir — 0.1.1+37**](https://qubezone.com/qubecord-client/flutter-updates/preview/windows-x64/QubeCord-Flutter-Preview-0.1.1.37-win-x64-Setup.exe)
+
+Bu yayın, PR #12–#16 kapsamındaki özellikleri ve son kapasite düzeltmelerini
+bir araya getirir:
+
+- **Profil görselleri (#12):** GIF avatar/banner yüklemeleri ve görsel boyut
+  sınırları düzeltildi.
+- **Kişiye özel ses (#13):** görüşmedeki her katılımcının sesini kendi
+  cihazında ayrı ayarlama ve varsayılana döndürme eklendi.
+- **Kullanıcı menüsü (#14):** sağ tık menüsünden profil, mesaj, arama ve ses
+  kontrollerine erişim eklendi.
+- **Arkadaşlar ve durum (#15):** gerçek arkadaş listesi ile çevrimiçi,
+  uyuyor, rahatsız etmeyin ve görünmez durumları eklendi.
+- **Rust API (#16):** Flutter korunarak HTTP/WebSocket API ve arka plan
+  işleri Rust'a taşındı. Mevcut hesaplar ve mesajlar korunur.
+- **Kapasite:** süreç başına paylaşılan Valkey aboneliği, toplu olay teslimi,
+  toplu kişi sorguları, presence hesaplaması ve veritabanı indeksleri
+  iyileştirildi. Parola doğrulama işleri sınırlandı; medya temizliği dış
+  servis yanıtını beklerken veritabanı bağlantısı tutmaz.
+- **Bağlantı güvenilirliği:** olay servisi kesintisinde yeniden yükleme ve
+  yeniden bağlantı, API kapanışında WebSocket görevlerini bekleme düzeltildi.
+- **Güncelleme uyarısı:** kurulu sürüm kanalla aynı veya daha yeniyse eski
+  kanal kaydı güncelleme hatası oluşturmaz. Ed25519 imza, paket özeti ve
+  indirilecek yeni sürümler için geri dönüş koruması korunur. İmzalı kanal
+  ve manifest yenileme kaydı yayımlanan Windows sürümüyle eşitlenir.
+
+**Doğrulama:** 245 Flutter testi ve Flutter analizi başarılı; Rust format,
+Clippy, dört birim testi ve üç entegrasyon testi başarılı. Yerel nginx + API +
+PostgreSQL + Valkey testinde 10.000 açık WebSocket iki dakika korundu;
+11.940 HTTP isteğinin tamamı başarılı, p95 11,60 ms ve beklenmedik bağlantı
+hatası sıfır. Kesinti sonrası 1.000 yeniden bağlantı ve kontrollü kapanış
+doğrulandı. Bu ölçüm internet/TLS veya ses-video kapasite garantisi değildir;
+gerçek Windows cihazı ve medya kabul testi ayrıca gerekir.
+
+[10 bin bağlantı test raporu ve sınırları](docs/KAPASITE-10000-2026-11-06.md) ·
+[Rust geçiş kaydı](docs/RUST-GECISI-2026-11-06.md)
+
+Windows donanım ivmesi/WARP çalışması ayrı geliştirme dalındadır; bu yayına
+dahil değildir. Engelleme, mobil push ve sohbet klasörleri henüz ürün planıdır.
+
+## Rust API geçişi — 6 Kasım 2026
+
+Flutter/Dart arayüzü korunarak sunucu/API ve arka plan işleri Rust'a taşındı.
+Hesaplar, mesajlar, arkadaşlıklar, aramalar ve mevcut istemci sözleşmeleri
+korunur. Eski React/TypeScript referans arayüzü yerinde kalır. Çalışan API
+Node/TypeScript kullanmaz; önceki servis geri dönüş için saklanır.
+
+[Geçiş ve doğrulama kaydı](docs/RUST-GECISI-2026-11-06.md) ·
+[Rust API derleme ve servis yönergesi](services/api-rust/README.md)
+
+## Önceki yayın — 6 Kasım 2026 · 0.1.1+32
 
 **Preview · Web ve Windows x64**
 
@@ -51,7 +105,7 @@ ekran paylaşımı ve güncelleme çalışmalarının özeti:
 
 * **Tek Kod Tabanı:** Web ve Windows istemcileri `apps/flutter` dizini altında Flutter/Dart ile ortak geliştirilir.
 * **Katı MVVM Ayrımı:** Veri modelleri, servisler ve durum yönetimi katmanlı mimariye tabidir.
-* **Backend:** Fastify tabanlı bağımsız API (`/v1/`) ve WebRTC medya akışı için LiveKit sunucusundan oluşur.
+* **Backend:** Rust (Axum/Tokio) tabanlı bağımsız API (`/v1/`) ve WebRTC medya akışı için LiveKit sunucusundan oluşur.
 
 ---
 
@@ -74,7 +128,7 @@ QubeCord'da paylaşılan güncellemelerin kullanıcılara ulaşma şekli platfor
 * Sunucu tarafında yapılan değişiklikler (`systemctl --user restart qubecord-next-api`) devreye girdiği andan itibaren tüm istemciler anında yeni mantıkla iletişim kurar.
 
 ### 4. Kurulum Paketi İsimlendirmesi
-* Kurulum (.exe) dosyaları gereksiz uzunluktan kaçınmak amacıyla kompakt isimlendirme formatına (`QubeCord-P.X.X.X.X-w64x.exe`) geçirilmektedir.
+* Güncel paketler `QubeCord-Flutter-Preview-0.1.1.37-win-x64-Setup.exe` biçiminde sürümlenir. Yayımlanan dosyalar aynı adla değiştirilmez.
 
 > Ayrıntılı teknik akış, güvenlik detayları ve isimlendirme standartları için [Güncelleme ve Dağıtım Mekanizması](docs/GUNCELLEME-DAGITIM-MEKANIZMASI.md) belgesini inceleyin.
 
@@ -85,7 +139,7 @@ QubeCord'da paylaşılan güncellemelerin kullanıcılara ulaşma şekli platfor
 > [!IMPORTANT]
 > **Pull Request (PR) ve Otomatik Güncelleme Kuralı:**  
 > `main` dalına birleştirilen (merge edilen) her PR, GitHub Actions aracılığıyla hem Web sürümünü hem de Windows masaüstü uygulamasını (`.exe`) otomatik olarak derleyip canlıya alır.  
-> Sunucunun güncellemeyi kabul etmesi ve kullanıcılara otomatik güncelleme bildirimi ulaşabilmesi için **PR içinde `apps/flutter/pubspec.yaml` dosyasındaki build numarası mutlaka en az 1 artırılmalıdır** (örn: `0.1.1+9` ➔ `0.1.1+10`). Build numarası artırılmayan PR'lar rollback koruması nedeniyle sunucu tarafından yayına alınmaz.
+> Yeni Flutter istemci yayını için **`apps/flutter/pubspec.yaml` build numarası yayımlanmış sürümden büyük olmalıdır** (örn: `0.1.1+36` ➔ `0.1.1+37`). Aynı numara ile tekrar yayın reddedilir. Yalnızca API veya belge değişiklikleri Windows paketi gerektirmez; Rust API ayrı servis dağıtımıyla etkinleşir.
 
 ### Geliştirme
 ```bash
