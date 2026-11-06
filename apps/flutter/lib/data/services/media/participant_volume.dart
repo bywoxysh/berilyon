@@ -6,9 +6,23 @@ import 'participant_volume_native.dart'
 Future<void> setRemoteVoiceVolume(RemoteAudioTrack track, double volume) =>
     platform.setRemoteVoiceVolume(track, volume);
 
+double get maximumRemoteVoiceVolume => platform.maximumVolume;
+
 /// Serializes local playback changes and reapplies them to replacement tracks.
 class ParticipantVolumes {
-  ParticipantVolumes(this.tracks, {this.apply = setRemoteVoiceVolume});
+  ParticipantVolumes(
+    this.tracks, {
+    this.apply = setRemoteVoiceVolume,
+    this.maximumVolume = 1,
+    Map<String, double> initialValues = const {},
+  }) {
+    for (final entry in initialValues.entries) {
+      if (entry.value.isFinite && entry.value >= 0 && entry.value <= 2) {
+        _values[entry.key] = entry.value.clamp(0, maximumVolume).toDouble();
+      }
+    }
+  }
+  final double maximumVolume;
   final Map<String, List<RemoteAudioTrack>> Function() tracks;
   final Future<void> Function(RemoteAudioTrack, double) apply;
   final _values = <String, double>{};
@@ -28,7 +42,7 @@ class ParticipantVolumes {
   }
 
   Future<void> set(String id, double value) {
-    if (!value.isFinite || value < 0 || value > 1) {
+    if (!value.isFinite || value < 0 || value > maximumVolume) {
       return Future.error(ArgumentError.value(value, 'volume'));
     }
     return _enqueue(() async {

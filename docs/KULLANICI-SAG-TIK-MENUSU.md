@@ -29,6 +29,15 @@ Web çalışma alanı açıkken tarayıcının yerel sağ tık menüsü kapatıl
 çalışma alanı kapanınca geri açılır. Menü ekran kenarına göre konumlanır;
 dışarı tıklama veya Escape ile işlem yapmadan kapanır.
 
+## 6 Kasım — açık menüyü başka kişiye geçirme
+
+Bir kişinin menüsü açıkken başka bir kullanıcıya sağ tıklamak önceki menüyü
+kapatır ve yeni kişinin menüsünü aynı tıklamayla açar. Boş alana sağ tıklamak
+menüyü kapatır. Açık popup'ın altındaki asıl route hit-test edilir; iç içe
+avatar/satır hedeflerinde tek kişi seçilir. Menü kapanınca global pointer
+dinleyicisi kaldırılır. Kullanıcı değişimi ve boş alanda kapatma regresyon
+testleri eklendi. Bu düzeltme henüz yayımlanmadı.
+
 Doğrulama: 240 Flutter testi başarılı; dokuz yeni test bütün işlem-hedef
 eşleşmelerini, normal sol tık, uzun basma, aynı görüşme dışındaki ses ayarının
 gizlenmesi, kendini aramama, ikinci aramanın pasifliği, iç içe avatar/satırda

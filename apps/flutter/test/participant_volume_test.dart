@@ -25,6 +25,67 @@ class _RtcTrack extends Fake implements rtc.MediaStreamTrack {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
+    'boost applies only to the chosen person and survives replacement',
+    () async {
+      final first = _Track('first'), other = _Track('other');
+      var tracks = <String, List<RemoteAudioTrack>>{
+        'alice': [first],
+        'bob': [other],
+      };
+      final applied = <RemoteAudioTrack, double>{};
+      final volumes = ParticipantVolumes(
+        () => tracks,
+        maximumVolume: 2,
+        apply: (track, value) async => applied[track] = value,
+      );
+      await volumes.sync();
+      await volumes.set('alice', 2);
+      expect(applied[first], 2);
+      expect(applied[other], 1);
+      final replacement = _Track('replacement');
+      tracks = {
+        'alice': [replacement],
+        'bob': [other],
+      };
+      await volumes.sync();
+      expect(applied[replacement], 2);
+      await expectLater(volumes.set('alice', 2.01), throwsArgumentError);
+      expect(volumes.volume('alice'), 2);
+      volumes.close();
+    },
+  );
+
+  testWidgets('boost slider reaches 200 percent and resets to 100', (
+    tester,
+  ) async {
+    var volume = 1.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => ParticipantVolumeControl(
+              volume: volume,
+              maximumVolume: 2,
+              onChanged: (value) async => setState(() => volume = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(slider.max, 2);
+    slider.onChanged!(2);
+    slider.onChangeEnd!(2);
+    await tester.pump();
+    expect(find.text('%200'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ses seviyesini %100 yap'));
+    await tester.pump();
+    expect(volume, 1);
+    expect(find.text('%100'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
     'a subscription arriving during sync receives the saved volume',
     () async {
       final first = _Track('first'), replacement = _Track('replacement');

@@ -5,8 +5,10 @@ class ParticipantVolumeControl extends StatefulWidget {
     super.key,
     required this.volume,
     required this.onChanged,
+    this.maximumVolume = 1,
   });
   final double volume;
+  final double maximumVolume;
   final Future<void> Function(double) onChanged;
   @override
   State<ParticipantVolumeControl> createState() =>
@@ -48,8 +50,9 @@ class _ParticipantVolumeControlState extends State<ParticipantVolumeControl> {
             Icon(value == 0 ? Icons.volume_off : Icons.volume_up, size: 20),
             Expanded(
               child: Slider(
+                max: widget.maximumVolume,
                 value: value,
-                divisions: 100,
+                divisions: (widget.maximumVolume * 100).round(),
                 label: '%${(value * 100).round()}',
                 semanticFormatterCallback: (v) =>
                     'Ses seviyesi yüzde ${(v * 100).round()}',
@@ -57,7 +60,7 @@ class _ParticipantVolumeControlState extends State<ParticipantVolumeControl> {
                 onChangeEnd: _busy ? null : _save,
               ),
             ),
-            SizedBox(width: 42, child: Text('%${(value * 100).round()}')),
+            SizedBox(width: 48, child: Text('%${(value * 100).round()}')),
             IconButton(
               tooltip: 'Ses seviyesini %100 yap',
               onPressed: _busy || value == 1 ? null : () => _save(1),

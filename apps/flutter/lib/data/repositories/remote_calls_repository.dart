@@ -8,6 +8,7 @@ import '../models/media_participant.dart';
 import '../services/qubecord_api_service.dart';
 import '../services/media/media_service.dart';
 import 'calls_repository.dart';
+import 'media_preferences_repository.dart';
 
 class RemoteCallsRepository extends CallsRepository {
   RemoteCallsRepository(
@@ -15,7 +16,9 @@ class RemoteCallsRepository extends CallsRepository {
     this._createMedia, {
     required this.me,
     required this.onUnauthorized,
+    this.preferences,
   });
+  final MediaPreferencesRepository? preferences;
   final QubeCordApiService _api;
   final MediaService Function() _createMedia;
   final String me;
@@ -52,7 +55,7 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   String get phase => _phase;
   @override
-  String? get error => _error ?? _media?.playbackError;
+  String? get error => _error ?? _media?.playbackError ?? preferences?.error;
   @override
   bool get microphone => _media?.microphone ?? false;
   @override
@@ -67,6 +70,8 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   double participantVolume(String id) => _media?.participantVolume(id) ?? 1;
   @override
+  double get maximumParticipantVolume => _media?.maximumParticipantVolume ?? 1;
+  @override
   Future<void> setParticipantVolume(String id, double volume) async {
     final media = _media, gen = _generation;
     if (!_alive ||
@@ -74,13 +79,23 @@ class RemoteCallsRepository extends CallsRepository {
         _phase == 'joining' ||
         !volume.isFinite ||
         volume < 0 ||
-        volume > 1 ||
+        volume > media.maximumParticipantVolume ||
         !participants.any((p) => p.id == id && !p.local)) {
       return;
     }
     _error = null;
     try {
       await media.setParticipantVolume(id, volume);
+      if (_valid(gen) && identical(media, _media)) {
+        try {
+          await preferences?.saveVolume(me, id, volume);
+        } catch (_) {
+          if (_valid(gen) && identical(media, _media)) {
+            _error =
+                'Ses seviyesi uygulandı ancak cihazına kaydedilemedi. Yeniden dene.';
+          }
+        }
+      }
     } catch (_) {
       if (_valid(gen) && identical(media, _media)) {
         _error = 'Katılımcının ses seviyesi uygulanamadı. Yeniden dene.';
@@ -153,6 +168,11 @@ class RemoteCallsRepository extends CallsRepository {
     _active = call.state == 'active' && latest?.state == 'ringing'
         ? call
         : latest ?? call;
+    await preferences?.initialize();
+    if (!_valid(gen)) {
+      await _safeLeave(call.id);
+      return;
+    }
     final media = _createMedia();
     _media = media;
     media.addListener(_mediaChanged);

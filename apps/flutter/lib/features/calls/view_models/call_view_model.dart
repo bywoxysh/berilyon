@@ -30,6 +30,7 @@ class CallViewModel extends ChangeNotifier {
   bool get deafened => _repository.deafened;
   List<MediaParticipant> get participants => _repository.participants;
   double participantVolume(String id) => _repository.participantVolume(id);
+  double get maximumParticipantVolume => _repository.maximumParticipantVolume;
   Future<void> setParticipantVolume(
     String id,
     double volume, {

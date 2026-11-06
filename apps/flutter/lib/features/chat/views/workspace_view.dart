@@ -435,6 +435,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                           _hasPersonVolume(person.id))
                         ParticipantVolumeControl(
                           volume: _scope.call.participantVolume(person.id),
+                          maximumVolume: _scope.call.maximumParticipantVolume,
                           onChanged: (value) =>
                               _scope.call.setParticipantVolume(
                                 person.id,

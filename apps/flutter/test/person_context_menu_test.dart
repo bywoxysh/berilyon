@@ -36,6 +36,100 @@ Widget app({
 );
 
 void main() {
+  testWidgets(
+    'right click on empty space dismisses the menu and removes its listener',
+    (tester) async {
+      var actions = 0;
+      await tester.pumpWidget(
+        app(
+          action: (_, _) async {
+            actions++;
+          },
+          child: const Align(
+            alignment: Alignment.topLeft,
+            child: PersonContextTarget(
+              person: friend,
+              child: SizedBox(width: 150, height: 50, child: Text('Hedef')),
+            ),
+          ),
+        ),
+      );
+      final listeners =
+          GestureBinding.instance.pointerRouter.debugGlobalRouteCount;
+      await tester.tap(find.text('Hedef'), buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      await tester.tapAt(
+        const Offset(700, 500),
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Profil'), findsNothing);
+      expect(actions, 0);
+      expect(
+        GestureBinding.instance.pointerRouter.debugGlobalRouteCount,
+        listeners,
+      );
+    },
+  );
+  testWidgets('right click switches the open menu to another person', (
+    tester,
+  ) async {
+    const other = Person(
+      id: 'other',
+      handle: 'other',
+      name: 'İkinci kişi',
+      username: 'other',
+      discriminator: '0001',
+      tag: 'other#0001',
+    );
+    final selected = <String>[];
+    await tester.pumpWidget(
+      app(
+        action: (person, _) async {
+          selected.add(person.id);
+        },
+        child: Column(
+          children: [
+            const PersonContextTarget(
+              person: friend,
+              child: SizedBox(
+                width: 150,
+                height: 50,
+                child: Text('Birinci hedef'),
+              ),
+            ),
+            const Spacer(),
+            const PersonContextTarget(
+              person: other,
+              child: SizedBox(
+                width: 150,
+                height: 50,
+                child: Text('İkinci hedef'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(
+      find.text('Birinci hedef'),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(friend.name), findsOneWidget);
+    await tester.tapAt(
+      tester.getCenter(find.text('İkinci hedef')),
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(friend.name), findsNothing);
+    expect(find.text(other.name), findsOneWidget);
+    expect(find.text('Profil'), findsOneWidget);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(selected, ['other']);
+    expect(tester.takeException(), isNull);
+  });
   for (final action in PersonMenuAction.values) {
     testWidgets('right click dispatches $action for the correct friend', (
       tester,

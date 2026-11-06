@@ -21,7 +21,11 @@ class SystemDeviceResolver {
         'getDefaultAudioDevices',
       );
       final id = ids?[kind.name];
-      final system = candidates.where((d) => d.id == id).firstOrNull;
+      // Windows endpoint identifiers are case-insensitive, while WebRTC may
+      // enumerate them with a different case from IMMDevice::GetId.
+      final system = candidates
+          .where((d) => d.id.toLowerCase() == id?.toLowerCase())
+          .firstOrNull;
       // A missing endpoint must not silently select a different physical device.
       if (system == null) {
         throw StateError('System default audio device unavailable');

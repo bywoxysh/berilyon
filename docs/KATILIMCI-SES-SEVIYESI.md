@@ -5,11 +5,26 @@ ses kaydırıcısı vardır. %0 yalnızca o kişinin mikrofon sesini sende sustu
 %100 varsayılandır. Sıfırla düğmesi %100'e döndürür. Kaydırıcı bırakılınca ayar
 uygulanır. Kendi sesin için bu kontrol gösterilmez.
 
+## 6 Kasım — düşük ses geri bildirimi için yerel düzeltme
+
+Windows'ta kişi başına oynatma seviyesi artık %200'e kadar seçilebilir.
+Katılımcı listesi ve sağ tık menüsündeki ses penceresi aynı platform sınırını
+kullanır. Web ve diğer native hedeflerde sınır %100 olarak korunur; web audio
+öğesine 1'in üzerinde volume verilmez. Varsayılan ve sıfırlama hâlâ %100'dür.
+Yükseltme karşı tarafın mikrofonunu değiştirmez; düşük sesin kaynağını tespit
+eden bir düzeltme değildir. Gerçek Windows işitsel kabulü ayrıca gereklidir.
+Bu ek çalışma henüz yayımlanmadı.
+
+Kalıcı aygıt ve ses tercihleri: [yeniden açılış ve güncelleme düzeltmesi](SES-AYGIT-KALICILIGI-2026-11-06.md).
+
 Ayar yalnızca bu istemcideki oynatmayı değiştirir. Diğer dinleyiciler, karşı
 tarafın mikrofonu, sistem hoparlör seviyesi ve ekran paylaşımı sesi etkilenmez.
 Ayar aynı görüşmede kişinin ayrılıp gelmesi veya ses track'inin değişmesinde
-yeniden uygulanır. Kulaklığı kapatıp açmak seviyeleri sıfırlamaz. Görüşmeden
-tamamen ayrılınca tercihler temizlenir; kalıcı hesap ayarı değildir.
+yeniden uygulanır. Kulaklığı kapatıp açmak seviyeleri sıfırlamaz. Yeni yerel
+düzeltmede tercihler dinleyenin hesap ID'si ve karşı kişinin ID'siyle cihazda
+saklanır; görüşmeden ayrılma, yeniden giriş ve uygulama güncellemesi bunları
+sıfırlamaz. Başka hesaba geçince o hesabın seviyeleri kullanılır. %100'e sıfırlama
+kalıcı özel seviyeyi kaldırır. Cihazlar arasında sunucu senkronizasyonu yoktur.
 
 Windows/native: flutter_webrtc `Helper.setVolume` ile yalnızca ilgili uzak
 ses track'i değiştirilir. Web: sabitlenmiş LiveKit 2.13.2'nin track CID'sine ait

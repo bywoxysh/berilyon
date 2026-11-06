@@ -28,6 +28,11 @@ class _FakeWindow extends WindowService {
   Future<void> setFullScreen(bool enabled) async => calls.add(enabled);
 }
 
+class _BoostMedia extends FakeMedia {
+  @override
+  double get maximumParticipantVolume => 2;
+}
+
 void main() {
   registerCallTests();
   testWidgets(
@@ -36,7 +41,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final media = FakeMedia()
+      final media = _BoostMedia()
         ..people = [_p('me', local: true), _p('alice'), _p('bob')];
       final calls = RemoteCallsRepository(
         QubeCordApiService(FakeTransport()),
@@ -65,6 +70,7 @@ void main() {
       expect(find.byKey(const ValueKey('voice-volume-me')), findsNothing);
       expect(find.byType(Slider), findsNWidgets(2));
       final slider = tester.widget<Slider>(find.byType(Slider).first);
+      expect(slider.max, 2);
       slider.onChanged!(.3);
       slider.onChangeEnd!(.3);
       await tester.pump();
@@ -79,6 +85,11 @@ void main() {
       await model.setParticipantVolume('alice', .8, expectedCallId: 'old-call');
       expect(media.volumes['alice'], .3);
       expect(tester.takeException(), isNull);
+      await model.setParticipantVolume('alice', 2);
+      expect(media.volumes['alice'], 2);
+      expect(calls.participantVolume('bob'), 1);
+      await model.setParticipantVolume('alice', 2.1);
+      expect(media.volumes['alice'], 2);
       await calls.leave();
       await tester.pumpAndSettle();
       expect(find.text('Görüşme sona erdi.'), findsOneWidget);
