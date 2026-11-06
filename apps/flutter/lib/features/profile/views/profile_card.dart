@@ -26,13 +26,11 @@ String formatProfileDate(DateTime d) {
   return '${local.day} ${_months[local.month - 1]} ${local.year}';
 }
 
-const _cardTop = Color(0xff1c1349);
-const _cardMid = Color(0xff22145e);
-const _cardBottom = Color(0xff160d42);
-const _cyan = Color(0xff22d3ee);
+const _cardTop = Color(0xff21144b);
+const _cardMid = Color(0xff2b1a62);
+const _cardBottom = Color(0xff391e80);
 const _violet = Color(0xff8b5cf6);
 const _pink = Color(0xffd946ef);
-const _blue = Color(0xff3b82f6);
 const _online = Color(0xff22c55e);
 
 /// Yeni profil kartı: cam görünümlü, üstte banner, solda banner'a binen yuvarlak
@@ -69,7 +67,7 @@ class ProfileCard extends StatelessWidget {
   final bool glow;
   final List<Widget> children;
 
-  static const bannerHeight = 150.0;
+  static const bannerHeight = 168.0;
   static const avatarSize = 128.0;
 
   @override
@@ -82,41 +80,36 @@ class ProfileCard extends StatelessWidget {
             ? const []
             : [
                 BoxShadow(
-                  color: _violet.withValues(alpha: 0.4),
-                  blurRadius: 60,
-                  spreadRadius: 2,
+                  color: _violet.withValues(alpha: 0.32),
+                  blurRadius: 50,
+                  spreadRadius: 1,
                 ),
                 BoxShadow(
-                  color: _blue.withValues(alpha: 0.28),
-                  blurRadius: 80,
-                  offset: const Offset(-24, 30),
-                ),
-                BoxShadow(
-                  color: _pink.withValues(alpha: 0.3),
-                  blurRadius: 80,
-                  offset: const Offset(28, 30),
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 36,
+                  offset: const Offset(0, 16),
                 ),
               ],
       ),
       child: Container(
-        padding: const EdgeInsets.all(1.6),
+        padding: const EdgeInsets.all(2.2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(40),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
             colors: [
-              Colors.white.withValues(alpha: 0.9),
-              _violet.withValues(alpha: 0.75),
-              _blue.withValues(alpha: 0.35),
-              _cyan.withValues(alpha: 0.9),
-              _pink.withValues(alpha: 0.95),
+              Color(0xffb874f1),
+              Color(0xff9a55dc),
+              Color(0xff8f50d7),
+              Color(0xff9a5bf0),
+              Color(0xfffcbfff),
             ],
-            stops: const [0, 0.28, 0.55, 0.8, 1],
+            stops: [0, 0.2, 0.6, 0.9, 1],
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(38.4),
+          borderRadius: BorderRadius.circular(37.8),
           child: DecoratedBox(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -258,221 +251,125 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-/// Banner seçilmemişken görünen varsayılan banner: solda mor parlama, ortada
-/// kenarı ışıklı koyu bir yay, içinde camgöbeği ışık ve sağ altta pembe-beyaz
-/// parlayan büyük bir yay.
+/// Banner seçilmemişken görünen varsayılan banner (tasarımdaki resim).
 class _DefaultBanner extends StatelessWidget {
   const _DefaultBanner();
 
   @override
-  Widget build(BuildContext context) =>
-      const CustomPaint(painter: _DefaultBannerPainter(), size: Size.infinite);
+  Widget build(BuildContext context) => Image.asset(
+    'assets/branding/profile-banner.jpg',
+    fit: BoxFit.cover,
+    width: double.infinity,
+    height: double.infinity,
+    errorBuilder: (_, _, _) => const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xff8b2cf5), Color(0xff2b1a8f), Color(0xff6d28d9)],
+        ),
+      ),
+    ),
+  );
 }
 
-class _DefaultBannerPainter extends CustomPainter {
-  const _DefaultBannerPainter();
-
-  static void _glow(Canvas canvas, Offset c, double r, Color color, double a) {
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            color.withValues(alpha: a),
-            color.withValues(alpha: 0),
-          ],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-  }
-
-  static Paint _rim(Color color, double width, double blur) => Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..color = color
-    ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final rect = Offset.zero & size;
-    canvas.save();
-    canvas.clipRect(rect);
-
-    // Zemin: soldan sağa mordan koyu lacivert-indigoya.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [
-            Color(0xff8b2cf5),
-            Color(0xff4b2bd8),
-            Color(0xff1d1366),
-            Color(0xff150e4f),
-          ],
-          stops: [0, 0.3, 0.62, 1],
-        ).createShader(rect),
-    );
-    _glow(
-      canvas,
-      Offset(w * 0.04, h * 0.75),
-      w * 0.5,
-      const Color(0xffc15cff),
-      0.8,
-    );
-
-    // Büyük koyu yay: kenarı ışıklı, içi derin lacivert.
-    final c1 = Offset(w * 0.72, -h * 0.3);
-    final r1 = w * 0.5;
-    canvas.drawCircle(
-      c1,
-      r1,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xff0c0830), Color(0xff1b1262)],
-          stops: [0.45, 1],
-        ).createShader(Rect.fromCircle(center: c1, radius: r1)),
-    );
-    canvas.drawCircle(
-      c1,
-      r1,
-      _rim(const Color(0xffd08cff).withValues(alpha: 0.5), 12, 9),
-    );
-    canvas.drawCircle(
-      c1,
-      r1,
-      _rim(Colors.white.withValues(alpha: 0.55), 1.5, 0),
-    );
-    // Yayın içinde alttan camgöbeği / mavi ışık.
-    _glow(
-      canvas,
-      Offset(w * 0.5, h * 0.8),
-      w * 0.22,
-      const Color(0xff22d3ee),
-      0.75,
-    );
-    _glow(
-      canvas,
-      Offset(w * 0.56, h * 0.7),
-      w * 0.3,
-      const Color(0xff3b82f6),
-      0.4,
-    );
-
-    // Sağ alttaki büyük parlak yay: içi pembe-eflatun, kenarı beyaz-pembe.
-    final c2 = Offset(w * 1.04, h * 1.55);
-    final r2 = w * 0.42;
-    canvas.save();
-    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c2, radius: r2)));
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.1, -0.95),
-          radius: 0.95,
-          colors: [Color(0xffff7ae0), Color(0xffc026d3), Color(0xff6d28d9)],
-          stops: [0, 0.45, 1],
-        ).createShader(Rect.fromCircle(center: c2, radius: r2)),
-    );
-    canvas.restore();
-    canvas.drawCircle(
-      c2,
-      r2,
-      _rim(const Color(0xffff8ce8).withValues(alpha: 0.7), 14, 10),
-    );
-    canvas.drawCircle(
-      c2,
-      r2,
-      _rim(Colors.white.withValues(alpha: 0.85), 1.6, 0),
-    );
-    _glow(
-      canvas,
-      Offset(w * 0.97, h * 0.92),
-      w * 0.16,
-      const Color(0xff22d3ee),
-      0.7,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-/// Kartın alt kısmındaki renkli aurora: mavi, camgöbeği ve pembe parlamalar ile
-/// çapraz bir ışık şeridi.
+/// Kartın arka planı: sağ kenarda mavi-pembe parlama, altta tasarımdaki
+/// çapraz ışık huzmesi (resim, üstten yumuşakça karışır) ve alt kenarda
+/// parlayan çizgi.
 class _AuroraBackground extends StatelessWidget {
   const _AuroraBackground();
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(-0.9, 1.05),
-            radius: 0.85,
-            colors: [_blue.withValues(alpha: 0.5), _blue.withValues(alpha: 0)],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      final stripHeight = (w * 0.3).clamp(0.0, h);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          // Sağ kenar: mavi (üstte) ve pembe (altta) parlama.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(1.15, 0.2),
+                radius: 0.55,
+                colors: [
+                  const Color(0xff4f6bff).withValues(alpha: 0.45),
+                  const Color(0xff4f6bff).withValues(alpha: 0),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0.05, 1.12),
-            radius: 0.6,
-            colors: [_cyan.withValues(alpha: 0.5), _cyan.withValues(alpha: 0)],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(1.2, 0.48),
+                radius: 0.5,
+                colors: [
+                  const Color(0xffd046d8).withValues(alpha: 0.55),
+                  const Color(0xffd046d8).withValues(alpha: 0),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(1.0, 0.7),
-            radius: 0.95,
-            colors: [_pink.withValues(alpha: 0.55), _pink.withValues(alpha: 0)],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: stripHeight,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00ffffff), Color(0xffffffff)],
+                stops: [0, 0.45],
+              ).createShader(rect),
+              child: Image.asset(
+                'assets/branding/profile-aurora.jpg',
+                fit: BoxFit.fill,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
           ),
-        ),
-      ),
-      const CustomPaint(painter: _AuroraStreakPainter()),
-    ],
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 12,
+            child: CustomPaint(painter: _BottomRimPainter()),
+          ),
+        ],
+      );
+    },
   );
 }
 
-class _AuroraStreakPainter extends CustomPainter {
-  const _AuroraStreakPainter();
+/// Alt kenarda parlayan çizgi: solda beyaz-pembe, ortada beyaz-camgöbeği,
+/// sağda pembe (tasarımdan ölçüldü).
+class _BottomRimPainter extends CustomPainter {
+  const _BottomRimPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final streak = Path()
-      ..moveTo(w * 0.1, h * 0.99)
-      ..quadraticBezierTo(w * 0.5, h * 0.9, w * 0.97, h * 0.8);
+    final line = Rect.fromLTWH(w * 0.03, h - 3.2, w * 0.94, 2.4);
     final shader = LinearGradient(
       colors: [
-        _blue.withValues(alpha: 0),
-        _cyan.withValues(alpha: 0.85),
-        _pink.withValues(alpha: 0.9),
-        _pink.withValues(alpha: 0),
+        Colors.white.withValues(alpha: 0),
+        const Color(0xfffcbfff),
+        const Color(0xffa5f3fc),
+        const Color(0xffcffffe),
+        const Color(0xfffbb6ff),
+        Colors.white.withValues(alpha: 0),
       ],
-      stops: const [0, 0.35, 0.7, 1],
-    ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawPath(
-      streak,
+      stops: const [0, 0.15, 0.45, 0.55, 0.85, 1],
+    ).createShader(line);
+    canvas.drawRect(
+      line.inflate(2.5),
       Paint()
         ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
-    canvas.drawPath(
-      streak,
-      Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
-    );
+    canvas.drawRect(line, Paint()..shader = shader);
   }
 
   @override
@@ -709,41 +606,58 @@ class ProfilePanel extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(1.2),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(25),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: 0.38),
-          _violet.withValues(alpha: 0.35),
-          _blue.withValues(alpha: 0.5),
-          _pink.withValues(alpha: 0.6),
-        ],
-        stops: const [0, 0.35, 0.7, 1],
-      ),
-    ),
+  Widget build(BuildContext context) => CustomPaint(
+    // Kenar çizgisi ayrı çizilir; böylece yarı saydam cam dolgunun altında
+    // renkli bir zemin görünmez.
+    foregroundPainter: const _PanelBorderPainter(radius: 24),
     child: Container(
       padding: padding,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23.8),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.1),
-            _violet.withValues(alpha: 0.26),
-            _blue.withValues(alpha: 0.3),
-            _pink.withValues(alpha: 0.32),
+            Colors.white.withValues(alpha: 0.06),
+            Colors.white.withValues(alpha: 0.035),
+            Colors.white.withValues(alpha: 0.075),
           ],
-          stops: const [0, 0.35, 0.72, 1],
         ),
       ),
       child: child,
     ),
   );
+}
+
+class _PanelBorderPainter extends CustomPainter {
+  const _PanelBorderPainter({required this.radius});
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(0.6, 0.6, size.width - 1.2, size.height - 1.2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xffa78bda).withValues(alpha: 0.6),
+            const Color(0xffa78bda).withValues(alpha: 0.22),
+            const Color(0xffa78bda).withValues(alpha: 0.3),
+            const Color(0xffc9c2ff).withValues(alpha: 0.75),
+          ],
+          stops: const [0, 0.4, 0.7, 1],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PanelBorderPainter old) => old.radius != radius;
 }
 
 /// "Hakkımda" kutusu: simge, başlık, metin ve isteğe bağlı kalem düğmesi.
