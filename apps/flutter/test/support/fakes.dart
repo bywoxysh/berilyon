@@ -150,6 +150,15 @@ class FakeSink implements WebSocketSink {
 }
 
 class FakeMedia extends MediaService {
+  final volumes = <String, double>{};
+  @override
+  double participantVolume(String id) => volumes[id] ?? 1;
+  @override
+  Future<void> setParticipantVolume(String id, double volume) async {
+    volumes[id] = volume;
+    notifyListeners();
+  }
+
   final join = Completer<void>();
   bool waitForConnect = false, closed = false;
   int closeCount = 0;

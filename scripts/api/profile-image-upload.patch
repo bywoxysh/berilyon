@@ -1,0 +1,114 @@
+--- a/packages/api/src/product.ts
++++ b/packages/api/src/product.ts
+@@ -9,16 +9,11 @@
+ import type { CallService } from './calls.js';
+ import type { Relationship } from '@qubecord/contracts';
+ import { imageMime } from './imageMime.js';
++import { avatarBytes, bannerBytes, profileBodyLimit, profileImage } from './profileImage.js';
+ 
+ const id = z.object({ id: z.uuid() });
+-const image = z.string().max(1_500_000).refine(value => {
+-  const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(value);
+-  if (!match) return false;
+-  const bytes = Buffer.from(match[2]!, 'base64');
+-  return match[1] === 'png' ? bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a','hex'))
+-    : match[1] === 'jpeg' ? bytes[0] === 255 && bytes[1] === 216
+-    : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+-}).nullable();
++const image = profileImage(avatarBytes, 1024);
++const banner = profileImage(bannerBytes, 1200);
+ 
+ async function relationship(sql: Sql | Query, key: string): Promise<Relationship> {
+   const [row] = await sql`select * from qc_relationships where id=${key}`;
+@@ -27,8 +22,8 @@
+ }
+ 
+ export async function productRoutes(app: FastifyInstance, sql: Sql, calls: CallService) {
+-  app.post('/v1/me/profile', { bodyLimit: 5_000_000 }, async request => {
+-    const input = z.object({ name: z.string().trim().min(1).max(60), bio: z.string().trim().max(500), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), avatar: image.optional(), banner: image.optional(), username:z.string().trim().regex(/^[A-Za-z][A-Za-z0-9_]{2,31}$/).optional(), discriminator:z.string().regex(/^[0-9]{4}$/).optional() }).strict().parse(request.body);
++  app.post('/v1/me/profile', { bodyLimit: profileBodyLimit }, async request => {
++    const input = z.object({ name: z.string().trim().min(1).max(60), bio: z.string().trim().max(500), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), avatar: image.optional(), banner: banner.optional(), username:z.string().trim().regex(/^[A-Za-z][A-Za-z0-9_]{2,31}$/).optional(), discriminator:z.string().regex(/^[0-9]{4}$/).optional() }).strict().parse(request.body);
+     const me = request.identity!.person.id;
+     try{return await sql.begin(async tx => {
+       const [row] = await tx`update qc_people set name=${input.name},bio=${input.bio},color=${input.color},
+@@ -86,9 +81,9 @@
+       return {relationship:value};
+     });
+   });
+-  app.post('/v1/conversations/:id/profile', { bodyLimit: 3_000_000 }, async request => {
+-    const key = id.parse(request.params).id;
+-    const input = z.object({ name: z.string().trim().min(1).max(80), description: z.string().trim().max(500), icon: image.optional(), banner: image.optional() }).strict().parse(request.body);
++  app.post('/v1/conversations/:id/profile', { bodyLimit: profileBodyLimit }, async request => {
++    const key = id.parse(request.params).id;
++    const input = z.object({ name: z.string().trim().min(1).max(80), description: z.string().trim().max(500), icon: image.optional(), banner: banner.optional() }).strict().parse(request.body);
+     return sql.begin(async tx => {
+       if (await membership(tx, key, request.identity!.person.id) !== 'owner') throw new Problem(403,'owner_required','Only the group owner may change this.');
+       const [row] = await tx`update qc_conversations set name=${input.name},description=${input.description},
+--- /dev/null
++++ b/packages/api/src/profileImage.ts
+@@ -0,0 +1,65 @@
++import { z } from 'zod';
++import { Problem } from './errors.js';
++import { imageMime } from './imageMime.js';
++
++// Match Flutter's normalized avatar output and unchanged animated banners.
++export const avatarBytes = 1_100_000;
++export const bannerBytes = 10_485_760;
++// Include both images, base64 expansion and the remaining JSON fields.
++export const profileBodyLimit = 4 * (Math.ceil(avatarBytes / 3) + Math.ceil(bannerBytes / 3)) + 16_384;
++
++function validGif(bytes: Buffer, maxSide: number): boolean {
++  if (bytes.length < 14) return false;
++  const width = bytes.readUInt16LE(6), height = bytes.readUInt16LE(8);
++  if (!width || !height || width > maxSide || height > maxSide) return false;
++  let offset = 13 + ((bytes[10]! & 0x80) ? 3 * (1 << ((bytes[10]! & 7) + 1)) : 0);
++  let frames = 0;
++  const blocks = () => {
++    while (offset < bytes.length) {
++      const length = bytes[offset++]!;
++      if (!length) return true;
++      offset += length;
++      if (offset > bytes.length) return false;
++    }
++    return false;
++  };
++  while (offset < bytes.length) {
++    const marker = bytes[offset++]!;
++    if (marker === 0x3b) return frames > 0 && offset === bytes.length;
++    if (marker === 0x21) {
++      if (offset >= bytes.length) return false;
++      offset++; // Extension label; its data uses length-prefixed sub-blocks.
++      if (!blocks()) return false;
++    } else if (marker === 0x2c) {
++      if (offset + 9 > bytes.length) return false;
++      const left = bytes.readUInt16LE(offset), top = bytes.readUInt16LE(offset + 2);
++      const w = bytes.readUInt16LE(offset + 4), h = bytes.readUInt16LE(offset + 6);
++      const packed = bytes[offset + 8]!;
++      if (!w || !h || left + w > width || top + h > height) return false;
++      offset += 9 + ((packed & 0x80) ? 3 * (1 << ((packed & 7) + 1)) : 0);
++      if (offset >= bytes.length || bytes[offset]! < 2 || bytes[offset]! > 8) return false;
++      offset++;
++      if (!blocks()) return false;
++      frames++;
++    } else return false;
++  }
++  return false;
++}
++
++export function profileImage(maxBytes: number, gifMaxSide: number) {
++  return z.string().superRefine(value => {
++    if (value.length > 4 * Math.ceil(maxBytes / 3) + 32) {
++      throw new Problem(413, 'profile_image_too_large', 'Profile image exceeds the upload limit.');
++    }
++    const match = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
++    if (!match) throw new Problem(400, 'invalid_profile_image', 'Choose a PNG, JPEG, WebP or GIF image.');
++    const bytes = Buffer.from(match[2]!, 'base64');
++    if (bytes.length > maxBytes) throw new Problem(413, 'profile_image_too_large', 'Profile image exceeds the upload limit.');
++    if (bytes.toString('base64') !== match[2] || imageMime(bytes) !== `image/${match[1]}`) {
++      throw new Problem(400, 'invalid_profile_image', 'Image bytes do not match the declared format.');
++    }
++    if (match[1] === 'gif' && !validGif(bytes, gifMaxSide)) {
++      throw new Problem(400, 'invalid_profile_image', 'Invalid GIF structure or canvas dimensions.');
++    }
++  }).nullable();
++}

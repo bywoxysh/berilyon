@@ -7,6 +7,7 @@ import '../../../data/models/chat_message.dart';
 import '../../../data/models/pending_message.dart';
 import '../../../data/models/relationship.dart';
 import '../../../data/repositories/workspace_repository.dart';
+import '../../../data/models/user_presence.dart';
 
 class WorkspaceViewModel extends ChangeNotifier {
   WorkspaceViewModel(this._repository) {
@@ -83,6 +84,26 @@ class WorkspaceViewModel extends ChangeNotifier {
       )
       .firstOrNull;
   Set<String> get online => _repository.online;
+  UserPresence presenceFor(String id) =>
+      _repository.statuses[id] ??
+      (online.contains(id) ? UserPresence.online : UserPresence.offline);
+  UserPresence get preferredStatus => _repository.preferredStatus;
+  UserPresence get effectiveStatus => _repository.effectiveStatus;
+  bool get statusBusy => _repository.statusBusy;
+  Future<void> setStatus(UserPresence status) => _repository.setStatus(status);
+  void recordActivity() => _repository.recordActivity();
+  void checkActivity() => _repository.checkActivity();
+  List<Person> friends(String me) {
+    final people = <String, Person>{};
+    for (final r in relationships) {
+      if (r.state != 'accepted') continue;
+      if (r.from.id == me && r.to.id != me) people[r.to.id] = r.to;
+      if (r.to.id == me && r.from.id != me) people[r.from.id] = r.from;
+    }
+    return people.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
   Conversation? get selected =>
       conversations.where((c) => c.id == _repository.selectedId).firstOrNull;
   List<ChatMessage> get messages => _repository.messages;

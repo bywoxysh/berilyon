@@ -6,8 +6,8 @@ import '../../../data/repositories/workspace_repository.dart';
 
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel(this._repository, this.person)
-      : _avatar = person.avatar,
-        _banner = person.banner;
+    : _avatar = person.avatar,
+      _banner = person.banner;
   final WorkspaceRepository _repository;
   final Person person;
   String? _avatar, _banner, _error;
@@ -123,7 +123,7 @@ class ProfileViewModel extends ChangeNotifier {
       return _alive;
     } catch (e) {
       if (_alive) {
-        _error = gifRefusal(e, [_avatar, _banner]) ?? readableProblem(e);
+        _error = readableProblem(e);
       }
       return false;
     } finally {

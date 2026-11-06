@@ -88,7 +88,7 @@ class GroupSettingsViewModel extends ChangeNotifier {
       _iconChanged = _bannerChanged = false;
       return updated;
     } catch (e) {
-      error = gifRefusal(e, [icon, banner]) ?? readableProblem(e);
+      error = readableProblem(e);
       return null;
     } finally {
       busy = false;

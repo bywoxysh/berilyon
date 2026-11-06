@@ -52,7 +52,7 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   String get phase => _phase;
   @override
-  String? get error => _error;
+  String? get error => _error ?? _media?.playbackError;
   @override
   bool get microphone => _media?.microphone ?? false;
   @override
@@ -64,6 +64,32 @@ class RemoteCallsRepository extends CallsRepository {
   bool _micBeforeDeafen = true;
   @override
   List<MediaParticipant> get participants => _media?.participants ?? const [];
+  @override
+  double participantVolume(String id) => _media?.participantVolume(id) ?? 1;
+  @override
+  Future<void> setParticipantVolume(String id, double volume) async {
+    final media = _media, gen = _generation;
+    if (!_alive ||
+        media == null ||
+        _phase == 'joining' ||
+        !volume.isFinite ||
+        volume < 0 ||
+        volume > 1 ||
+        !participants.any((p) => p.id == id && !p.local)) {
+      return;
+    }
+    _error = null;
+    try {
+      await media.setParticipantVolume(id, volume);
+    } catch (_) {
+      if (_valid(gen) && identical(media, _media)) {
+        _error = 'Katılımcının ses seviyesi uygulanamadı. Yeniden dene.';
+      }
+    } finally {
+      if (_valid(gen) && identical(media, _media)) _notify();
+    }
+  }
+
   @override
   Future<void> start(Conversation conversation) async {
     if (_phase != 'idle') return;

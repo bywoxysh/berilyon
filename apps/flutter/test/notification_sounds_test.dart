@@ -22,6 +22,22 @@ void main() {
     preferences.dispose();
   });
 
+  test('do not disturb suppresses messages and incoming ringing', () {
+    sounds.setDoNotDisturb(true);
+    sounds.message();
+    sounds.updateCall(
+      incomingId: 'incoming',
+      connected: false,
+      deafened: false,
+    );
+    expect(audio.played, isEmpty);
+    expect(audio.rings, isEmpty);
+    sounds.setDoNotDisturb(false);
+    expect(audio.rings.length, 1);
+    sounds.message();
+    expect(audio.played, [NotificationCue.message]);
+  });
+
   test(
     'message category, master mute, zero volume and deafen suppress audio',
     () async {
