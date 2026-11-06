@@ -35,7 +35,8 @@ görüşme testlerinin 11'i de başarılı.
 | Ses aygıtı seçimi / filtreler | Mevcut testler izin reddi, aygıt değişimi, sistem varsayılanı, filtre ve hata sonrası toparlanmayı kapsıyor. Fiziksel kulaklık/Bluetooth geçişi doğrulanmadı. |
 | Görüşme sırasında güncelleme | Mevcut testler aktif görüşme ve medya kapanışı bitene kadar güncelleme kilidini kontrol ediyor. |
 
-Bu değişiklikler yerel kaynakta hazırlanmıştır; canlı dağıtım yapılmamıştır.
+Bu değişiklikler 6 Kasım 2026 tarihinde preview kanalına yayımlandı.
+Kaynak commit: `cc7a20210f65438109730103f9d0be2892971911`.
 
 ## Son doğrulama
 
@@ -50,4 +51,13 @@ Bu değişiklikler yerel kaynakta hazırlanmıştır; canlı dağıtım yapılma
   Fiziksel mikrofon, gerçek konuşma kalitesi veya ekran paylaşım sesi testi değildir.
 - `git diff --check`: başarılı.
 
-Build numarası `0.1.1+31` olarak artırıldı. Üretilen web çıktısı yereldir.
+Build numarası `0.1.1+31` olarak artırıldı.
+
+## Yayın doğrulaması
+
+[GitHub Actions yayın akışı](https://github.com/bywoxysh/qubecord/actions/runs/42137251040)
+web, Windows ve publish işlerini başarıyla tamamladı. Canlı web `version.json`
+yanıtında build `31` doğrulandı. Genel HTTPS güncelleme kanalındaki manifestin
+Ed25519 imzası, indirilen Windows paketinin boyutu (25.844.682 bayt) ve SHA-256
+özeti doğrulandı. Yerel yayın kaydı aynı kaynak commit'ini gösteriyor.
+Gerçek Windows cihazında kurulum/güncelleme kabul testi bu doğrulamanın kapsamında değildir.
