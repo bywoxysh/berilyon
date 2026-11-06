@@ -9,6 +9,15 @@ $setup = Start-Process -FilePath (Resolve-Path $Installer).Path -ArgumentList @(
 if ($setup.ExitCode -ne 0) { throw "Candidate installation failed: $($setup.ExitCode)" }
 $exe = Join-Path $destination 'qubecord_flutter.exe'
 if (-not (Test-Path $exe)) { throw 'Installed executable missing.' }
+# The existing installer launches the app after a silent install. Stop only
+# this isolated candidate before selecting each startup mode.
+foreach ($started in @(Get-Process -Name qubecord_flutter -ErrorAction SilentlyContinue)) {
+    if ($started.Path -eq $exe) {
+        $started.Kill($true)
+        $started.WaitForExit()
+    }
+    $started.Dispose()
+}
 $key = 'HKCU:\Software\QubeCord\Graphics'
 $prior = Get-ItemProperty -LiteralPath $key -Name HardwareAcceleration -ErrorAction SilentlyContinue
 $hadValue = $null -ne $prior
