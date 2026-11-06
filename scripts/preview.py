@@ -66,7 +66,8 @@ def web_config():
     return f'''pid {RUN}/web.pid;
 error_log {RUN}/web-error.log warn;
 worker_processes 1;
-events {{ worker_connections 8192; }}
+worker_rlimit_nofile 65536;
+events {{ worker_connections 32768; }}
 http {{
   access_log off;
   include /etc/nginx/mime.types;

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show setEquals, mapEquals;
 
 import '../../core/network/api_problem.dart';
 import '../../core/platform/user_files_service.dart';
@@ -13,6 +13,7 @@ import '../models/conversation.dart';
 import '../models/chat_message.dart';
 import '../models/pending_message.dart';
 import '../models/relationship.dart';
+import '../models/user_presence.dart';
 import '../services/qubecord_api_service.dart';
 import 'workspace_repository.dart';
 
@@ -29,7 +30,10 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     this.onMessageCreated,
     this.onRecovered,
     this.clipboard = const SystemClipboardService(),
-  });
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       _lastActivity = (now ?? DateTime.now)();
+
   final QubeCordApiService _api;
   final UserFilesService files;
   final UserClipboardService clipboard;
@@ -44,6 +48,89 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   List<Conversation> _conversations = [];
   List<Relationship> _relationships = [];
   Set<String> _online = {};
+  Map<String, UserPresence> _statuses = {};
+  UserPresence _preferredStatus = UserPresence.online;
+  bool _statusBusy = false, _idle = false, _activityBusy = false;
+  int _statusRevision = 0;
+  final DateTime Function() _now;
+  DateTime _lastActivity;
+  @override
+  Map<String, UserPresence> get statuses => Map.unmodifiable(_statuses);
+  @override
+  UserPresence get preferredStatus => _preferredStatus;
+  @override
+  UserPresence get effectiveStatus =>
+      _preferredStatus == UserPresence.online && _idle
+      ? UserPresence.idle
+      : _preferredStatus;
+  @override
+  bool get statusBusy => _statusBusy;
+  @override
+  Future<void> setStatus(UserPresence status) async {
+    if (!_alive || _statusBusy || status == UserPresence.offline) return;
+    _statusBusy = true;
+    _statusRevision++;
+    _error = null;
+    _notify();
+    try {
+      await _api.setPresence(status);
+      if (_alive) _preferredStatus = status;
+    } catch (e) {
+      _handle(e);
+    } finally {
+      _statusRevision++;
+      _statusBusy = false;
+      _notify();
+    }
+  }
+
+  @override
+  void recordActivity() {
+    if (!_alive) return;
+    _lastActivity = _now();
+    if (_idle) {
+      _idle = false;
+      _notify();
+      unawaited(_reportActivity());
+    }
+  }
+
+  @override
+  void checkActivity() {
+    if (!_alive) return;
+    final idle = _now().difference(_lastActivity) >= const Duration(minutes: 5);
+    if (_idle != idle) {
+      _idle = idle;
+      _notify();
+      unawaited(_reportActivity());
+    }
+  }
+
+  Future<void> _reportActivity() async {
+    if (!_alive || _activityBusy) return;
+    _activityBusy = true;
+    try {
+      await _api.activity(
+        DateTime.now()
+            .difference(_lastActivity)
+            .inMilliseconds
+            .clamp(0, 300000),
+      );
+    } catch (e) {
+      if (e is ApiProblem && e.status == 401) _handle(e);
+    } finally {
+      _activityBusy = false;
+    }
+  }
+
+  void _presenceSnapshot(PresenceSnapshot value, int revision) {
+    _online = value.online;
+    _statuses = value.statuses;
+    if (!_statusBusy && revision == _statusRevision) {
+      _preferredStatus = value.preferred;
+    }
+  }
+
   String? _selectedId, _error;
   bool _connected = false, _loading = true, _historyBusy = false, _alive = true;
   int _generation = 0, _refreshId = 0, _mutation = 0, _structureMutation = 0;
@@ -110,10 +197,18 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   Future<void> _refreshPresence() async {
     if (!_alive || _presenceBusy) return;
     _presenceBusy = true;
+    final revision = _statusRevision;
     try {
-      final value = await _api.presence();
-      if (_alive && !setEquals(_online, value)) {
-        _online = value;
+      checkActivity();
+      await _reportActivity();
+      final value = await _api.presenceSnapshot();
+      if (_alive &&
+          (!setEquals(_online, value.online) ||
+              !mapEquals(_statuses, value.statuses) ||
+              (!_statusBusy &&
+                  revision == _statusRevision &&
+                  value.preferred != _preferredStatus))) {
+        _presenceSnapshot(value, revision);
         _notify();
       }
     } catch (e) {
@@ -126,11 +221,12 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   @override
   Future<void> refresh() async {
     final request = ++_refreshId, gen = _generation, start = _structureMutation;
+    final revision = _statusRevision;
     try {
       final results = await Future.wait<Object>([
         _api.conversations(),
         _api.relationships(),
-        _api.presence(),
+        _api.presenceSnapshot(),
       ]);
       if (!_alive || gen != _generation || request != _refreshId) return;
       // Preserve changes received after the snapshot request began. Message
@@ -145,7 +241,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
           if (_alive) unawaited(refresh());
         });
       }
-      _online = results[2] as Set<String>;
+      _presenceSnapshot(results[2] as PresenceSnapshot, revision);
       if (_selectedId != null &&
           !_conversations.any((c) => c.id == _selectedId)) {
         _selectedId = null;

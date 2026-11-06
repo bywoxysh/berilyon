@@ -6,6 +6,7 @@ import '../models/conversation.dart';
 import '../models/chat_message.dart';
 import '../models/call.dart';
 import '../models/relationship.dart';
+import '../models/user_presence.dart';
 
 class QubeCordApiService {
   QubeCordApiService(this.transport);
@@ -152,6 +153,16 @@ class QubeCordApiService {
   Future<Set<String>> presence() async => Set<String>.unmodifiable(
     ((await transport.get('/v1/presence'))['online'] as List).cast<String>(),
   );
+  Future<PresenceSnapshot> presenceSnapshot() async =>
+      PresenceSnapshot.fromJson(await transport.get('/v1/presence'));
+  Future<void> setPresence(UserPresence status) async {
+    await transport.post('/v1/me/presence', {'status': status.name});
+  }
+
+  Future<void> activity(int inactiveForMs) async {
+    await transport.post('/v1/me/activity', {'inactiveForMs': inactiveForMs});
+  }
+
   Future<Attachment> upload(
     String id,
     String name,

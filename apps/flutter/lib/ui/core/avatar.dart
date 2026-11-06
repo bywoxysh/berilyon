@@ -7,6 +7,7 @@ import '../../data/models/person.dart';
 import 'bounded_memory_image.dart';
 import 'data_image.dart';
 import 'theme/qube_style.dart';
+import 'person_context_menu.dart';
 
 class Avatar extends StatefulWidget {
   const Avatar({
@@ -51,32 +52,35 @@ class _AvatarState extends State<Avatar> {
         ),
       ),
     );
-    return Semantics(
-      label: name,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(switch (QubeStyle.of(
-          context,
-        ).avatarShape) {
-          AvatarShape.circle => widget.size / 2,
-          AvatarShape.rounded => widget.size * .3,
-          AvatarShape.square => 3.0,
-        }),
-        child: ColoredBox(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: _bytes == null
-                ? initial
-                : BoundedMemoryImage(
-                    bytes: _bytes!,
-                    width: widget.size,
-                    height: widget.size,
-                    fit: BoxFit.cover,
-                    cacheWidth: 128,
-                    playback: widget.playback,
-                    playNow: widget.playNow,
-                    fallback: initial,
-                  ),
+    return PersonContextTarget(
+      person: widget.person,
+      child: Semantics(
+        label: name,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(switch (QubeStyle.of(
+            context,
+          ).avatarShape) {
+            AvatarShape.circle => widget.size / 2,
+            AvatarShape.rounded => widget.size * .3,
+            AvatarShape.square => 3.0,
+          }),
+          child: ColoredBox(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            child: SizedBox.square(
+              dimension: widget.size,
+              child: _bytes == null
+                  ? initial
+                  : BoundedMemoryImage(
+                      bytes: _bytes!,
+                      width: widget.size,
+                      height: widget.size,
+                      fit: BoxFit.cover,
+                      cacheWidth: 128,
+                      playback: widget.playback,
+                      playNow: widget.playNow,
+                      fallback: initial,
+                    ),
+            ),
           ),
         ),
       ),

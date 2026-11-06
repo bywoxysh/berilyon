@@ -34,13 +34,14 @@ void main() {
     Future<void> Function(String, List<String>)? launchInstaller,
     void Function()? exitApplication,
     Future<String> Function()? envelope,
+    int build = 1,
   }) async {
     final document = await (envelope?.call() ?? updateEnvelope());
     return WindowsUpdateService(
       verifier: await updateVerifier(),
       launchInstaller: launchInstaller,
       exitApplication: exitApplication,
-      build: 1,
+      build: build,
       currentVersion: '0.1.0',
       watermark: watermark ?? MemoryWatermark(),
       clock: () => updateNow,
@@ -203,6 +204,24 @@ void main() {
       service.close();
     });
   }
+  for (final installed in [2, 3]) {
+    test('installed build $installed is current for signed build 2', () async {
+      final watermark = MemoryWatermark();
+      final service = await make(build: installed, watermark: watermark);
+      expect(await service.check(), isNull);
+      expect(watermark.value, isNull);
+      service.close();
+    });
+  }
+  test('manual install ahead of an older watermark is current', () async {
+    final watermark = MemoryWatermark();
+    final old = await make(watermark: watermark);
+    await old.check();
+    old.close();
+    final installed = await make(build: 3, watermark: watermark);
+    expect(await installed.check(), isNull);
+    installed.close();
+  });
   test('rejects a replay after a newer signed build has been seen', () async {
     final watermark = MemoryWatermark();
     final newer = await make(

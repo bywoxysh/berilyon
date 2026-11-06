@@ -19,3 +19,13 @@ packaging/updater scripts, or its published installer/feed from old worktrees
 or backups during routine work. Flutter is the native client target. Keep the
 independent API and React reference web available for compatibility tests.
 The shared HTTPS service discovery document is still consumed by Flutter.
+
+## Rust API migration — 2026-11-06 user decision
+
+Keep Flutter/Dart UI and the React/TypeScript reference web. The active API and
+background workers are Rust under services/api-rust; do not restore the legacy
+Node API as the active service during routine changes. Existing PostgreSQL,
+Valkey, HTTP, WebSocket and LiveKit contracts remain compatible. The legacy
+packages/api tree and base systemd unit are rollback sources only. Apply API
+fixes to Rust and run its isolated integration test. Private runtime database
+backups, credentials and executables must never be committed.
