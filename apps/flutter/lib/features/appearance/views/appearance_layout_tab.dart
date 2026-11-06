@@ -68,6 +68,18 @@ class AppearanceLayoutTab extends StatelessWidget {
                       ),
                     ),
                     cell(
+                      SettingDropdown<HomeStyle>(
+                        label: 'Ana sayfa',
+                        value: p.homeStyle,
+                        options: const {
+                          HomeStyle.modern: 'Yeni ana sayfa',
+                          HomeStyle.classic: 'Klasik ana sayfa',
+                        },
+                        onChanged: (v) =>
+                            model.update((c) => c.copyWith(homeStyle: v)),
+                      ),
+                    ),
+                    cell(
                       SettingDropdown<CardStyle>(
                         label: 'Kart stili',
                         value: p.cardStyle,

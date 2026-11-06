@@ -14,6 +14,10 @@ enum MenuSide { left, right }
 
 enum MemberPanelMode { auto, always, hidden }
 
+/// Ana sayfanın görünümü: yeni tasarım ya da eski pano. Ayarlar → Görünüm'den
+/// geri dönülebilir.
+enum HomeStyle { modern, classic }
+
 enum CardStyle { framed, flat, soft }
 
 enum MessageStyle { classic, bubbles, compact }
@@ -40,6 +44,7 @@ class AppPreferences {
     this.density = DensityChoice.normal,
     this.menuSide = MenuSide.left,
     this.memberPanel = MemberPanelMode.auto,
+    this.homeStyle = HomeStyle.modern,
     this.cardStyle = CardStyle.framed,
     this.menuWidth = 232,
     this.memberWidth = 296,
@@ -68,6 +73,7 @@ class AppPreferences {
   final DensityChoice density;
   final MenuSide menuSide;
   final MemberPanelMode memberPanel;
+  final HomeStyle homeStyle;
   final CardStyle cardStyle;
   final double menuWidth, memberWidth, panelGap, cornerRadius;
   final MessageStyle messageStyle;
@@ -100,6 +106,7 @@ class AppPreferences {
     DensityChoice? density,
     MenuSide? menuSide,
     MemberPanelMode? memberPanel,
+    HomeStyle? homeStyle,
     CardStyle? cardStyle,
     double? menuWidth,
     double? memberWidth,
@@ -134,6 +141,7 @@ class AppPreferences {
     density: density ?? this.density,
     menuSide: menuSide ?? this.menuSide,
     memberPanel: memberPanel ?? this.memberPanel,
+    homeStyle: homeStyle ?? this.homeStyle,
     cardStyle: cardStyle ?? this.cardStyle,
     menuWidth: menuWidth ?? this.menuWidth,
     memberWidth: memberWidth ?? this.memberWidth,
@@ -165,6 +173,7 @@ class AppPreferences {
     density: density,
     menuSide: menuSide,
     memberPanel: memberPanel,
+    homeStyle: homeStyle,
     cardStyle: cardStyle,
     menuWidth: menuWidth,
     memberWidth: memberWidth,
@@ -204,6 +213,7 @@ class AppPreferences {
     if (density != _d.density) 'density': density.name,
     if (menuSide != _d.menuSide) 'menuSide': menuSide.name,
     if (memberPanel != _d.memberPanel) 'memberPanel': memberPanel.name,
+    if (homeStyle != _d.homeStyle) 'homeStyle': homeStyle.name,
     if (cardStyle != _d.cardStyle) 'cardStyle': cardStyle.name,
     if (menuWidth != _d.menuWidth) 'menuWidth': menuWidth,
     if (memberWidth != _d.memberWidth) 'memberWidth': memberWidth,
@@ -264,6 +274,7 @@ class AppPreferences {
         MemberPanelMode.values,
         _d.memberPanel,
       ),
+      homeStyle: _pick(v['homeStyle'], HomeStyle.values, _d.homeStyle),
       cardStyle: _pick(v['cardStyle'], CardStyle.values, _d.cardStyle),
       menuWidth: _num(v['menuWidth'], 180, 320, _d.menuWidth),
       memberWidth: _num(v['memberWidth'], 200, 360, _d.memberWidth),
@@ -343,6 +354,7 @@ class AppPreferences {
     density,
     menuSide,
     memberPanel,
+    homeStyle,
     cardStyle,
     menuWidth,
     memberWidth,
