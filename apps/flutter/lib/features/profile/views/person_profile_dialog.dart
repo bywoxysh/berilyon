@@ -4,26 +4,6 @@ import '../../../ui/core/accessible_selectable_text.dart';
 import '../view_models/person_profile_view_model.dart';
 import 'profile_card.dart';
 
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara',
-];
-
-String _date(DateTime d) {
-  final local = d.toLocal();
-  return '${local.day} ${_months[local.month - 1]} ${local.year}';
-}
-
 /// Başka bir kişinin profil kartı.
 class PersonProfileDialog extends StatelessWidget {
   const PersonProfileDialog({
@@ -84,7 +64,7 @@ class PersonProfileDialog extends StatelessWidget {
                         child: ProfileStatTile(
                           icon: Icons.calendar_today_outlined,
                           label: 'Katılım Tarihi',
-                          value: _date(joined),
+                          value: formatProfileDate(joined),
                         ),
                       ),
                       const SizedBox(width: 12),

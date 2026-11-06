@@ -183,4 +183,55 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('own card is editable in place: name, about and tag', (
+    tester,
+  ) async {
+    final name = TextEditingController(text: 'Regulyus');
+    final bio = TextEditingController();
+    final user = TextEditingController(text: 'regulyus');
+    final number = TextEditingController(text: '1985');
+    addTearDown(name.dispose);
+    addTearDown(bio.dispose);
+    addTearDown(user.dispose);
+    addTearDown(number.dispose);
+    await _pump(
+      tester,
+      SizedBox(
+        width: 460,
+        child: ProfileCard(
+          person: _person(),
+          online: true,
+          nameController: name,
+          children: [
+            ProfileTextPanel(
+              title: 'Hakkımda',
+              icon: Icons.info_outline,
+              controller: bio,
+              hint: 'Kendinden bahset…',
+            ),
+            const SizedBox(height: 12),
+            ProfileTagPanel(username: user, discriminator: number),
+          ],
+        ),
+      ),
+    );
+    // İsim hapı yazılabilir.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Regulyus'),
+      'Yeni Ad',
+    );
+    expect(name.text, 'Yeni Ad');
+    // Kalem simgesi Hakkımda alanına odaklanır, yazılanlar denetleyiciye gider.
+    await tester.tap(find.byTooltip('Hakkımda düzenle'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'Merhaba');
+    expect(bio.text, 'Merhaba');
+    // Etiket: kullanıcı adı ve numara ayrı alanlardır.
+    await tester.enterText(find.widgetWithText(TextField, 'regulyus'), 'abc_1');
+    await tester.enterText(find.widgetWithText(TextField, '1985'), '4321');
+    expect(user.text, 'abc_1');
+    expect(number.text, '4321');
+    expect(tester.takeException(), isNull);
+  });
 }

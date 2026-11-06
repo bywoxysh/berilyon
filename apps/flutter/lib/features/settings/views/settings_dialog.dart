@@ -234,35 +234,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
           bio: '',
           color: '#2b18d9',
         );
-
+    final busy = model?.busy == true;
     final tagText =
-        '${_nameController.text.isNotEmpty ? _nameController.text : person.name}#${_discriminatorController.text.isNotEmpty ? _discriminatorController.text : person.discriminator}';
+        '${_usernameController.text.isNotEmpty ? _usernameController.text : person.username}#${_discriminatorController.text.isNotEmpty ? _discriminatorController.text : person.discriminator}';
+    final joined = person.joinedAt;
 
+    // Bütün sayfa tek profil kartıdır: banner kalemi, avatar menüsü, yazılabilir
+    // isim hapı, Hakkımda, etiket ve kimlik kutuları, altta Vazgeç / Kaydet.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Yeni profil kartı: banner'daki kalem ve avatar menüsü resmi değiştirir /
-        // kaldırır; isim ve etiket aşağıdaki alanlardan düzenlenir.
         ProfileCard(
-          person:
-              person.name == _nameController.text ||
-                  _nameController.text.isEmpty
-              ? person
-              : Person(
-                  id: person.id,
-                  handle: person.handle,
-                  username: person.username,
-                  discriminator: person.discriminator,
-                  tag: person.tag,
-                  name: _nameController.text,
-                  bio: person.bio,
-                  avatar: person.avatar,
-                  banner: person.banner,
-                  color: person.color,
-                  joinedAt: person.joinedAt,
-                ),
+          person: person,
           online: true,
-          onEditBanner: model?.busy == true
+          nameController: _nameController,
+          onEditBanner: busy
               ? null
               : () => model?.pickBanner(
                   edit: (bytes) => showImageEditor(
@@ -274,10 +260,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     subtitle: 'Profil banner’ını kırp, yakınlaştır ve ayarla.',
                   ),
                 ),
-          onRemoveBanner: model?.hasBanner == true && model?.busy != true
+          onRemoveBanner: model?.hasBanner == true && !busy
               ? model?.removeBanner
               : null,
-          onEditAvatar: model?.busy == true
+          onEditAvatar: busy
               ? null
               : () => model?.pickImage(
                   edit: (bytes) => showImageEditor(
@@ -288,240 +274,130 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     title: 'Profil Resmi Düzenle',
                   ),
                 ),
-          onRemoveAvatar: model?.hasImage == true && model?.busy != true
+          onRemoveAvatar: model?.hasImage == true && !busy
               ? model?.removeImage
               : null,
           children: [
-            ProfileInfoPanel(
+            ProfileTextPanel(
               title: 'Hakkımda',
               icon: Icons.info_outline,
-              child: Text(
-                person.bio.isEmpty
-                    ? 'Henüz bir açıklama eklenmemiş.'
-                    : person.bio,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  height: 1.4,
-                ),
-              ),
+              controller: _bioController,
+              hint: 'Kendinden bahset…',
             ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xff1e1f26),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Arkadaş etiketin',
-                    style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    tagText,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (joined != null) ...[
+                  Expanded(
+                    child: ProfileStatTile(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Katılım Tarihi',
+                      value: formatProfileDate(joined),
                     ),
                   ),
+                  const SizedBox(width: 12),
                 ],
-              ),
-              IconButton(
-                icon: const Icon(
-                  Icons.copy_rounded,
-                  color: Color(0xff949ba4),
-                  size: 20,
+                Expanded(
+                  child: ProfileStatTile(
+                    icon: Icons.tag,
+                    label: 'Arkadaş etiketin',
+                    value: tagText,
+                    onTap: () =>
+                        _copyToClipboard(tagText, 'Etiket panoya kopyalandı.'),
+                    tapTooltip: 'Etiketi kopyala',
+                  ),
                 ),
-                onPressed: () =>
-                    _copyToClipboard(tagText, 'Etiket panoya kopyalandı.'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _buildInputField(
-                label: 'Etiket kullanıcı adı',
-                controller: _usernameController,
-                maxLength: 32,
-              ),
+              ],
             ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 120,
-              child: _buildInputField(
-                label: 'Etiket numarası',
-                controller: _discriminatorController,
-                maxLength: 4,
-                keyboardType: TextInputType.number,
-              ),
+            const SizedBox(height: 12),
+            ProfileTagPanel(
+              username: _usernameController,
+              discriminator: _discriminatorController,
+              hint:
+                  'Ad 3–32 harf, rakam veya alt çizgi içerebilir ve harfle başlamalıdır. '
+                  'Numara dört hanelidir. Aynı ad ve numara başka bir hesapta kullanılamaz.',
             ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Ad 3–32 harf, rakam veya alt çizgi içerebilir ve harfle başlamalıdır. Numara dört hanelidir. Aynı ad ve numara başka bir hesapta kullanılamaz.',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xff1e1f26),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Kullanıcı ID',
-                      style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      person.id,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontFamily: 'monospace',
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: const Icon(
-                  Icons.copy_rounded,
-                  color: Color(0xff949ba4),
-                  size: 20,
-                ),
-                onPressed: () =>
-                    _copyToClipboard(person.id, 'Kullanıcı ID kopyalandı.'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          "ID'n değişmez. Etiketinle veya ID'nle arkadaş eklenebilirsin.",
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        const SizedBox(height: 16),
-        _buildReadOnlyField(
-          label: 'Giriş kullanıcı adı',
-          value: person.username,
-        ),
-        const SizedBox(height: 16),
-        _buildInputField(
-          label: 'Görünen ad',
-          controller: _nameController,
-          maxLength: 60,
-        ),
-        const SizedBox(height: 16),
-        _buildInputField(
-          label: 'Hakkımda',
-          controller: _bioController,
-          maxLength: 500,
-          minLines: 3,
-          maxLines: 5,
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Profil rengi',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: 80,
-          height: 32,
-          decoration: BoxDecoration(
-            color: const Color(0xff2b18d9),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.white24),
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'PNG, JPEG, WebP veya GIF · En fazla 10 MB. Fotoğrafı kırpıp ayarlayabilirsin; GIF hareketli kalır (sunucu destekliyorsa).',
-          style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        if (model?.error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              model!.error!,
+            const SizedBox(height: 12),
+            ProfileStatTile(
+              icon: Icons.fingerprint,
+              label: 'Kullanıcı ID (değişmez) · Giriş adı: ${person.handle}',
+              value: person.id,
+              onTap: () =>
+                  _copyToClipboard(person.id, 'Kullanıcı ID kopyalandı.'),
+              tapTooltip: 'ID’yi kopyala',
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'PNG, JPEG, WebP veya GIF · En fazla 10 MB. Fotoğrafı kırpıp '
+              'ayarlayabilirsin; GIF hareketli kalır (sunucu destekliyorsa).',
               style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: 13,
+                color: Colors.white.withValues(alpha: 0.6),
+                fontSize: 12,
               ),
             ),
-          ),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            OutlinedButton(
-              onPressed: model?.busy == true
-                  ? null
-                  : () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xff949ba4),
-                side: const BorderSide(color: Color(0xff27282e)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            if (model?.error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  model!.error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 13,
+                  ),
                 ),
               ),
-              child: const Text('Vazgeç'),
-            ),
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: model?.busy == true
-                  ? null
-                  : () async {
-                      if (model == null) {
-                        Navigator.of(context).pop();
-                        return;
-                      }
-                      final saved = await model.save(
-                        name: _nameController.text,
-                        bio: _bioController.text,
-                        username: _usernameController.text,
-                        discriminator: _discriminatorController.text,
-                      );
-                      if (mounted && saved) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xff8e75ff),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  onPressed: busy ? null : () => Navigator.of(context).pop(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    side: const BorderSide(color: Color(0x55ffffff)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                  ),
+                  child: const Text('Vazgeç'),
                 ),
-              ),
-              child: const Text('Kaydet'),
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          if (model == null) {
+                            Navigator.of(context).pop();
+                            return;
+                          }
+                          final saved = await model.save(
+                            name: _nameController.text,
+                            bio: _bioController.text,
+                            username: _usernameController.text,
+                            discriminator: _discriminatorController.text,
+                          );
+                          if (mounted && saved) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xff8b5cf6),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 14,
+                    ),
+                  ),
+                  child: const Text('Kaydet'),
+                ),
+              ],
             ),
           ],
         ),
@@ -614,77 +490,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _buildInputField({
-    required String label,
-    required TextEditingController controller,
-    int maxLength = 60,
-    int minLines = 1,
-    int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          maxLength: maxLength,
-          minLines: minLines,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            counterText: '',
-            filled: true,
-            fillColor: const Color(0xff1e1f26),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xff27282e)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xff8e75ff)),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildReadOnlyField({required String label, required String value}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xff949ba4), fontSize: 12),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xff18191f),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          child: Text(
-            value,
-            style: const TextStyle(color: Color(0xff949ba4), fontSize: 14),
-          ),
-        ),
       ],
     );
   }
