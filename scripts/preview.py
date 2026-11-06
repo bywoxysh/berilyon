@@ -79,7 +79,7 @@ http {{
     listen 127.0.0.1:5182;
     server_name localhost;
     absolute_redirect off;
-    client_max_body_size 11m;
+    client_max_body_size 16m;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $qc_connection;

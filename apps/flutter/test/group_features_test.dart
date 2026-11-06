@@ -14,6 +14,7 @@ import 'package:qubecord_flutter/features/groups/view_models/group_settings_view
 import 'package:qubecord_flutter/features/groups/views/group_header.dart';
 import 'package:qubecord_flutter/features/groups/views/group_members_panel.dart';
 import 'package:qubecord_flutter/features/profile/views/image_editor_dialog.dart';
+import 'package:qubecord_flutter/features/profile/view_models/profile_view_model.dart';
 import 'package:qubecord_flutter/ui/core/group_avatar.dart';
 import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
 
@@ -41,6 +42,14 @@ Conversation _group({String? icon, String? banner}) => Conversation(
 /// Records what the view model sends; everything else is unused here.
 class _Repo implements WorkspaceRepository {
   Map<String, dynamic>? sent;
+  ApiProblem? failure;
+
+  @override
+  Future<Person> updateProfile(Map<String, dynamic> values) async {
+    sent = values;
+    if (failure != null) throw failure!;
+    return _person('owner', 'Kurucu');
+  }
 
   @override
   Future<String?> pickGroupImage({
@@ -56,6 +65,7 @@ class _Repo implements WorkspaceRepository {
     Map<String, dynamic> values,
   ) async {
     sent = values;
+    if (failure != null) throw failure!;
     return _group();
   }
 
@@ -186,17 +196,42 @@ void main() {
     expect(size.height, 320);
   });
 
-  test('a refused GIF is explained instead of a generic failure', () {
+  test('profile and group errors do not blame an existing GIF', () async {
     const refusal = ApiProblem(400, 'invalid_request');
-    expect(
-      gifRefusal(refusal, ['data:image/gif;base64,AAAA']),
-      contains('GIF kabul etmiyor'),
+    const gif = 'data:image/gif;base64,R0lGODlhAQABAAAAADs=';
+    final repo = _Repo()..failure = refusal;
+    final group = GroupSettingsViewModel(repo, _group(banner: gif));
+    final profile = ProfileViewModel(
+      repo,
+      const Person(
+        id: 'owner',
+        handle: 'owner',
+        username: 'owner',
+        discriminator: '0001',
+        tag: 'owner#0001',
+        name: 'Kurucu',
+        banner: gif,
+      ),
     );
-    // Other images, or other errors, keep the generic handling.
-    expect(gifRefusal(refusal, ['data:image/png;base64,AAAA']), isNull);
+    addTearDown(group.dispose);
+    addTearDown(profile.dispose);
+    expect(await group.save(name: 'Grup', description: ''), isNull);
+    expect(group.error, readableProblem(refusal));
     expect(
-      gifRefusal(const ApiProblem(500, 'x'), ['data:image/gif;base64,AAAA']),
-      isNull,
+      await profile.save(
+        name: 'Kurucu',
+        bio: '',
+        username: 'owner',
+        discriminator: '0001',
+      ),
+      isFalse,
+    );
+    expect(profile.error, readableProblem(refusal));
+    expect(profile.banner, gif);
+    expect(group.banner, gif);
+    expect(
+      readableProblem(const ApiProblem(413, 'profile_image_too_large')),
+      contains('banner için 10 MB'),
     );
   });
 
@@ -223,4 +258,3 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
-
