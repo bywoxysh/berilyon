@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../../core/network/api_problem.dart';
 import '../../core/platform/user_files_service.dart';
 import '../../core/platform/user_clipboard_service.dart';
@@ -52,6 +54,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   final _changes = <String, int>{};
   Timer? _poll, _snapshotRetry;
   int _snapshotConflicts = 0;
+  bool _presenceBusy = false;
   static const maxMessages = 1000, maxConversations = 20, maxPending = 50;
   @override
   List<Conversation> get conversations => List.unmodifiable(_conversations);
@@ -105,14 +108,18 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }
 
   Future<void> _refreshPresence() async {
+    if (!_alive || _presenceBusy) return;
+    _presenceBusy = true;
     try {
       final value = await _api.presence();
-      if (_alive) {
+      if (_alive && !setEquals(_online, value)) {
         _online = value;
         _notify();
       }
     } catch (e) {
       _handle(e);
+    } finally {
+      _presenceBusy = false;
     }
   }
 
