@@ -56,11 +56,15 @@ class _GraphicsSettingsState extends State<GraphicsSettings> {
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Donanım ivmesi'),
+          title: const Text(
+            'Donanım ivmesi',
+            style: TextStyle(color: Colors.white),
+          ),
           subtitle: Text(
             state?.supported == true
                 ? 'Arayüz çiziminde ekran kartını kullanır. Kapatmak CPU yükünü artırabilir. Kamera ve ekran paylaşımının video kodlayıcısını değiştirmez.'
                 : 'Bu Windows paketi donanım ivmesi kontrolünü desteklemiyor.',
+            style: const TextStyle(color: Color(0xff949ba4)),
           ),
           value: state?.enabled ?? true,
           onChanged: !_busy && state?.supported == true ? _change : null,
@@ -70,6 +74,7 @@ class _GraphicsSettingsState extends State<GraphicsSettings> {
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
               'Değişiklik yeniden başlatınca uygulanacak. Görüşmeni bitirdikten sonra tepsi menüsünden QubeCord’dan çıkıp yeniden aç. Pencereyi kapatmak yeterli olmayabilir.',
+              style: TextStyle(color: Color(0xff949ba4)),
             ),
           ),
         if (_busy) const LinearProgressIndicator(),

@@ -21,13 +21,20 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: engine-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .runtime/graphics-engine
+          key: windows-graphics-${{ hashFiles('scripts/engine/engine-lock.json', 'scripts/engine/windows-software-rendering.patch', 'scripts/engine/build-windows-engine.ps1', 'scripts/engine/ci.gclient') }}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.engine-cache.outputs.cache-hit != 'true'
         with:
           repository: flutter/flutter
           ref: 84fc5cbb223bc12f83d65b647ff8a56caf779ffd
           path: engine-checkout
           persist-credentials: false
       - name: Bootstrap pinned engine dependencies
+        if: steps.engine-cache.outputs.cache-hit != 'true'
         run: |
           $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -52,13 +59,18 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Engine dependency synchronization failed.' }
           } finally { Pop-Location }
       - name: Build custom release engine
-        run: ./scripts/engine/build-windows-engine.ps1 -EngineCheckout ./engine-checkout -Jobs 4
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          ./scripts/engine/build-windows-engine.ps1 -EngineCheckout ./engine-checkout -Jobs 4
+          New-Item -ItemType Directory -Force .runtime/graphics-engine | Out-Null
+          Copy-Item engine-checkout/engine/src/out/host_release/flutter_windows.dll .runtime/graphics-engine/
+          Copy-Item engine-checkout/engine/src/out/host_release/qubecord-engine.json .runtime/graphics-engine/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: qubecord-graphics-engine
           path: |
-            engine-checkout/engine/src/out/host_release/flutter_windows.dll
-            engine-checkout/engine/src/out/host_release/qubecord-engine.json
+            .runtime/graphics-engine/flutter_windows.dll
+            .runtime/graphics-engine/qubecord-engine.json
           if-no-files-found: error
           retention-days: 7
 
