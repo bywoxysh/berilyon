@@ -4,7 +4,40 @@ QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/
 
 ---
 
-## Son çalışmalar
+## 6 Kasım 2026 — 0.1.1+32 sürüm notları
+
+**Preview · Web ve Windows x64**
+
+[**Windows EXE indir — 0.1.1+32**](https://qubezone.com/qubecord-client/flutter-updates/preview/windows-x64/QubeCord-Flutter-Preview-0.1.1.32-win-x64-Setup.exe)
+
+### Görüşme ve ekran paylaşımı düzeltmeleri — build 31
+
+- Mikrofon, kamera veya ekran paylaşımında hata alındıktan sonra başarılı denemede eski hata mesajının kalması giderildi.
+- İzin veya medya işlemi beklenirken görüşmeden çıkıldığında işlem kilidinin yeni görüşmeye taşınması engellendi.
+- Eski görüşmeden geç gelen sonuçların yeni görüşmenin hata ve kilit durumunu değiştirmesi engellendi.
+- Web ekran paylaşımında ses isteme etkinleştirildi. Ses aktarımı tarayıcıya, seçilen kaynağa ve kullanıcının iznine bağlıdır. Yerel Windows sistem sesi paylaşımı bu değişikliğe dahil değildir.
+
+### Çevrimiçi durum ve performans — build 32
+
+- Çevrimiçi kullanıcı listesi değişmediğinde gereksiz arayüz güncellemeleri kaldırıldı.
+- Önceki periyodik istek tamamlanmadan yenisinin başlaması engellendi.
+- İstek hatalarında işlem kilidinin bırakılması sağlandı.
+- Aynı kullanıcıların farklı sırada dönmesi içerik değişikliği sayılmıyor.
+
+### Doğrulama ve yayın
+
+- Build 31: **221 Flutter testi** başarılı; Flutter analizi ve release web derlemesi başarılı.
+- Build 32: **224 Flutter testi** başarılı; Flutter analizi başarılı.
+- Her iki sürümün GitHub Actions Web, Windows EXE ve yayın akışları başarıyla tamamlandı.
+- Gerçek Windows cihazında kurulum, uzun görüşme ve medya kabul testleri bu otomatik kontrollerin kapsamında değildir. CPU/RAM veya oyun FPS kazanımı henüz ölçülmedi.
+
+Yayın kayıtları: [Build 31](https://github.com/bywoxysh/qubecord/actions/runs/42137251040), [Build 32](https://github.com/bywoxysh/qubecord/actions/runs/42139334267).
+
+**Geliştirme aşamasında:** Windows donanım ivmesi aç/kapat ayarı ve özel WARP motoru ayrı dalda hazırlanıyor; bu EXE'ye dahil değildir. Engelleme, görünürlük tercihleri, mobil push, sohbet klasörleri, gelişmiş arama ve çoklu hesap geçişi ürün planındadır.
+
+[Paket boyutu, SHA-256 ve ayrıntılı sürüm notları](docs/SURUM-NOTLARI-0.1.1-32.md).
+
+## Önceki çalışmalar
 
 Otomatik mikrofon/hoparlör seçimi, görüşme sırasında değiştirilebilen ses
 filtreleri ve önceki açılış/bildirim sesi güncellemeleri:
