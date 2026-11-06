@@ -13,27 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  native-check:
-    runs-on: windows-2022
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
-        with:
-          flutter-version: '3.44.7'
-          channel: stable
-          cache: false
-      - name: Ensure Inno Setup
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
-            choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
-          }
-      - name: Compile runner and run native registry tests
-        shell: pwsh
-        run: ./scripts/build-flutter-windows.ps1 -WithoutAutomaticUpdates
-
   engine:
     runs-on: windows-2022
     timeout-minutes: 180
@@ -84,7 +63,7 @@ jobs:
           retention-days: 7
 
   candidate:
-    needs: [engine, native-check]
+    needs: engine
     runs-on: windows-2022
     timeout-minutes: 60
     defaults:

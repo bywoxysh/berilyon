@@ -45,8 +45,9 @@ Python, depot_tools/gclient ve ninja gerekir. Kaynaklar/araçlar için geniş di
 alanı ve uzun yol desteği gerekir. Mevcut Linux makinede Windows motoru derlenmez.
 
 1. Ayrı bir Flutter checkout'unu yukarıdaki framework revision'a getir.
-2. Flutter'ın kendi `engine/scripts/standard.gclient` dosyasını checkout köküne
+2. Bu projenin `scripts/engine/ci.gclient` dosyasını Flutter checkout köküne
    `.gclient` olarak kopyala ve aynı yerde `gclient sync --no-history` çalıştır.
+   Bu yapılandırma derleme için gerekmeyen geliştirme Git hook'larını kapatır.
    Google dışı kurulumda `DEPOT_TOOLS_WIN_TOOLCHAIN=0`, Visual Studio ve Windows
    SDK yollarını Flutter'ın derleme yönergesine göre ayarla.
 3. QubeCord kökünden PowerShell 7 ile:
@@ -84,8 +85,10 @@ Windows kabulü olmadan etkinleştirilmedi.
 - PowerShell betikleri parser ile doğrulanır; bu C++ derlemesi kanıtı değildir.
 - `graphics_settings_test.cpp` Windows kayıt kalıcılığını PID/zaman damgalı
   geçici test anahtarında sınar. Paketleme betiği bu testin derlenmesini ve
-  çalışmasını zorunlu kılar; bu Linux ortamında test çalıştırılmadı.
-- Gerçek motor DLL'i bu ortamda derlenmedi; WARP geçişi ölçülmedi.
+  çalışmasını zorunlu kılar. GitHub Windows kontrolünde test ve uygulama
+  paketlemesi başarılı: [Windows native-check](https://github.com/bywoxysh/qubecord/actions/runs/42202591836).
+- Özel motor DLL'i henüz üretilmedi; WARP geçişi ölçülmedi. Windows motor
+  derleme ortamı üzerinde çalışma sürüyor.
 
 Windows kabul listesi:
 
@@ -106,3 +109,10 @@ Kaynak dayanakları:
 
 - [Flutter Windows motor kaynakları](https://github.com/flutter/flutter/blob/84fc5cbb223bc12f83d65b647ff8a56caf779ffd/engine/src/flutter/shell/platform/windows/egl/manager.cc)
 - [Flutter motor derleme yönergesi](https://github.com/flutter/flutter/blob/84fc5cbb223bc12f83d65b647ff8a56caf779ffd/docs/engine/contributing/Compiling-the-engine.md)
+
+## Geliştirme dalı
+
+Kaynak dalı: `work/windows-graphics-control`. `Windows graphics development
+candidate` workflow'u standart canlı yayından ayrıdır; motor derlemesi ve
+gerekli testlerden sonra otomatik güncellemesi kapalı bir kurulum adayı
+oluşturur. Artifact oluşması gerçek GPU/CPU ve medya kabul testinin yerine geçmez.

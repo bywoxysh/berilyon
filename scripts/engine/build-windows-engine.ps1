@@ -10,6 +10,8 @@ if (-not $IsWindows) { throw 'Custom Flutter Windows engine requires a Windows x
 if ($Jobs -lt 1 -or $Jobs -gt 64) { throw 'Jobs must be between 1 and 64.' }
 $lock = Get-Content (Join-Path $PSScriptRoot 'engine-lock.json') -Raw | ConvertFrom-Json
 $checkout = (Resolve-Path $EngineCheckout).Path
+$ninja = Join-Path $checkout 'third_party/ninja/ninja.exe'
+if (-not (Test-Path $ninja)) { throw 'Pinned Ninja missing; run gclient sync first.' }
 $patch = Join-Path $PSScriptRoot 'windows-software-rendering.patch'
 # Pinned Flutter tools call git.bat explicitly. Current depot_tools no longer
 # supplies it, while Git for Windows supplies git.exe. Keep this shim local.
@@ -39,7 +41,7 @@ try {
     try {
         & python flutter/tools/gn --runtime-mode release --no-lto
         if ($LASTEXITCODE -ne 0) { throw 'GN generation failed. Bootstrap gclient and Visual Studio first.' }
-        & ninja -C out/host_release -j $Jobs flutter_windows
+        & $ninja -C out/host_release -j $Jobs flutter_windows
         if ($LASTEXITCODE -ne 0) { throw 'Engine compilation failed.' }
         $output = (Resolve-Path 'out/host_release').Path
         $files = [ordered]@{}
