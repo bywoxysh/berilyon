@@ -51,6 +51,7 @@ class ProfileCard extends StatelessWidget {
     this.onEditAvatar,
     this.onRemoveAvatar,
     this.nameController,
+    this.glow = true,
     this.children = const [],
   });
 
@@ -62,6 +63,10 @@ class ProfileCard extends StatelessWidget {
 
   /// Verilirse isim hapı doğrudan yazılabilir (kendi profilin).
   final TextEditingController? nameController;
+
+  /// Kartın dışındaki renkli ışıma. Kaydırılan bir alanın içinde (Ayarlar)
+  /// kenarda kesilip köşelerde bozuk görünmesin diye orada kapatılır.
+  final bool glow;
   final List<Widget> children;
 
   static const bannerHeight = 150.0;
@@ -73,23 +78,25 @@ class ProfileCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(40),
-        boxShadow: [
-          BoxShadow(
-            color: _violet.withValues(alpha: 0.4),
-            blurRadius: 60,
-            spreadRadius: 2,
-          ),
-          BoxShadow(
-            color: _blue.withValues(alpha: 0.28),
-            blurRadius: 80,
-            offset: const Offset(-24, 30),
-          ),
-          BoxShadow(
-            color: _pink.withValues(alpha: 0.3),
-            blurRadius: 80,
-            offset: const Offset(28, 30),
-          ),
-        ],
+        boxShadow: !glow
+            ? const []
+            : [
+                BoxShadow(
+                  color: _violet.withValues(alpha: 0.4),
+                  blurRadius: 60,
+                  spreadRadius: 2,
+                ),
+                BoxShadow(
+                  color: _blue.withValues(alpha: 0.28),
+                  blurRadius: 80,
+                  offset: const Offset(-24, 30),
+                ),
+                BoxShadow(
+                  color: _pink.withValues(alpha: 0.3),
+                  blurRadius: 80,
+                  offset: const Offset(28, 30),
+                ),
+              ],
       ),
       child: Container(
         padding: const EdgeInsets.all(1.6),
@@ -251,73 +258,141 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
+/// Banner seçilmemişken görünen varsayılan banner: solda mor parlama, ortada
+/// kenarı ışıklı koyu bir yay, içinde camgöbeği ışık ve sağ altta pembe-beyaz
+/// parlayan büyük bir yay.
 class _DefaultBanner extends StatelessWidget {
   const _DefaultBanner();
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xff7c3aed),
-              Color(0xff5b3df0),
-              Color(0xff2f5bff),
-              Color(0xff9d3bf0),
-            ],
-            stops: [0, 0.4, 0.72, 1],
-          ),
-        ),
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0.95, 1.0),
-            radius: 0.8,
-            colors: [_pink.withValues(alpha: 0.85), _pink.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0.1, 0.6),
-            radius: 0.7,
-            colors: [_cyan.withValues(alpha: 0.5), _cyan.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-      const CustomPaint(painter: _BannerArcsPainter()),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      const CustomPaint(painter: _DefaultBannerPainter(), size: Size.infinite);
 }
 
-/// Banner üzerinde yumuşak, parlak kıvrımlı ışık çizgileri.
-class _BannerArcsPainter extends CustomPainter {
-  const _BannerArcsPainter();
+class _DefaultBannerPainter extends CustomPainter {
+  const _DefaultBannerPainter();
+
+  static void _glow(Canvas canvas, Offset c, double r, Color color, double a) {
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: a),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+  }
+
+  static Paint _rim(Color color, double width, double blur) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..color = color
+    ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    Paint line(Color c, double width, double blur) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
-    final big = Path()
-      ..moveTo(w * 0.38, h * 1.15)
-      ..quadraticBezierTo(w * 0.62, h * 0.1, w * 1.05, h * 0.45);
-    canvas.drawPath(big, line(Colors.white.withValues(alpha: 0.22), 7, 9));
-    canvas.drawPath(big, line(Colors.white.withValues(alpha: 0.35), 1.6, 0.6));
-    final low = Path()
-      ..moveTo(w * 0.55, h * 1.1)
-      ..quadraticBezierTo(w * 0.82, h * 0.55, w * 1.05, h * 0.78);
-    canvas.drawPath(low, line(_cyan.withValues(alpha: 0.45), 6, 8));
-    canvas.drawPath(low, line(Colors.white.withValues(alpha: 0.45), 1.4, 0.5));
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(rect);
+
+    // Zemin: soldan sağa mordan koyu lacivert-indigoya.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0xff8b2cf5),
+            Color(0xff4b2bd8),
+            Color(0xff1d1366),
+            Color(0xff150e4f),
+          ],
+          stops: [0, 0.3, 0.62, 1],
+        ).createShader(rect),
+    );
+    _glow(
+      canvas,
+      Offset(w * 0.04, h * 0.75),
+      w * 0.5,
+      const Color(0xffc15cff),
+      0.8,
+    );
+
+    // Büyük koyu yay: kenarı ışıklı, içi derin lacivert.
+    final c1 = Offset(w * 0.72, -h * 0.3);
+    final r1 = w * 0.5;
+    canvas.drawCircle(
+      c1,
+      r1,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0xff0c0830), Color(0xff1b1262)],
+          stops: [0.45, 1],
+        ).createShader(Rect.fromCircle(center: c1, radius: r1)),
+    );
+    canvas.drawCircle(
+      c1,
+      r1,
+      _rim(const Color(0xffd08cff).withValues(alpha: 0.5), 12, 9),
+    );
+    canvas.drawCircle(
+      c1,
+      r1,
+      _rim(Colors.white.withValues(alpha: 0.55), 1.5, 0),
+    );
+    // Yayın içinde alttan camgöbeği / mavi ışık.
+    _glow(
+      canvas,
+      Offset(w * 0.5, h * 0.8),
+      w * 0.22,
+      const Color(0xff22d3ee),
+      0.75,
+    );
+    _glow(
+      canvas,
+      Offset(w * 0.56, h * 0.7),
+      w * 0.3,
+      const Color(0xff3b82f6),
+      0.4,
+    );
+
+    // Sağ alttaki büyük parlak yay: içi pembe-eflatun, kenarı beyaz-pembe.
+    final c2 = Offset(w * 1.04, h * 1.55);
+    final r2 = w * 0.42;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c2, radius: r2)));
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.1, -0.95),
+          radius: 0.95,
+          colors: [Color(0xffff7ae0), Color(0xffc026d3), Color(0xff6d28d9)],
+          stops: [0, 0.45, 1],
+        ).createShader(Rect.fromCircle(center: c2, radius: r2)),
+    );
+    canvas.restore();
+    canvas.drawCircle(
+      c2,
+      r2,
+      _rim(const Color(0xffff8ce8).withValues(alpha: 0.7), 14, 10),
+    );
+    canvas.drawCircle(
+      c2,
+      r2,
+      _rim(Colors.white.withValues(alpha: 0.85), 1.6, 0),
+    );
+    _glow(
+      canvas,
+      Offset(w * 0.97, h * 0.92),
+      w * 0.16,
+      const Color(0xff22d3ee),
+      0.7,
+    );
+    canvas.restore();
   }
 
   @override

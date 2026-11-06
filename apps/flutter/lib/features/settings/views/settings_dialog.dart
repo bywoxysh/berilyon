@@ -247,6 +247,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
         ProfileCard(
           person: person,
           online: true,
+          glow: false,
           nameController: _nameController,
           onEditBanner: busy
               ? null
