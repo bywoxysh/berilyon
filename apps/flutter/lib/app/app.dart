@@ -9,6 +9,8 @@ import '../features/settings/views/update_banner.dart';
 import '../data/models/app_preferences.dart';
 import '../ui/core/splash_view.dart';
 import '../ui/core/theme/app_theme.dart';
+import '../ui/core/window_caption.dart';
+import '../data/services/window/window_service.dart';
 import 'dependencies.dart';
 
 class QubeCordApp extends StatefulWidget {
@@ -25,6 +27,32 @@ class QubeCordApp extends StatefulWidget {
 
 class _QubeCordAppState extends State<QubeCordApp> {
   late final GoRouter _router;
+  final WindowService _window = WindowService();
+  bool _customFrame = false;
+
+  // Yeni ana sayfa seçiliyken pencerenin kendi başlık şeridi kalkar; yerine
+  // uygulamanın kendi çubuğu çizilir. Klasik seçilince eski başlık geri gelir.
+  void _syncFrame(bool on) {
+    if (on == _customFrame) return;
+    _customFrame = on;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _window.setCustomFrame(on),
+    );
+  }
+
+  Widget _withCaption(Widget body, bool custom) => !custom
+      ? body
+      : Column(
+          children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: pageOwnsCaption,
+              builder: (_, owns, _) =>
+                  owns ? const SizedBox.shrink() : WindowStrip(window: _window),
+            ),
+            Expanded(child: body),
+          ],
+        );
+
   @override
   void initState() {
     super.initState();
@@ -114,8 +142,12 @@ class _QubeCordAppState extends State<QubeCordApp> {
           : kThemeAnimationDuration,
       builder: (context, child) {
         // Oturum geri yüklenirken giriş ekranı yerine yüklenme ekranı görünür.
+        final custom =
+            _window.supported &&
+            widget.dependencies.preferences.value.homeStyle == HomeStyle.modern;
+        _syncFrame(custom);
         if (widget.showStartupSplash || widget.dependencies.auth.restoring) {
-          return const SplashView();
+          return _withCaption(const SplashView(), custom);
         }
         final media = MediaQuery.of(context);
         return MediaQuery(
@@ -128,11 +160,14 @@ class _QubeCordAppState extends State<QubeCordApp> {
                 media.disableAnimations ||
                 widget.dependencies.preferences.value.reduceMotion,
           ),
-          child: Column(
-            children: [
-              UpdateBanner(model: widget.dependencies.updates),
-              Expanded(child: child!),
-            ],
+          child: _withCaption(
+            Column(
+              children: [
+                UpdateBanner(model: widget.dependencies.updates),
+                Expanded(child: child!),
+              ],
+            ),
+            custom,
           ),
         );
       },

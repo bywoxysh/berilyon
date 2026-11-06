@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../data/models/conversation.dart';
 import '../../../data/models/person.dart';
+import '../../../data/services/window/window_service.dart';
 import '../../../ui/core/avatar.dart';
+import '../../../ui/core/window_caption.dart';
 import '../../chat/view_models/workspace_view_model.dart';
 import 'home_cards.dart';
 
@@ -15,7 +19,7 @@ const _card = Color(0xff2b2933);
 /// Yeni ana sayfa (tasarım): sol simge çubuğu, üst çubuk (arama, arkadaş
 /// sekmeleri, kullanıcı), ortada hoş geldin kartı, sağda görsel ve iki bilgi
 /// kartı, altta mesaj çubuğu.
-class ModernHomeView extends StatelessWidget {
+class ModernHomeView extends StatefulWidget {
   const ModernHomeView({
     super.key,
     required this.vm,
@@ -48,8 +52,33 @@ class ModernHomeView extends StatelessWidget {
   final void Function(Person) onPerson;
 
   @override
+  State<ModernHomeView> createState() => _ModernHomeViewState();
+}
+
+class _ModernHomeViewState extends State<ModernHomeView> {
+  final WindowService _window = WindowService();
+
+  @override
+  void initState() {
+    super.initState();
+    if (_window.supported) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => pageOwnsCaption.value = true,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_window.supported) {
+      scheduleMicrotask(() => pageOwnsCaption.value = false);
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([vm, search]),
+    listenable: Listenable.merge([widget.vm, widget.search]),
     builder: (context, _) => _scaled(context),
   );
 
@@ -73,7 +102,7 @@ class ModernHomeView extends StatelessWidget {
             child: SizedBox(
               width: w,
               height: h,
-              child: _Stage(view: this, w: w, h: h),
+              child: _Stage(view: widget, window: _window, w: w, h: h),
             ),
           ),
         ),
@@ -83,9 +112,15 @@ class ModernHomeView extends StatelessWidget {
 }
 
 class _Stage extends StatelessWidget {
-  const _Stage({required this.view, required this.w, required this.h});
+  const _Stage({
+    required this.view,
+    required this.window,
+    required this.w,
+    required this.h,
+  });
 
   final ModernHomeView view;
+  final WindowService window;
   final double w, h;
 
   @override
@@ -117,7 +152,7 @@ class _Stage extends StatelessWidget {
           right: 0,
           top: 0,
           height: 42,
-          child: _TopBar(view: view, dx: dx),
+          child: _TopBar(view: view, window: window, dx: dx),
         ),
         // Hoş geldin kartı
         Positioned(
@@ -256,9 +291,10 @@ class _Rail extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.view, required this.dx});
+  const _TopBar({required this.view, required this.window, required this.dx});
 
   final ModernHomeView view;
+  final WindowService window;
   final double dx;
 
   int get _pending => view.vm.relationships
@@ -271,6 +307,14 @@ class _TopBar extends StatelessWidget {
     child: Stack(
       clipBehavior: Clip.none,
       children: [
+        // Boş yerlerden tutup sürükleyince pencere taşınır
+        if (window.supported)
+          Positioned.fill(
+            child: WindowDragArea(
+              window: window,
+              child: const SizedBox.expand(),
+            ),
+          ),
         // Logo (sol üst köşe, simge çubuğunun üstünde)
         Positioned(
           left: 9,
@@ -429,6 +473,14 @@ class _TopBar extends StatelessWidget {
             ),
           ),
         ),
+        // Küçült / büyüt / kapat
+        if (window.supported)
+          Positioned(
+            right: 0,
+            top: 0,
+            height: 42,
+            child: WindowControls(window: window, height: 42, buttonWidth: 36),
+          ),
       ],
     ),
   );
