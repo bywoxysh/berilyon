@@ -4,6 +4,16 @@ QubeCord, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/
 
 ---
 
+## Rust API geçişi — 6 Kasım 2026
+
+Flutter/Dart arayüzü korunarak sunucu/API ve arka plan işleri Rust'a taşındı.
+Hesaplar, mesajlar, arkadaşlıklar, aramalar ve mevcut istemci sözleşmeleri
+korunur. Eski React/TypeScript referans arayüzü yerinde kalır. Çalışan API
+Node/TypeScript kullanmaz; önceki servis geri dönüş için saklanır.
+
+[Geçiş ve doğrulama kaydı](docs/RUST-GECISI-2026-11-06.md) ·
+[Rust API derleme ve servis yönergesi](services/api-rust/README.md)
+
 ## 6 Kasım 2026 — 0.1.1+32 sürüm notları
 
 **Preview · Web ve Windows x64**
@@ -51,7 +61,7 @@ ekran paylaşımı ve güncelleme çalışmalarının özeti:
 
 * **Tek Kod Tabanı:** Web ve Windows istemcileri `apps/flutter` dizini altında Flutter/Dart ile ortak geliştirilir.
 * **Katı MVVM Ayrımı:** Veri modelleri, servisler ve durum yönetimi katmanlı mimariye tabidir.
-* **Backend:** Fastify tabanlı bağımsız API (`/v1/`) ve WebRTC medya akışı için LiveKit sunucusundan oluşur.
+* **Backend:** Rust (Axum/Tokio) tabanlı bağımsız API (`/v1/`) ve WebRTC medya akışı için LiveKit sunucusundan oluşur.
 
 ---
 
