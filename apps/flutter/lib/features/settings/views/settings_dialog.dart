@@ -1,5 +1,5 @@
 import '../../profile/views/image_editor_dialog.dart';
-import '../../profile/views/user_banner_header.dart';
+import '../../profile/views/profile_card.dart';
 import '../../appearance/views/appearance_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -241,66 +241,72 @@ class _SettingsDialogState extends State<SettingsDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Discord tarzı ortalı banner + avatar önizlemesi ve kontrolleri
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: const Color(0xff1e1f26),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xff27282e)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              UserBannerHeader(
-                person: person,
-                bannerHeight: 110,
-                avatarSize: 76,
-                showDetails: false,
-                onEditBanner: model?.busy == true
-                    ? null
-                    : () => model?.pickBanner(
-                        edit: (bytes) => showImageEditor(
-                          context,
-                          bytes,
-                          aspect: 3,
-                          outputWidth: 1200,
-                          title: 'Banner Düzenle',
-                          subtitle:
-                              'Profil banner’ını kırp, yakınlaştır ve ayarla.',
-                        ),
-                      ),
-                onRemoveBanner: model?.hasBanner == true && model?.busy != true
-                    ? model?.removeBanner
-                    : null,
-                onEditAvatar: model?.busy == true
-                    ? null
-                    : () => model?.pickImage(
-                        edit: (bytes) => showImageEditor(
-                          context,
-                          bytes,
-                          aspect: 1,
-                          outputWidth: 512,
-                          title: 'Profil Resmi Düzenle',
-                        ),
-                      ),
-                onRemoveAvatar: model?.hasImage == true && model?.busy != true
-                    ? model?.removeImage
-                    : null,
-              ),
-              const SizedBox(height: 10),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Değiştirmek için banner’a veya fotoğrafa tıkla. '
-                  'Kaldırmak için sağ tıkla (dokunmatikte uzun bas).',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xff949ba4), fontSize: 12),
+        // Yeni profil kartı: banner'daki kalem ve avatar menüsü resmi değiştirir /
+        // kaldırır; isim ve etiket aşağıdaki alanlardan düzenlenir.
+        ProfileCard(
+          person:
+              person.name == _nameController.text ||
+                  _nameController.text.isEmpty
+              ? person
+              : Person(
+                  id: person.id,
+                  handle: person.handle,
+                  username: person.username,
+                  discriminator: person.discriminator,
+                  tag: person.tag,
+                  name: _nameController.text,
+                  bio: person.bio,
+                  avatar: person.avatar,
+                  banner: person.banner,
+                  color: person.color,
+                  joinedAt: person.joinedAt,
+                ),
+          online: true,
+          onEditBanner: model?.busy == true
+              ? null
+              : () => model?.pickBanner(
+                  edit: (bytes) => showImageEditor(
+                    context,
+                    bytes,
+                    aspect: 3,
+                    outputWidth: 1200,
+                    title: 'Banner Düzenle',
+                    subtitle: 'Profil banner’ını kırp, yakınlaştır ve ayarla.',
+                  ),
+                ),
+          onRemoveBanner: model?.hasBanner == true && model?.busy != true
+              ? model?.removeBanner
+              : null,
+          onEditAvatar: model?.busy == true
+              ? null
+              : () => model?.pickImage(
+                  edit: (bytes) => showImageEditor(
+                    context,
+                    bytes,
+                    aspect: 1,
+                    outputWidth: 512,
+                    title: 'Profil Resmi Düzenle',
+                  ),
+                ),
+          onRemoveAvatar: model?.hasImage == true && model?.busy != true
+              ? model?.removeImage
+              : null,
+          children: [
+            ProfileInfoPanel(
+              title: 'Hakkımda',
+              icon: Icons.info_outline,
+              child: Text(
+                person.bio.isEmpty
+                    ? 'Henüz bir açıklama eklenmemiş.'
+                    : person.bio,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  height: 1.4,
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         Container(
