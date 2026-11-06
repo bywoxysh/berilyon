@@ -29,6 +29,16 @@ class CallViewModel extends ChangeNotifier {
   bool get sharing => _repository.sharing;
   bool get deafened => _repository.deafened;
   List<MediaParticipant> get participants => _repository.participants;
+  double participantVolume(String id) => _repository.participantVolume(id);
+  Future<void> setParticipantVolume(
+    String id,
+    double volume, {
+    String? expectedCallId,
+  }) async {
+    if (expectedCallId != null && active?.id != expectedCallId) return;
+    await _repository.setParticipantVolume(id, volume);
+  }
+
   Future<void> start(Conversation c) => _repository.start(c);
   Future<void> accept(Call c) => _repository.accept(c);
   Future<void> decline(Call c) => _repository.decline(c);

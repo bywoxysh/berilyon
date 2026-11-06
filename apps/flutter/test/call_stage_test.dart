@@ -30,6 +30,60 @@ class _FakeWindow extends WindowService {
 
 void main() {
   registerCallTests();
+  testWidgets(
+    'participant list adjusts each friend locally and hides own volume',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final media = FakeMedia()
+        ..people = [_p('me', local: true), _p('alice'), _p('bob')];
+      final calls = RemoteCallsRepository(
+        QubeCordApiService(FakeTransport()),
+        () => media,
+        me: 'me',
+        onUnauthorized: () {},
+      );
+      final model = CallViewModel(calls);
+      addTearDown(model.dispose);
+      addTearDown(calls.dispose);
+      await calls.start(Conversation.fromJson(conversationJson()));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CallView(
+              model: model,
+              people: const {},
+              openConversationId: 'c1',
+              stage: true,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('3 kişi'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('voice-volume-me')), findsNothing);
+      expect(find.byType(Slider), findsNWidgets(2));
+      final slider = tester.widget<Slider>(find.byType(Slider).first);
+      slider.onChanged!(.3);
+      slider.onChangeEnd!(.3);
+      await tester.pump();
+      expect(media.volumes['alice'], .3);
+      expect(calls.participantVolume('bob'), 1);
+      await calls.toggleDeafened();
+      expect(calls.participantVolume('alice'), .3);
+      await calls.toggleDeafened();
+      expect(calls.participantVolume('alice'), .3);
+      await model.setParticipantVolume('me', .2);
+      expect(media.volumes.containsKey('me'), isFalse);
+      await model.setParticipantVolume('alice', .8, expectedCallId: 'old-call');
+      expect(media.volumes['alice'], .3);
+      expect(tester.takeException(), isNull);
+      await calls.leave();
+      await tester.pumpAndSettle();
+      expect(find.text('Görüşme sona erdi.'), findsOneWidget);
+    },
+  );
   for (final size in [const Size(1100, 800), const Size(390, 844)]) {
     testWidgets('stage shows tiles and controls at $size, dock hides', (
       tester,

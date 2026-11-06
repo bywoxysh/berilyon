@@ -14,6 +14,8 @@ abstract class CallsRepository extends ChangeNotifier {
   bool get sharing;
   bool get deafened => false;
   List<MediaParticipant> get participants;
+  double participantVolume(String id) => 1;
+  Future<void> setParticipantVolume(String id, double volume) async {}
   Future<void> start(Conversation conversation);
   Future<void> accept(Call call);
   Future<void> leave();
