@@ -1,0 +1,96 @@
+name: Windows graphics development candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/windows-graphics-control]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-graphics-development
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: flutter/flutter
+          ref: 84fc5cbb223bc12f83d65b647ff8a56caf779ffd
+          path: engine-checkout
+          persist-credentials: false
+      - name: Bootstrap pinned engine dependencies
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio C++ tools missing.' }
+          $depot = Join-Path $env:RUNNER_TEMP 'depot_tools'
+          git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git $depot
+          if ($LASTEXITCODE -ne 0) { throw 'depot_tools clone failed.' }
+          $env:PATH = "$depot;$env:PATH"
+          $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0'
+          $env:GYP_MSVS_OVERRIDE_PATH = ($vs | Select-Object -First 1)
+          $env:WINDOWSSDKDIR = "${env:ProgramFiles(x86)}/Windows Kits/10"
+          $env:DEPOT_TOOLS_UPDATE = '0'
+          "DEPOT_TOOLS_WIN_TOOLCHAIN=0" >> $env:GITHUB_ENV
+          "GYP_MSVS_OVERRIDE_PATH=$env:GYP_MSVS_OVERRIDE_PATH" >> $env:GITHUB_ENV
+          "WINDOWSSDKDIR=$env:WINDOWSSDKDIR" >> $env:GITHUB_ENV
+          "DEPOT_TOOLS_UPDATE=0" >> $env:GITHUB_ENV
+          $depot >> $env:GITHUB_PATH
+          Push-Location engine-checkout
+          try {
+            Copy-Item engine/scripts/standard.gclient .gclient
+            & gclient sync --no-history --jobs 4
+            if ($LASTEXITCODE -ne 0) { throw 'Engine dependency synchronization failed.' }
+          } finally { Pop-Location }
+      - name: Build custom release engine
+        run: ./scripts/engine/build-windows-engine.ps1 -EngineCheckout ./engine-checkout -Jobs 4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qubecord-graphics-engine
+          path: |
+            engine-checkout/engine/src/out/host_release/flutter_windows.dll
+            engine-checkout/engine/src/out/host_release/qubecord-engine.json
+          if-no-files-found: error
+          retention-days: 7
+
+  candidate:
+    needs: engine
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.44.7'
+          channel: stable
+          cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: qubecord-graphics-engine
+          path: graphics-engine
+      - name: Ensure Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          }
+      - name: Test and package candidate without automatic updates
+        run: ./scripts/build-flutter-windows.ps1 -GraphicsEngineDirectory ./graphics-engine -WithoutAutomaticUpdates
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qubecord-graphics-candidate
+          path: dist-release/flutter/windows/preview/*/*-Setup.exe
+          if-no-files-found: error
+          retention-days: 7

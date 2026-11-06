@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "flutter_window.h"
+#include "graphics_settings.h"
 #include "single_instance.h"
 #include "utils.h"
 
@@ -27,6 +28,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
+  qubecord::InitializeGraphics();
   flutter::DartProject project(L"data");
 
   std::vector<std::string> command_line_arguments =

@@ -10,6 +10,7 @@ import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
 import 'update_settings.dart';
 import 'device_settings.dart';
+import 'graphics_settings.dart';
 import 'sound_settings.dart';
 import '../../../data/repositories/notification_sounds.dart';
 import '../view_models/devices_view_model.dart';
@@ -582,6 +583,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           value: widget.model.value.reduceMotion,
           onChanged: widget.model.setReduceMotion,
         ),
+        const GraphicsSettings(),
         if (widget.updates != null) ...[
           const Divider(color: Color(0xff27282e), height: 32),
           UpdateSettings(model: widget.updates!),

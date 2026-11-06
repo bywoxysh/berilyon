@@ -3,6 +3,7 @@
 param(
     [string] $Flutter = 'flutter',
     [string] $Iscc = '',
+    [string] $GraphicsEngineDirectory = '',
     [string] $ApiOrigin = '',
     [string] $UpdateFeed = '',
     [string] $UpdatePublicKey = '',
@@ -152,6 +153,12 @@ try {
             $buildArgs += "--dart-define=QUBECORD_UPDATE_KEY_ID=$UpdateKeyId"
         }
         Invoke-Flutter -FlutterArgs $buildArgs
+        & cmake --build build/windows/x64 --config Release --target qubecord_graphics_settings_test
+        if ($LASTEXITCODE -ne 0) { throw 'Native graphics settings test compilation failed.' }
+        $graphicsTest = @(Get-ChildItem -Path build/windows/x64 -Filter 'qubecord_graphics_settings_test.exe' -Recurse)
+        if ($graphicsTest.Count -ne 1) { throw 'Expected one native graphics settings test executable.' }
+        & $graphicsTest[0].FullName
+        if ($LASTEXITCODE -ne 0) { throw 'Native graphics settings persistence tests failed.' }
         try {
             & cmake --build build/windows/x64 --config Release --target qubecord_voice_filter_test
             $testExe = Get-ChildItem -Path build/windows/x64 -Filter "qubecord_voice_filter_test.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -172,6 +179,27 @@ try {
     New-Item -ItemType Directory -Path $staging | Out-Null
     $bundle = Join-Path $staging 'bundle'
     Copy-Item -LiteralPath $release -Destination $bundle -Recurse
+    if ($GraphicsEngineDirectory) {
+        $engineLock = Get-Content (Join-Path $repo 'scripts/engine/engine-lock.json') -Raw | ConvertFrom-Json
+        $engineMetadata = Get-Content (Join-Path $GraphicsEngineDirectory 'qubecord-engine.json') -Raw | ConvertFrom-Json
+        $patchHash = (Get-FileHash -Algorithm SHA256 (Join-Path $repo 'scripts/engine/windows-software-rendering.patch')).Hash.ToLowerInvariant()
+        if ($engineMetadata.flutterVersion -ne $requiredSdk -or
+            $engineMetadata.frameworkRevision -ne $sdk.frameworkRevision -or
+            $engineMetadata.frameworkRevision -ne $engineLock.frameworkRevision -or
+            $engineMetadata.engineRevision -ne $engineLock.engineRevision -or
+            $engineMetadata.patchVersion -ne 1 -or $engineMetadata.patchSha256 -ne $patchHash) {
+            throw 'Custom engine identity does not match the application SDK and patch.'
+        }
+        foreach ($name in @('flutter_windows.dll')) {
+            $source = Join-Path $GraphicsEngineDirectory $name
+            $expected = $engineMetadata.files.PSObject.Properties[$name].Value
+            if ((Get-FileHash -Algorithm SHA256 $source).Hash.ToLowerInvariant() -ne $expected) {
+                throw "Custom engine hash mismatch: $name"
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $bundle $name) -Force
+        }
+        Copy-Item (Join-Path $GraphicsEngineDirectory 'qubecord-engine.json') -Destination $bundle
+    }
     Get-ChildItem $crt -Filter '*.dll' | Copy-Item -Destination $bundle
     $notices = Get-ChildItem (Join-Path $bundle 'data/flutter_assets') -Filter 'NOTICES*'
     if (-not $notices) { throw 'Flutter dependency license notices are missing from the bundle.' }

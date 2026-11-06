@@ -1,0 +1,64 @@
+--- a/engine/src/flutter/shell/platform/windows/egl/manager.cc
++++ b/engine/src/flutter/shell/platform/windows/egl/manager.cc
+@@ -5,6 +5,10 @@
+ #include "flutter/shell/platform/windows/egl/manager.h"
+ 
+ #include <vector>
++#include <windows.h>
++
++// Capability marker consumed by the QubeCord runner, including release builds.
++extern "C" __declspec(dllexport) int QubeCordGraphicsPatchVersion() { return 1; }
+ 
+ #include "flutter/fml/logging.h"
+ #include "flutter/shell/platform/windows/egl/egl.h"
+@@ -50,8 +54,13 @@
+   // If the request for a low power GPU is provided,
+   // we will attempt to select GPU explicitly, via ANGLE extension
+   // that allows to specify the GPU to use via LUID.
++  char software_env[2] = {};
++  const bool software =
++      ::GetEnvironmentVariableA("QUBECORD_SOFTWARE_RENDERING", software_env,
++                                sizeof(software_env)) == 1 &&
++      software_env[0] == '1';
+   std::optional<LUID> luid = std::nullopt;
+-  switch (gpu_preference) {
++  switch (software ? GpuPreference::NoPreference : gpu_preference) {
+     case GpuPreference::LowPowerPreference:
+       luid = GetLowPowerGpuLuid();
+       break;
+@@ -132,15 +141,31 @@
+       EGL_NONE,
+   };
+ 
++  // Explicit WARP selection retains the ANGLE texture/compositor path while
++  // performing D3D rendering on the CPU. Never fall back to a physical GPU
++  // when the user has disabled hardware acceleration.
++  const EGLint software_display_attributes[] = {
++      EGL_PLATFORM_ANGLE_TYPE_ANGLE,
++      EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE,
++      EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE,
++      EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE,
++      EGL_PLATFORM_ANGLE_ENABLE_AUTOMATIC_TRIM_ANGLE,
++      EGL_TRUE,
++      EGL_NONE,
++  };
+   std::vector<const EGLint*> display_attributes_configs;
+ 
+-  if (luid) {
++  if (luid && !software) {
+     // If LUID value is present, obtain an adapter with that luid.
+     display_attributes_configs.push_back(d3d11_display_attributes_with_luid);
+   }
+-  display_attributes_configs.push_back(d3d11_display_attributes);
+-  display_attributes_configs.push_back(d3d11_fl_9_3_display_attributes);
+-  display_attributes_configs.push_back(d3d11_warp_display_attributes);
++  if (software) {
++    display_attributes_configs.push_back(software_display_attributes);
++  } else {
++    display_attributes_configs.push_back(d3d11_display_attributes);
++    display_attributes_configs.push_back(d3d11_fl_9_3_display_attributes);
++    display_attributes_configs.push_back(d3d11_warp_display_attributes);
++  }
+ 
+   PFNEGLGETPLATFORMDISPLAYEXTPROC egl_get_platform_display_EXT =
+       reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(

@@ -7,6 +7,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "resource.h"
 #include "system_audio_devices.h"
+#include "graphics_settings.h"
 
 namespace {
 constexpr UINT kTrayMessage = WM_APP + 1;
@@ -127,7 +128,25 @@ bool FlutterWindow::OnCreate() {
   window_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-        if (call.method_name() == "getDefaultAudioDevices") {
+        if (call.method_name() == "getGraphicsSettings") {
+          result->Success(flutter::EncodableValue(qubecord::GraphicsStatus()));
+        } else if (call.method_name() == "setHardwareAcceleration") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          if (!args) {
+            result->Error("invalid_argument", "Expected enabled boolean.");
+            return;
+          }
+          const auto it = args->find(flutter::EncodableValue("enabled"));
+          if (it == args->end() || !std::holds_alternative<bool>(it->second)) {
+            result->Error("invalid_argument", "Expected enabled boolean.");
+            return;
+          }
+          if (!qubecord::SaveHardwareAcceleration(std::get<bool>(it->second))) {
+            result->Error("graphics_save_failed", "Graphics setting could not be saved.");
+            return;
+          }
+          result->Success(flutter::EncodableValue(qubecord::GraphicsStatus()));
+        } else if (call.method_name() == "getDefaultAudioDevices") {
           result->Success(flutter::EncodableValue(GetSystemAudioDevices()));
         } else if (call.method_name() == "setFullScreen") {
           const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
