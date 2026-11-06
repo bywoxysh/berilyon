@@ -1,0 +1,50 @@
+name: Rust API
+on:
+  push:
+    paths: ['services/api-rust/**', 'scripts/deploy-rust-api.py', '.github/workflows/rust-api.yml']
+  pull_request:
+    paths: ['services/api-rust/**', 'scripts/deploy-rust-api.py', '.github/workflows/rust-api.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: qubecord_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: qubecord_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U qubecord_test" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      valkey:
+        image: valkey/valkey:8
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: services/api-rust
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install pinned Rust components
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+      - name: Format
+        run: cargo +1.99.1 fmt --check
+      - name: Clippy
+        run: cargo +1.99.1 clippy --locked --all-targets -- -D warnings
+      - name: Unit and isolated API tests
+        env:
+          QUBECORD_ENV_FILE: /tmp/qubecord-rust-ci.env
+        run: |
+          cat > "$QUBECORD_ENV_FILE" <<'CONFIG'
+          DATABASE_URL=postgres://qubecord_test:synthetic-ci-password@127.0.0.1:5432/qubecord_test
+          VALKEY_URL=redis://127.0.0.1:6379/0
+          CONFIG
+          cargo +1.99.1 test --locked -- --include-ignored
+      - name: Release build
+        run: cargo +1.99.1 build --locked --release

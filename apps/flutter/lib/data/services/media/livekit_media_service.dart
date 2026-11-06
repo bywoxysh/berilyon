@@ -13,6 +13,7 @@ import 'noise/voice_filter.dart';
 import 'noise/voice_capture_options.dart';
 import 'noise/microphone_control.dart';
 import 'livekit_devices_service.dart';
+import 'participant_volume.dart';
 
 class LiveKitMediaService extends MediaService {
   LiveKitMediaService(
@@ -48,6 +49,36 @@ class LiveKitMediaService extends MediaService {
   int _generation = 0;
   final _owned = <LocalTrack>{};
   bool _deafened = false;
+  late final _volumes = ParticipantVolumes(
+    () => {
+      for (final p in _room?.remoteParticipants.values ?? <RemoteParticipant>[])
+        p.identity: [
+          for (final pub in p.audioTrackPublications)
+            if (pub.source == TrackSource.microphone &&
+                pub.track is RemoteAudioTrack)
+              pub.track!,
+        ],
+    },
+  );
+  String? _playbackError;
+  @override
+  String? get playbackError => _playbackError;
+  @override
+  double participantVolume(String id) => _volumes.volume(id);
+  @override
+  Future<void> setParticipantVolume(String id, double volume) async {
+    final room = _room;
+    if (_closed ||
+        room == null ||
+        !room.remoteParticipants.values.any((p) => p.identity == id)) {
+      return;
+    }
+    await _volumes.set(id, volume);
+    if (_closed) return;
+    _playbackError = null;
+    notifyListeners();
+  }
+
   @override
   bool get connected => _room?.connectionState == ConnectionState.connected;
   @override
@@ -247,6 +278,17 @@ class LiveKitMediaService extends MediaService {
   void _changed() {
     if (connected) _everConnected = true;
     if (_deafened && !_closed) unawaited(_applyDeafened());
+    if (!_closed) {
+      unawaited(
+        _volumes.sync().catchError((Object _) {
+          if (!_closed) {
+            _playbackError =
+                'Katılımcının ses seviyesi uygulanamadı. Yeniden dene.';
+            notifyListeners();
+          }
+        }),
+      );
+    }
     if (!_closed) notifyListeners();
   }
 
@@ -254,6 +296,7 @@ class LiveKitMediaService extends MediaService {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    _volumes.close();
     _generation++;
     final room = _room;
     _room = null;

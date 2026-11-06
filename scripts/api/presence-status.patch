@@ -1,0 +1,106 @@
+--- a/packages/api/src/server.ts
++++ b/packages/api/src/server.ts
+@@ -15,6 +15,7 @@
+ import { CallService } from './calls.js';
+ import { callView } from './calls.js';
+ import { productRoutes } from './product.js';
++import { presenceRoutes } from './presence.js';
+ 
+ declare module 'fastify' { interface FastifyRequest { identity: Identity | null } }
+ const uuid = z.uuid();
+@@ -169,15 +170,7 @@
+     return { calls:rows.map(callView) };
+   });
+   await productRoutes(app,sql,calls);
+-  app.get('/v1/presence', async request => {
+-    const me = request.identity!.person.id;
+-    const rows = await sql`select distinct person_id as id from qc_members where conversation_id in (select conversation_id from qc_members where person_id=${me})
+-      union select sender_id from qc_relationships where recipient_id=${me}
+-      union select recipient_id from qc_relationships where sender_id=${me}`;
+-    const ids = rows.map(p => String(p.id));
+-    const scores = ids.length ? await cache.zmscore('qc-next:presence',...ids) : [];
+-    return { online:ids.filter((_id,index) => Number(scores[index] ?? 0) > Date.now()-60_000) };
+-  });
++  await presenceRoutes(app, sql, cache, config.sessionHours);
+   app.get('/v1/events', { websocket: true, preValidation: async request => {
+     if (request.headers.origin !== config.origin) throw new Problem(403, 'origin_rejected', 'Use the QubeCord application origin.');
+     request.identity = await authenticate(sql, request.headers.cookie);
+--- a/packages/api/src/events.ts
++++ b/packages/api/src/events.ts
+@@ -55,6 +55,9 @@
+     });
+     socket.on('close', () => {
+       clients!.delete(socket);
++      if (![...clients!.values()].includes(identity.sessionId)) {
++        void this.cache.zrem('qc-next:sessions',identity.sessionId).catch(()=>{});
++      }
+       if (clients!.size === 0) {
+         this.sockets.delete(identity.person.id);
+         this.subscriptions.delete(identity.person.id);
+@@ -71,6 +74,7 @@
+     socket.once('close', () => clearInterval(timer));
+     await this.subscriptions.get(identity.person.id);
+     await this.cache.zadd('qc-next:presence', Date.now(), identity.person.id);
++    await this.cache.zadd('qc-next:sessions', Date.now(), identity.sessionId);
+     if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'ready', version: 1, recover: 'reload' }));
+   }
+   private async checkSessions() {
+@@ -79,6 +83,8 @@
+     try {
+       const rows = await this.sql`select id from qc_sessions where id in ${this.sql(ids)} and expires_at>now()`;
+       const valid = new Set(rows.map(row => String(row.id)));
++      if (valid.size) await this.cache.zadd('qc-next:sessions',...[...valid].flatMap(id=>[Date.now(),id]));
++      await this.cache.zremrangebyscore('qc-next:sessions','-inf',Date.now()-120000);
+       const online = [...this.sockets].filter(([,clients]) => [...clients.values()].some(sessionId => valid.has(sessionId))).map(([personId]) => personId);
+       if (online.length) await this.cache.zadd('qc-next:presence',...online.flatMap(personId => [Date.now(),personId]));
+       await this.cache.zremrangebyscore('qc-next:presence', '-inf', Date.now()-120_000);
+--- /dev/null
++++ b/packages/api/src/presence.ts
+@@ -0,0 +1,47 @@
++import type { FastifyInstance } from 'fastify';
++import type { Redis } from 'ioredis';
++import { z } from 'zod';
++import type { Sql } from './database.js';
++
++export async function presenceRoutes(app: FastifyInstance, sql: Sql, cache: Redis, sessionHours: number) {
++  await sql`create table if not exists qc_presence_preferences (
++    person_id uuid primary key references qc_people(id) on delete cascade,
++    status text not null check (status in ('online','idle','dnd','invisible'))
++  )`;
++  app.post('/v1/me/presence', async request => {
++    const {status} = z.object({status:z.enum(['online','idle','dnd','invisible'])}).strict().parse(request.body);
++    const me = request.identity!.person.id;
++    await sql`insert into qc_presence_preferences(person_id,status) values(${me},${status})
++      on conflict(person_id) do update set status=excluded.status`;
++    return {status};
++  });
++  app.post('/v1/me/activity', async request => {
++    const {inactiveForMs} = z.object({inactiveForMs:z.number().int().min(0).max(300000)}).strict().parse(request.body);
++    await cache.set('qc-next:activity:'+request.identity!.sessionId, String(Date.now()-inactiveForMs), 'EX', sessionHours*3600);
++    return {ok:true};
++  });
++  app.get('/v1/presence', async request => {
++    const me = request.identity!.person.id;
++    const peers = await sql`select distinct person_id as id from qc_members where conversation_id in
++      (select conversation_id from qc_members where person_id=${me})
++      union select sender_id from qc_relationships where recipient_id=${me} and state='accepted'
++      union select recipient_id from qc_relationships where sender_id=${me} and state='accepted'`;
++    const ids = [...new Set([me,...peers.map(p=>String(p.id))])];
++    const people = await sql`select p.id,coalesce(v.status,'online') as status from qc_people p
++      left join qc_presence_preferences v on v.person_id=p.id where p.id in ${sql(ids)}`;
++    const sessions = await sql`select id,person_id from qc_sessions where person_id in ${sql(ids)} and expires_at>now()`;
++    const keys = sessions.map(s=>String(s.id));
++    const live = keys.length ? await cache.zmscore('qc-next:sessions',...keys) : [];
++    const activity = keys.length ? await cache.mget(...keys.map(k=>'qc-next:activity:'+k)) : [];
++    const now = Date.now();
++    const statuses: Record<string,string> = {};
++    for (const p of people) {
++      if (p.status==='invisible') continue;
++      const active = sessions.map((s,i)=>({s,i})).filter(({s,i})=>s.person_id===p.id && Number(live[i]??0)>now-60000);
++      if (!active.length) continue;
++      const awake = active.some(({i})=>activity[i]===null || Number(activity[i])>now-300000);
++      statuses[String(p.id)] = p.status==='online' ? (awake?'online':'idle') : String(p.status);
++    }
++    return {online:Object.keys(statuses),statuses,ownStatus:String(people.find(p=>p.id===me)?.status??'online')};
++  });
++}

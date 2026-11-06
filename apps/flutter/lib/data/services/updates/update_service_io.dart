@@ -213,8 +213,8 @@ class WindowsUpdateService implements UpdateService {
           throw const FormatException('Published build changed');
         }
       }
-      if (next.build < highest) throw const FormatException('Update replay');
       if (next.build <= build) return null;
+      if (next.build < highest) throw const FormatException('Update replay');
       await _watermark.write(
         jsonEncode({'build': next.build, 'sha256': next.sha256}),
       );

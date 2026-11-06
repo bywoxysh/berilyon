@@ -9,6 +9,8 @@ import '../view_models/call_view_model.dart';
 import 'call_controls.dart';
 import 'call_stream_viewer.dart';
 import 'call_widgets.dart';
+import 'participant_volume_control.dart';
+import '../../../ui/core/person_context_menu.dart';
 
 const _maxTiles = 16;
 
@@ -40,38 +42,65 @@ class _CallViewState extends State<CallView> {
       p.local ? 'Sen' : widget.people[p.id]?.name ?? 'Katılımcı';
 
   void _participants() {
+    final callId = widget.model.active?.id;
+    final personMenus = PersonMenuScope.maybeOf(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListenableBuilder(
           listenable: widget.model,
-          builder: (context, _) => ListView.builder(
-            itemCount: widget.model.participants.length,
-            itemBuilder: (context, index) {
-              final p = widget.model.participants[index];
-              return ListTile(
-                leading: Avatar(
-                  person: widget.people[p.id],
-                  label: _name(p),
-                  size: 36,
+          builder: (context, _) => widget.model.active?.id != callId
+              ? const Center(child: Text('Görüşme sona erdi.'))
+              : ListView.builder(
+                  itemCount: widget.model.participants.length,
+                  itemBuilder: (context, index) {
+                    final p = widget.model.participants[index];
+                    return Column(
+                      children: [
+                        PersonContextTarget(
+                          person: widget.people[p.id],
+                          scope: personMenus,
+                          child: ListTile(
+                            leading: Avatar(
+                              person: widget.people[p.id],
+                              label: _name(p),
+                              size: 36,
+                            ),
+                            title: Text(_name(p)),
+                            subtitle: Icon(
+                              p.microphone ? Icons.mic : Icons.mic_off,
+                              size: 16,
+                              color: p.microphone ? null : callRed,
+                            ),
+                            trailing: p.speaking
+                                ? const Icon(
+                                    Icons.graphic_eq,
+                                    color: callGreen,
+                                    semanticLabel: 'Konuşuyor',
+                                  )
+                                : null,
+                          ),
+                        ),
+                        if (!p.local)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+                            child: ParticipantVolumeControl(
+                              key: ValueKey('voice-volume-${p.id}'),
+                              volume: widget.model.participantVolume(p.id),
+                              onChanged: (value) =>
+                                  widget.model.setParticipantVolume(
+                                    p.id,
+                                    value,
+                                    expectedCallId: callId,
+                                  ),
+                            ),
+                          ),
+                        const Divider(height: 1),
+                      ],
+                    );
+                  },
                 ),
-                title: Text(_name(p)),
-                subtitle: Icon(
-                  p.microphone ? Icons.mic : Icons.mic_off,
-                  size: 16,
-                  color: p.microphone ? null : callRed,
-                ),
-                trailing: p.speaking
-                    ? const Icon(
-                        Icons.graphic_eq,
-                        color: callGreen,
-                        semanticLabel: 'Konuşuyor',
-                      )
-                    : null,
-              );
-            },
-          ),
         ),
       ),
     );

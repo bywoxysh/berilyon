@@ -5,11 +5,19 @@ import '../models/conversation.dart';
 import '../models/chat_message.dart';
 import '../models/pending_message.dart';
 import '../models/relationship.dart';
+import '../models/user_presence.dart';
 
 abstract class WorkspaceRepository extends ChangeNotifier {
   List<Conversation> get conversations;
   List<Relationship> get relationships;
   Set<String> get online;
+  Map<String, UserPresence> get statuses => const {};
+  UserPresence get preferredStatus => UserPresence.online;
+  UserPresence get effectiveStatus => preferredStatus;
+  bool get statusBusy => false;
+  Future<void> setStatus(UserPresence status) async {}
+  void recordActivity() {}
+  void checkActivity() {}
   String? get selectedId;
   bool get connected;
   bool get loading;
