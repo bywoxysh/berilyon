@@ -222,6 +222,7 @@ class RemoteCallsRepository extends CallsRepository {
 
   Future<void> _clear() async {
     _generation++;
+    _toggleBusy = false;
     _heartbeat?.cancel();
     _ringDeadline?.cancel();
     _active = null;
@@ -266,14 +267,20 @@ class RemoteCallsRepository extends CallsRepository {
   Future<void> _toggle(Future<void> Function(MediaService) action) async {
     final media = _media;
     if (media == null || _toggleBusy || _phase == 'joining') return;
+    final gen = _generation;
     _toggleBusy = true;
+    _error = null;
     try {
       await action(media);
     } catch (e) {
-      _error = readableProblem(e);
+      if (_valid(gen) && identical(_media, media)) {
+        _error = readableProblem(e);
+      }
     } finally {
-      _toggleBusy = false;
-      _notify();
+      if (_valid(gen) && identical(_media, media)) {
+        _toggleBusy = false;
+        _notify();
+      }
     }
   }
 

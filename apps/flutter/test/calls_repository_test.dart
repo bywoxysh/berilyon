@@ -24,6 +24,36 @@ void main() {
   });
   tearDown(() => calls.dispose());
 
+  test('failed media control can be retried and clears the old error', () async {
+    final delayed = ControlledShareMedia();
+    media = delayed;
+    await calls.start(Conversation.fromJson(conversationJson()));
+    final sharing = calls.toggleSharing(sourceId: 'screen:1');
+    delayed.pending.completeError(StateError('capture failed'));
+    await sharing;
+    expect(calls.error, isNotNull);
+    delayed.pending = Completer<void>()..complete();
+    await calls.toggleSharing(sourceId: 'screen:1');
+    expect(calls.error, isNull);
+    expect(calls.sharing, isTrue);
+  });
+
+  test('old capture failure cannot block or change a new call', () async {
+    final oldMedia = ControlledShareMedia();
+    media = oldMedia;
+    await calls.start(Conversation.fromJson(conversationJson()));
+    final oldToggle = calls.toggleSharing(sourceId: 'screen:1');
+    await calls.leave();
+    media = FakeMedia();
+    await calls.start(Conversation.fromJson(conversationJson()));
+    await calls.toggleCamera();
+    expect(calls.camera, isTrue);
+    oldMedia.pending.completeError(StateError('old permission failure'));
+    await oldToggle;
+    expect(calls.error, isNull);
+    expect(calls.active, isNotNull);
+  });
+
   test('accepted API state wins over an older ringing event', () async {
     final json = callJson()..['initiatorId'] = 'other';
     calls.receive({
@@ -174,5 +204,14 @@ class DelayedCloseMedia extends FakeMedia {
   Future<void> close() async {
     await closing.future;
     await super.close();
+  }
+}
+
+class ControlledShareMedia extends FakeMedia {
+  Completer<void> pending = Completer<void>();
+  @override
+  Future<void> setSharing(bool enabled, {String? sourceId}) async {
+    await pending.future;
+    await super.setSharing(enabled, sourceId: sourceId);
   }
 }

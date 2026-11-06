@@ -208,10 +208,10 @@ class LiveKitMediaService extends MediaService {
     return _change(
       (p) => p.setScreenShareEnabled(
         enabled,
-        captureScreenAudio: false,
+        captureScreenAudio: kIsWeb,
         screenShareCaptureOptions: ScreenShareCaptureOptions(
           sourceId: kIsWeb ? null : sourceId,
-          captureScreenAudio: false,
+          captureScreenAudio: kIsWeb,
           params: VideoParametersPresets.screenShareH1080FPS30,
           maxFrameRate: 30,
         ),

@@ -12,7 +12,11 @@ Sistem sesi bu akışa dahil değildir. Mikrofon sesi ayrı görüşme yayınıd
 Düğmeye yeniden basmak ekran yayınını durdurur; görüşmeden ayrılmak medya
 oturumunu kapatır. Kapanan pencere/yakalama izin hatası SDK üzerinden bildirilir.
 
-Web, tarayıcının mevcut ekran seçicisini kullanır. Mobil, macOS ve Linux için
+Web, tarayıcının mevcut ekran seçicisini kullanır ve paylaşım sesini de ister.
+Sesin sağlanması tarayıcıya, işletim sistemine, seçilen kaynağa ve kullanıcının
+seçicide ses paylaşımını onaylamasına bağlıdır; tüm ekranlar için garanti
+edilmez. Windows yerel istemcide sistem sesi halen dahil değildir.
+Mobil, macOS ve Linux için
 izin/kaynak seçimi ayrı hazırlanmadığından bu değişiklik bu platformları etkin
 ürün desteği olarak sunmaz.
 
