@@ -11,6 +11,14 @@ if ($Jobs -lt 1 -or $Jobs -gt 64) { throw 'Jobs must be between 1 and 64.' }
 $lock = Get-Content (Join-Path $PSScriptRoot 'engine-lock.json') -Raw | ConvertFrom-Json
 $checkout = (Resolve-Path $EngineCheckout).Path
 $patch = Join-Path $PSScriptRoot 'windows-software-rendering.patch'
+# Pinned Flutter tools call git.bat explicitly. Current depot_tools no longer
+# supplies it, while Git for Windows supplies git.exe. Keep this shim local.
+$compat = Join-Path ([IO.Path]::GetTempPath()) ('qubecord-engine-git-' + [Guid]::NewGuid().ToString('N'))
+$previousPath = $env:PATH
+$gitExe = (Get-Command git.exe -ErrorAction Stop).Source
+New-Item -ItemType Directory -Path $compat | Out-Null
+Set-Content -Encoding ascii (Join-Path $compat 'git.bat') ("@echo off`r`n" + '"' + $gitExe + '" %*' + "`r`n")
+$env:PATH = "$compat;$env:PATH"
 Push-Location $checkout
 try {
     $head = (& git rev-parse HEAD).Trim()
@@ -50,4 +58,8 @@ try {
         } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $output 'qubecord-engine.json')
         Write-Host "Custom graphics engine prepared: $output"
     } finally { Pop-Location }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    $env:PATH = $previousPath
+    Remove-Item -LiteralPath $compat -Recurse -Force
+}
