@@ -18,9 +18,9 @@ int main() {
   check(!qubecord::SaveHardwareAcceleration(false, key.c_str()),
         "Stock engine must reject writes");
   qubecord::graphics_supported = true;
+  qubecord::graphics_active = true;
   check(qubecord::SaveHardwareAcceleration(false, key.c_str()), "Disable write failed");
   check(!qubecord::ReadHardwareAcceleration(key.c_str()), "Disable did not persist");
-  qubecord::graphics_active = true;
   check(qubecord::graphics_active, "Saving must not change the running mode");
   check(qubecord::SaveHardwareAcceleration(true, key.c_str()), "Enable write failed");
   check(qubecord::ReadHardwareAcceleration(key.c_str()), "Enable did not persist");
