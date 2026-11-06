@@ -1,3 +1,4 @@
+import '../data/models/user_presence.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -141,6 +142,7 @@ class WorkspaceScope {
       onRecovered: calls.recover,
     );
     workspace = WorkspaceViewModel(repository);
+    repository.addListener(_presenceSoundsChanged);
     _screenSources = ScreenSourcesRepository(DesktopScreenSourcesService());
     call = CallViewModel(calls, sourceRepository: _screenSources);
     _updates = d.updatesRepository;
@@ -157,6 +159,8 @@ class WorkspaceScope {
   late final UpdateRepository _updates;
   late final NotificationSounds _sounds;
   late final PreferencesRepository _preferences;
+  void _presenceSoundsChanged() =>
+      _sounds.setDoNotDisturb(repository.preferredStatus == UserPresence.dnd);
   void _audioPreferencesChanged() =>
       unawaited(calls.updateAudioPreferences(_preferences.value));
   void _callSoundsChanged() => _sounds.updateCall(
@@ -194,6 +198,7 @@ class WorkspaceScope {
     // Keep the restart lock until local media teardown has finished on logout.
     _updates.protect(this, true);
     unawaited(calls.leave().whenComplete(() => _updates.protect(this, false)));
+    repository.removeListener(_presenceSoundsChanged);
     workspace.dispose();
     call.dispose();
     _screenSources.dispose();

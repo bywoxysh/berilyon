@@ -1,3 +1,4 @@
+import '../../../data/models/user_presence.dart';
 import 'dart:async';
 
 import 'friend_search_action.dart';
@@ -666,6 +667,26 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               onPressed: _settings,
               icon: const Icon(Icons.settings_outlined, size: 20),
             ),
+            PopupMenuButton<UserPresence>(
+              tooltip: 'Durumunu değiştir',
+              enabled: !vm.statusBusy,
+              onSelected: vm.setStatus,
+              icon: Icon(
+                Icons.circle,
+                size: 16,
+                color: _presenceColor(vm.effectiveStatus),
+              ),
+              itemBuilder: (_) => [
+                for (final status in UserPresence.values.where(
+                  (s) => s != UserPresence.offline,
+                ))
+                  CheckedPopupMenuItem(
+                    value: status,
+                    checked: vm.preferredStatus == status,
+                    child: Text(status.label),
+                  ),
+              ],
+            ),
             InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: _profile,
@@ -853,7 +874,19 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             _scope.call.incoming == null,
         hasVolume: _hasPersonVolume,
         onAction: _personAction,
-        child: scaffold,
+        child: Listener(
+          onPointerDown: (_) => vm.recordActivity(),
+          onPointerHover: (_) => vm.recordActivity(),
+          onPointerMove: (_) => vm.recordActivity(),
+          onPointerSignal: (_) => vm.recordActivity(),
+          child: Focus(
+            onKeyEvent: (_, _) {
+              vm.recordActivity();
+              return KeyEventResult.ignored;
+            },
+            child: scaffold,
+          ),
+        ),
       );
     },
   );
@@ -902,61 +935,55 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   }
 
   Widget _rightSidebar(WorkspaceViewModel vm, Person me) {
-    final onlineCount = vm.online.length;
+    final friends = vm.friends(me.id);
+    final online = friends
+        .where((p) => vm.presenceFor(p.id) != UserPresence.offline)
+        .length;
     return Material(
       color: QubeStyle.of(context).panel,
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        padding: const EdgeInsets.all(12),
         children: [
-          Row(
-            children: [
-              Text(
-                'Çevrimiçi',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white.withValues(alpha: 0.7),
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '$onlineCount',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.4),
-                ),
-              ),
-            ],
+          Text(
+            'Arkadaşlar • $online çevrimiçi / ${friends.length}',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Şu anda çevrimiçi arkadaşın yok.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.4),
+          if (friends.isEmpty)
+            const Text(
+              'Henüz eklenmiş arkadaşın yok. Arkadaşlar bölümünden istek gönderebilirsin.',
             ),
-          ),
-          const SizedBox(height: 28),
-          Text(
-            'Son Aktiviteler',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Colors.white.withValues(alpha: 0.7),
+          for (final person in friends)
+            PersonContextTarget(
+              person: person,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Avatar(person: person, size: 32),
+                title: Text(
+                  person.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(vm.presenceFor(person.id).label),
+                trailing: Icon(
+                  Icons.circle,
+                  size: 10,
+                  color: _presenceColor(vm.presenceFor(person.id)),
+                ),
+                onTap: () => _personAction(person, PersonMenuAction.message),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Henüz bir aktivite yok.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.4),
-            ),
-          ),
         ],
       ),
     );
   }
+
+  Color _presenceColor(UserPresence status) => switch (status) {
+    UserPresence.online => Colors.green,
+    UserPresence.idle => Colors.amber,
+    UserPresence.dnd => Colors.redAccent,
+    _ => Colors.grey,
+  };
 
   Widget _sidebar(WorkspaceViewModel vm, Person me) {
     final isHome = widget.path == '/home';
@@ -1600,7 +1627,6 @@ class _FriendsViewState extends State<_FriendsView> {
               else
                 ...activeList.map((r) {
                   final p = r.from.id == widget.me.id ? r.to : r.from;
-                  final isOnline = widget.model.online.contains(p.id);
                   return PersonContextTarget(
                     person: p,
                     child: Container(
@@ -1640,7 +1666,7 @@ class _FriendsViewState extends State<_FriendsView> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${p.tag} · ${isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}',
+                                    '${p.tag} · ${widget.model.presenceFor(p.id).label}',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.white.withValues(
