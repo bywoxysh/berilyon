@@ -1,0 +1,63 @@
+name: Windows test build status
+on:
+  push:
+    branches: [ci/windows-status-38]
+    paths: [.github/workflows/windows-test-status.yml]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  report:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STATUS_REF: tags/windows-test-monitor-38
+    steps:
+      - name: Report isolated Windows build result
+        shell: python
+        run: |
+          import datetime, json, os, subprocess, time
+          repo = os.environ['GH_REPO']
+          ref = os.environ['STATUS_REF']
+          def api(path, data=None, method=None):
+              command = ['gh', 'api', f'repos/{repo}/{path}']
+              if method:
+                  command += ['--method', method]
+              if data is not None:
+                  command += ['--input', '-']
+              result = subprocess.run(command, input=json.dumps(data) if data is not None else None,
+                  text=True, capture_output=True, check=True)
+              return json.loads(result.stdout)
+          for attempt in range(30):
+              runs = api('actions/workflows/windows-exe.yml/runs?branch=build%2Fwindows-0.1.1-38&per_page=1')['workflow_runs']
+              if not runs:
+                  report = {'status': 'no_run_found'}
+              else:
+                  run = runs[0]
+                  jobs = api(f"actions/runs/{run['id']}/jobs")['jobs']
+                  report = {k: run.get(k) for k in ['id', 'status', 'conclusion', 'html_url', 'head_sha']}
+                  report['jobs'] = [{k: job.get(k) for k in ['id', 'name', 'status', 'conclusion']} |
+                      {'activeSteps': [s['name'] for s in job['steps'] if s['status'] == 'in_progress'],
+                       'failedSteps': [s['name'] for s in job['steps'] if s['conclusion'] == 'failure']}
+                      for job in jobs]
+                  if run['status'] == 'completed' and run['conclusion'] != 'success':
+                      logs = subprocess.run(['gh', 'run', 'view', str(run['id']), '--log-failed'],
+                          text=True, capture_output=True)
+                      report['failedLogTail'] = logs.stdout[-12000:]
+              print(json.dumps(report), flush=True)
+              tag = api('git/tags', {'tag': ref.split('/')[-1], 'message': json.dumps(report),
+                  'object': os.environ['GITHUB_SHA'], 'type': 'commit',
+                  'tagger': {'name': 'github-actions[bot]',
+                      'email': '41898282+github-actions[bot]@users.noreply.github.com',
+                      'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}})
+              try:
+                  api(f'git/refs/{ref}', {'sha': tag['sha'], 'force': True}, 'PATCH')
+              except subprocess.CalledProcessError:
+                  api('git/refs', {'ref': 'refs/' + ref, 'sha': tag['sha']})
+              if report['status'] in ['completed', 'no_run_found']:
+                  break
+              time.sleep(30)
