@@ -66,10 +66,9 @@ jobs:
           "WINDOWSSDKDIR=$env:WINDOWSSDKDIR" >> $env:GITHUB_ENV
           "DEPOT_TOOLS_UPDATE=0" >> $env:GITHUB_ENV
           $depot >> $env:GITHUB_PATH
+          Copy-Item scripts/engine/ci.gclient engine-checkout/.gclient
           Push-Location engine-checkout
           try {
-            Copy-Item engine/scripts/standard.gclient .gclient
-            Add-Content .gclient "`nsolutions[0]['custom_vars'] = {'setup_githooks': False}"
             & gclient sync --no-history --jobs 4
             if ($LASTEXITCODE -ne 0) { throw 'Engine dependency synchronization failed.' }
           } finally { Pop-Location }
