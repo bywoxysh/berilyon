@@ -391,7 +391,10 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     try {
       await showDialog<void>(
         context: context,
-        builder: (_) => PersonProfileDialog(model: model),
+        builder: (_) => PersonProfileDialog(
+          model: model,
+          online: _scope.workspace.online.contains(person.id),
+        ),
       );
     } finally {
       model.dispose();

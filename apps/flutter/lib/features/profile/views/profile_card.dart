@@ -1,0 +1,559 @@
+import 'package:flutter/material.dart';
+
+import '../../../data/models/person.dart';
+import '../../../ui/core/avatar.dart';
+import '../../../ui/core/bounded_memory_image.dart';
+import '../../../ui/core/data_image.dart';
+
+const _cardTop = Color(0xff1c1349);
+const _cardBottom = Color(0xff110a2e);
+const _violet = Color(0xff8b5cf6);
+const _pink = Color(0xffd946ef);
+const _blue = Color(0xff3b82f6);
+const _online = Color(0xff22c55e);
+
+/// Yeni profil kartı: cam görünümlü, üstte banner, solda banner'a binen yuvarlak
+/// avatar (çevrimiçi noktasıyla), yanında isim hapı; altında [children].
+///
+/// Düzenleme işlevleri verilirse (kendi profilin) banner'ın sağ üstünde kalem
+/// düğmesi ve avatara basınca "değiştir / kaldır" menüsü çıkar.
+class ProfileCard extends StatelessWidget {
+  const ProfileCard({
+    super.key,
+    required this.person,
+    this.online = false,
+    this.onClose,
+    this.onEditBanner,
+    this.onRemoveBanner,
+    this.onEditAvatar,
+    this.onRemoveAvatar,
+    this.children = const [],
+  });
+
+  final Person person;
+  final bool online;
+  final VoidCallback? onClose;
+  final VoidCallback? onEditBanner, onRemoveBanner;
+  final VoidCallback? onEditAvatar, onRemoveAvatar;
+  final List<Widget> children;
+
+  static const bannerHeight = 150.0;
+  static const avatarSize = 128.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final bannerBytes = decodeDataImage(person.banner);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(40),
+        boxShadow: [
+          BoxShadow(
+            color: _violet.withValues(alpha: 0.35),
+            blurRadius: 60,
+            spreadRadius: 2,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 40,
+            offset: const Offset(0, 18),
+          ),
+        ],
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(1.6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(40),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.55),
+              _violet.withValues(alpha: 0.5),
+              _blue.withValues(alpha: 0.6),
+              _pink.withValues(alpha: 0.85),
+            ],
+            stops: const [0, 0.3, 0.65, 1],
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(38.4),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [_cardTop, _cardBottom],
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(context, bannerBytes),
+                if (children.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  )
+                else
+                  const SizedBox(height: 14),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, List<int>? bannerBytes) {
+    final editable = onEditAvatar != null;
+    return SizedBox(
+      height: bannerHeight + avatarSize / 2 + 26,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: bannerHeight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (bannerBytes != null)
+                  BoundedMemoryImage(
+                    bytes: decodeDataImage(person.banner)!,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    playback: GifPlayback.always,
+                    fallback: const _DefaultBanner(),
+                  )
+                else
+                  const _DefaultBanner(),
+                // Banner'ın alt kenarında ince ışıklı çizgi.
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ColoredBox(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    child: const SizedBox(width: double.infinity, height: 1.5),
+                  ),
+                ),
+                if (onClose != null)
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: _RoundButton(
+                        icon: Icons.close,
+                        tooltip: 'Kapat',
+                        onPressed: onClose!,
+                      ),
+                    ),
+                  ),
+                if (onEditBanner != null)
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: _EditMenu(
+                        tooltip: 'Banner’ı düzenle',
+                        changeLabel: 'Banner’ı değiştir',
+                        removeLabel: 'Banner’ı kaldır',
+                        onChange: onEditBanner!,
+                        onRemove: bannerBytes != null ? onRemoveBanner : null,
+                        child: const _RoundButton(
+                          icon: Icons.edit,
+                          tooltip: 'Banner’ı düzenle',
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // Banner'a binen avatar + çevrimiçi noktası.
+          Positioned(
+            left: 22,
+            top: bannerHeight - avatarSize / 2,
+            child: _EditMenu(
+              tooltip: 'Fotoğrafı düzenle',
+              changeLabel: 'Fotoğrafı değiştir',
+              removeLabel: 'Fotoğrafı kaldır',
+              onChange: onEditAvatar,
+              onRemove: person.avatar != null ? onRemoveAvatar : null,
+              child: _AvatarWithDot(
+                person: person,
+                online: online,
+                editable: editable,
+              ),
+            ),
+          ),
+          // İsim hapı: avatarın sağında, bannerın altında.
+          Positioned(
+            left: 22 + avatarSize + 18,
+            right: 20,
+            top: bannerHeight + 20,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _NamePill(name: person.name),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DefaultBanner extends StatelessWidget {
+  const _DefaultBanner();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff7c3aed), Color(0xff4f46e5), Color(0xff2563eb)],
+      ),
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0.85, 0.9),
+          radius: 0.9,
+          colors: [Color(0xccd946ef), Color(0x00d946ef)],
+        ),
+      ),
+    ),
+  );
+}
+
+class _AvatarWithDot extends StatelessWidget {
+  const _AvatarWithDot({
+    required this.person,
+    required this.online,
+    required this.editable,
+  });
+
+  final Person person;
+  final bool online, editable;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = ProfileCard.avatarSize;
+    return MouseRegion(
+      cursor: editable ? SystemMouseCursors.click : MouseCursor.defer,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _cardTop,
+              border: Border.all(color: _violet, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: _violet.withValues(alpha: 0.5),
+                  blurRadius: 22,
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: Avatar(
+                person: person,
+                size: size - 14,
+                playback: GifPlayback.always,
+              ),
+            ),
+          ),
+          if (online)
+            Positioned(
+              right: 4,
+              bottom: 8,
+              child: Container(
+                key: const ValueKey('profile-online-dot'),
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: _online,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _cardTop, width: 4),
+                ),
+              ),
+            ),
+          if (editable)
+            Positioned(
+              right: 0,
+              top: 4,
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: _violet,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _cardTop, width: 2),
+                ),
+                child: const Icon(
+                  Icons.camera_alt_outlined,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NamePill extends StatelessWidget {
+  const _NamePill({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(1.4),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(30),
+      gradient: LinearGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0.5),
+          _violet.withValues(alpha: 0.6),
+          _pink.withValues(alpha: 0.5),
+        ],
+      ),
+      boxShadow: [
+        BoxShadow(color: _violet.withValues(alpha: 0.35), blurRadius: 18),
+      ],
+    ),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28.6),
+        color: const Color(0xff241a5c),
+      ),
+      child: Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          fontStyle: FontStyle.italic,
+          letterSpacing: -0.3,
+        ),
+      ),
+    ),
+  );
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.tooltip,
+    this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: Material(
+      color: const Color(0xff1c1349).withValues(alpha: 0.78),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: 46,
+          child: Icon(icon, color: Colors.white, size: 21),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Basınca "değiştir / kaldır" menüsü açan sarmalayıcı.
+class _EditMenu extends StatelessWidget {
+  const _EditMenu({
+    required this.tooltip,
+    required this.changeLabel,
+    required this.removeLabel,
+    required this.onChange,
+    required this.onRemove,
+    required this.child,
+  });
+
+  final String tooltip, changeLabel, removeLabel;
+  final VoidCallback? onChange, onRemove;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = onChange;
+    if (change == null) return child;
+    return PopupMenuButton<String>(
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      color: const Color(0xff1c1349),
+      onSelected: (v) => v == 'remove' ? onRemove?.call() : change(),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'change', child: Text(changeLabel)),
+        if (onRemove != null)
+          PopupMenuItem(value: 'remove', child: Text(removeLabel)),
+      ],
+      child: child,
+    );
+  }
+}
+
+/// Cam görünümlü bölüm kutusu ("Hakkımda" vb.).
+class ProfilePanel extends StatelessWidget {
+  const ProfilePanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: padding,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.07),
+          _violet.withValues(alpha: 0.14),
+        ],
+      ),
+      border: Border.all(color: _violet.withValues(alpha: 0.38)),
+    ),
+    child: child,
+  );
+}
+
+/// "Hakkımda" kutusu: simge, başlık, metin ve isteğe bağlı kalem düğmesi.
+class ProfileInfoPanel extends StatelessWidget {
+  const ProfileInfoPanel({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.child,
+    this.onEdit,
+  });
+
+  final String title;
+  final IconData icon;
+  final Widget child;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) => ProfilePanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 22, color: const Color(0xffc4b5fd)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (onEdit != null)
+              IconButton(
+                tooltip: '$title düzenle',
+                visualDensity: VisualDensity.compact,
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit, size: 18, color: Colors.white),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Padding(padding: const EdgeInsets.only(left: 34), child: child),
+      ],
+    ),
+  );
+}
+
+/// Küçük bilgi kutusu: simge, etiket ve değer ("Kullanıcı ID", "Katılım Tarihi").
+class ProfileStatTile extends StatelessWidget {
+  const ProfileStatTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onTap,
+    this.tapTooltip,
+  });
+
+  final IconData icon;
+  final String label, value;
+  final VoidCallback? onTap;
+  final String? tapTooltip;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tapTooltip ?? '',
+    child: InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: onTap,
+      child: ProfilePanel(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 30, color: const Color(0xffa78bfa)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
