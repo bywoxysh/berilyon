@@ -1,3 +1,4 @@
+import '../../../ui/core/person_context_menu.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/person.dart';
@@ -301,9 +302,16 @@ class _ChatViewState extends State<ChatView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          c.title(widget.me.id),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        PersonContextTarget(
+                          person: c.kind == 'direct'
+                              ? c.members
+                                    .where((p) => p.id != widget.me.id)
+                                    .firstOrNull
+                              : null,
+                          child: Text(
+                            c.title(widget.me.id),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
                         Text(
                           c.kind == 'group'

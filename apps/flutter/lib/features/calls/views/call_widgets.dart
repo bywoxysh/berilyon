@@ -1,3 +1,4 @@
+import '../../../ui/core/person_context_menu.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/media_participant.dart';
@@ -75,102 +76,105 @@ class CallTile extends StatelessWidget {
     final style = QubeStyle.of(context);
     final radius = BorderRadius.circular(style.radius.clamp(8.0, 16.0));
     final handle = screen ? participant.screenHandle : participant.videoHandle;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final shortSide = box.biggest.shortestSide.isFinite
-            ? box.biggest.shortestSide
-            : 120.0;
-        final avatarSize = (shortSide * .42).clamp(32.0, 96.0).toDouble();
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: screen
-                ? Colors.black
-                : Color.lerp(style.panel, Colors.black, .2),
-            borderRadius: radius,
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ClipRRect(
-                borderRadius: radius,
-                child: handle != null
-                    ? VideoSurface(handle: handle)
-                    : Center(
-                        child: Avatar(
-                          person: person,
-                          label: name,
-                          size: avatarSize,
-                          playNow: participant.speaking,
-                        ),
-                      ),
-              ),
-              Positioned(
-                left: 8,
-                bottom: 8,
-                right: 8,
-                child: Align(
-                  alignment: Alignment.bottomLeft,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: .6),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (screen) ...[
-                            const Icon(
-                              Icons.screen_share,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 5),
-                          ],
-                          Flexible(
-                            child: Text(
-                              screen ? '$name • Ekran' : name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compact ? 11 : 13,
-                              ),
-                            ),
+    return PersonContextTarget(
+      person: screen ? null : person,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final shortSide = box.biggest.shortestSide.isFinite
+              ? box.biggest.shortestSide
+              : 120.0;
+          final avatarSize = (shortSide * .42).clamp(32.0, 96.0).toDouble();
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: screen
+                  ? Colors.black
+                  : Color.lerp(style.panel, Colors.black, .2),
+              borderRadius: radius,
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ClipRRect(
+                  borderRadius: radius,
+                  child: handle != null
+                      ? VideoSurface(handle: handle)
+                      : Center(
+                          child: Avatar(
+                            person: person,
+                            label: name,
+                            size: avatarSize,
+                            playNow: participant.speaking,
                           ),
-                          if (!screen && !participant.microphone) ...[
-                            const SizedBox(width: 5),
-                            const Icon(
-                              Icons.mic_off,
-                              size: 13,
-                              color: Color(0xFFFF8A8A),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
                 ),
-              ),
-              if (participant.speaking && !screen)
-                Positioned.fill(
-                  child: IgnorePointer(
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  right: 8,
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: Border.all(color: callGreen, width: 3),
+                        color: Colors.black.withValues(alpha: .6),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (screen) ...[
+                              const Icon(
+                                Icons.screen_share,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            Flexible(
+                              child: Text(
+                                screen ? '$name • Ekran' : name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: compact ? 11 : 13,
+                                ),
+                              ),
+                            ),
+                            if (!screen && !participant.microphone) ...[
+                              const SizedBox(width: 5),
+                              const Icon(
+                                Icons.mic_off,
+                                size: 13,
+                                color: Color(0xFFFF8A8A),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
-        );
-      },
+                if (participant.speaking && !screen)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: radius,
+                          border: Border.all(color: callGreen, width: 3),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

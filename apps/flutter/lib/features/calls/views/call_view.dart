@@ -10,6 +10,7 @@ import 'call_controls.dart';
 import 'call_stream_viewer.dart';
 import 'call_widgets.dart';
 import 'participant_volume_control.dart';
+import '../../../ui/core/person_context_menu.dart';
 
 const _maxTiles = 16;
 
@@ -42,6 +43,7 @@ class _CallViewState extends State<CallView> {
 
   void _participants() {
     final callId = widget.model.active?.id;
+    final personMenus = PersonMenuScope.maybeOf(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -56,25 +58,29 @@ class _CallViewState extends State<CallView> {
                     final p = widget.model.participants[index];
                     return Column(
                       children: [
-                        ListTile(
-                          leading: Avatar(
-                            person: widget.people[p.id],
-                            label: _name(p),
-                            size: 36,
+                        PersonContextTarget(
+                          person: widget.people[p.id],
+                          scope: personMenus,
+                          child: ListTile(
+                            leading: Avatar(
+                              person: widget.people[p.id],
+                              label: _name(p),
+                              size: 36,
+                            ),
+                            title: Text(_name(p)),
+                            subtitle: Icon(
+                              p.microphone ? Icons.mic : Icons.mic_off,
+                              size: 16,
+                              color: p.microphone ? null : callRed,
+                            ),
+                            trailing: p.speaking
+                                ? const Icon(
+                                    Icons.graphic_eq,
+                                    color: callGreen,
+                                    semanticLabel: 'Konuşuyor',
+                                  )
+                                : null,
                           ),
-                          title: Text(_name(p)),
-                          subtitle: Icon(
-                            p.microphone ? Icons.mic : Icons.mic_off,
-                            size: 16,
-                            color: p.microphone ? null : callRed,
-                          ),
-                          trailing: p.speaking
-                              ? const Icon(
-                                  Icons.graphic_eq,
-                                  color: callGreen,
-                                  semanticLabel: 'Konuşuyor',
-                                )
-                              : null,
                         ),
                         if (!p.local)
                           Padding(

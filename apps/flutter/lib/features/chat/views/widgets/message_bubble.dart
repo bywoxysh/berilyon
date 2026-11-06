@@ -1,3 +1,4 @@
+import '../../../../ui/core/person_context_menu.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -148,9 +149,12 @@ class MessageBubble extends StatelessWidget {
       spacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          author?.name ?? 'Kullanıcı',
-          style: TextStyle(fontWeight: FontWeight.w600, color: style.text),
+        PersonContextTarget(
+          person: author,
+          child: Text(
+            author?.name ?? 'Kullanıcı',
+            style: TextStyle(fontWeight: FontWeight.w600, color: style.text),
+          ),
         ),
         if (time != null)
           Text(

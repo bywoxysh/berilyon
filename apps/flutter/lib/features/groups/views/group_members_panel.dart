@@ -1,3 +1,4 @@
+import '../../../ui/core/person_context_menu.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/conversation.dart';
@@ -92,56 +93,59 @@ class GroupMembersPanel extends StatelessWidget {
 
   Widget _row(QubeStyle style, Person person) {
     final isMe = person.id == me.id;
-    return InkWell(
-      onTap: onProfile != null && !isMe ? () => onProfile!(person) : null,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Row(
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Avatar(person: person, size: 40),
-                if (online.contains(person.id))
-                  Positioned(
-                    right: -1,
-                    bottom: -1,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: Colors.green,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: style.panel, width: 2),
+    return PersonContextTarget(
+      person: person,
+      child: InkWell(
+        onTap: onProfile != null && !isMe ? () => onProfile!(person) : null,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Row(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Avatar(person: person, size: 40),
+                  if (online.contains(person.id))
+                    Positioned(
+                      right: -1,
+                      bottom: -1,
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: Colors.green,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: style.panel, width: 2),
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isMe ? '${person.name} (sen)' : person.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: style.text,
-                    ),
-                  ),
-                  Text(
-                    group.ownerId == person.id ? 'Kurucu' : 'Üye',
-                    style: TextStyle(fontSize: 12, color: style.text2),
-                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isMe ? '${person.name} (sen)' : person.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: style.text,
+                      ),
+                    ),
+                    Text(
+                      group.ownerId == person.id ? 'Kurucu' : 'Üye',
+                      style: TextStyle(fontSize: 12, color: style.text2),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
