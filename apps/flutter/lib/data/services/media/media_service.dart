@@ -12,6 +12,7 @@ abstract class MediaService extends ChangeNotifier {
   bool get sharing;
   List<MediaParticipant> get participants;
   double participantVolume(String id) => 1;
+  double get maximumParticipantVolume => 1;
   String? get playbackError => null;
   Future<void> setParticipantVolume(String id, double volume) async {
     throw UnsupportedError('Participant volume is unavailable.');

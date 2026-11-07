@@ -14,6 +14,7 @@ import '../core/session/session_store_factory.dart';
 import '../core/realtime/events_client.dart';
 import '../data/models/person.dart';
 import '../data/repositories/preferences_repository.dart';
+import '../data/repositories/media_preferences_repository.dart';
 import '../data/repositories/notification_sounds.dart';
 import '../data/services/notification_audio.dart';
 import '../data/services/preferences_service.dart';
@@ -72,7 +73,13 @@ class AppDependencies {
       PlayerNotificationAudio(),
     );
     devicesService = LiveKitDevicesService();
-    devicesRepository = DevicesRepository(devicesService);
+    mediaPreferences = MediaPreferencesRepository(
+      LocalPreferencesService.media(),
+    );
+    devicesRepository = DevicesRepository(
+      devicesService,
+      preferences: mediaPreferences,
+    );
     devices = DevicesViewModel(devicesRepository);
     updatesRepository = UpdateRepository(createUpdateService());
     updates = UpdateViewModel(updatesRepository);
@@ -90,6 +97,7 @@ class AppDependencies {
   late final PreferencesViewModel preferences;
   late final NotificationSounds sounds;
   late final LiveKitDevicesService devicesService;
+  late final MediaPreferencesRepository mediaPreferences;
   late final DevicesRepository devicesRepository;
   late final DevicesViewModel devices;
   late final UpdateRepository updatesRepository;
@@ -121,8 +129,11 @@ class WorkspaceScope {
         d.config,
         devices: d.devicesService,
         audioPreferences: d.preferencesRepository.value,
+        initialParticipantVolumes: d.mediaPreferences.volumes(me.id),
+        prepareDevices: d.devicesRepository.prepareForCall,
       ),
       me: me.id,
+      preferences: d.mediaPreferences,
       onUnauthorized: () =>
           unawaited(d.session.expire().catchError((Object _) {})),
     );

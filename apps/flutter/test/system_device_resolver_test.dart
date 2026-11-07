@@ -64,6 +64,16 @@ void main() {
     );
   });
   test(
+    'Windows endpoint matching tolerates device ID case differences',
+    () async {
+      microphone = 'SYSTEM-MIC';
+      expect(
+        (await resolver.resolve(MediaDeviceKind.microphone, devices))?.id,
+        'system-mic',
+      );
+    },
+  );
+  test(
     'missing defaults cannot silently route to an unintended device',
     () async {
       microphone = 'unplugged';

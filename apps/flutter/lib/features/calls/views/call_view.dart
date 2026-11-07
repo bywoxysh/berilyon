@@ -88,6 +88,8 @@ class _CallViewState extends State<CallView> {
                             child: ParticipantVolumeControl(
                               key: ValueKey('voice-volume-${p.id}'),
                               volume: widget.model.participantVolume(p.id),
+                              maximumVolume:
+                                  widget.model.maximumParticipantVolume,
                               onChanged: (value) =>
                                   widget.model.setParticipantVolume(
                                     p.id,

@@ -10,6 +10,8 @@ class LiveKitDevicesService implements DevicesService {
   Room? _room;
   final _selected = <MediaDeviceKind, MediaDeviceInfo>{};
   final _defaults = const SystemDeviceResolver();
+  final _errors = <MediaDeviceKind, String>{};
+  String? get error => _errors.isEmpty ? null : _errors.values.join(' ');
 
   @override
   bool supportsSelection(MediaDeviceKind kind) {
@@ -78,19 +80,55 @@ class LiveKitDevicesService implements DevicesService {
     }
   }
 
-  Future<void> attach(Room room) async {
+  Future<Set<MediaDeviceKind>> attach(Room room) async {
     _room = room;
-    final found = await enumerate();
-    for (final kind in MediaDeviceKind.values) {
-      if (!identical(_room, room)) return;
-      if (!supportsSelection(kind)) continue;
-      final device = _selected[kind] ?? await _defaults.resolve(kind, found);
-      if (device != null && identical(_room, room)) await _apply(room, device);
+    final ready = <MediaDeviceKind>{};
+    List<MediaDeviceInfo> found;
+    try {
+      found = await enumerate();
+    } catch (_) {
+      if (!identical(_room, room)) return ready;
+      _errors[MediaDeviceKind.microphone] =
+          'Aygıt listesi alınamadı. Bağlantını ve aygıt izinlerini kontrol et.';
+      return ready;
     }
+    for (final kind in MediaDeviceKind.values) {
+      if (!identical(_room, room)) return ready;
+      if (!supportsSelection(kind)) {
+        ready.add(kind); // The platform manages routing on these targets.
+        continue;
+      }
+      try {
+        final device = _selected[kind] ?? await _defaults.resolve(kind, found);
+        if (!identical(_room, room)) return ready;
+        if (device == null) {
+          if (kind != MediaDeviceKind.camera) {
+            throw StateError('No audio device');
+          }
+          _errors.remove(kind);
+          continue;
+        }
+        await _apply(room, device);
+        ready.add(kind);
+      } catch (_) {
+        if (!identical(_room, room)) return ready;
+        final name = switch (kind) {
+          MediaDeviceKind.microphone => 'Mikrofon',
+          MediaDeviceKind.speaker => 'Hoparlör',
+          MediaDeviceKind.camera => 'Kamera',
+        };
+        _errors[kind] =
+            '$name seçilemedi. Ses ve kamera ayarlarından aygıtı kontrol et.';
+      }
+    }
+    return ready;
   }
 
   void detach(Room room) {
-    if (identical(_room, room)) _room = null;
+    if (identical(_room, room)) {
+      _room = null;
+      _errors.clear();
+    }
   }
 
   Future<void> _apply(Room room, MediaDeviceInfo device) async {
@@ -124,5 +162,6 @@ class LiveKitDevicesService implements DevicesService {
       case MediaDeviceKind.camera:
         await room.setVideoInputDevice(sdkDevice);
     }
+    if (identical(_room, room)) _errors.remove(device.kind);
   }
 }

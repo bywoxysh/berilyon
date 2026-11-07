@@ -87,4 +87,30 @@ void main() {
       );
     },
   );
+  test(
+    'a broken default microphone does not prevent output or camera setup',
+    () async {
+      final service = _Devices();
+      final room = Room();
+      addTearDown(room.dispose);
+      microphone = 'not-enumerated';
+      final ready = await service.attach(room);
+      expect(ready.contains(MediaDeviceKind.microphone), isFalse);
+      expect(ready.contains(MediaDeviceKind.speaker), isTrue);
+      expect(ready.contains(MediaDeviceKind.camera), isTrue);
+      expect(room.roomOptions.defaultAudioOutputOptions.deviceId, 'speaker');
+      expect(room.roomOptions.defaultCameraCaptureOptions.deviceId, 'camera');
+      expect(service.error, contains('Mikrofon'));
+      await service.select(
+        const MediaDeviceInfo(
+          'other-mic',
+          'Other mic',
+          MediaDeviceKind.microphone,
+        ),
+      );
+      expect(room.roomOptions.defaultAudioCaptureOptions.deviceId, 'other-mic');
+      expect(service.error, isNull);
+      service.detach(room);
+    },
+  );
 }

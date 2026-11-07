@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qubecord_flutter/data/models/media_device.dart';
 import 'package:qubecord_flutter/data/repositories/devices_repository.dart';
 import 'package:qubecord_flutter/data/services/media/devices_service.dart';
+import 'package:qubecord_flutter/data/repositories/media_preferences_repository.dart';
+import 'support/fake_preferences.dart';
 
 class FakeDevices implements DevicesService {
   List<MediaDeviceInfo> found = [
@@ -34,6 +36,100 @@ class FakeDevices implements DevicesService {
 }
 
 void main() {
+  test(
+    'saved mixer selection is restored before a call, even without settings',
+    () async {
+      final storage = FakePreferences();
+      final saved = MediaPreferencesRepository(storage);
+      await saved.saveDevice(
+        const MediaDeviceInfo(
+          'usb-mic',
+          'USB mikrofon',
+          MediaDeviceKind.microphone,
+        ),
+      );
+      final service = FakeDevices();
+      final repository = DevicesRepository(
+        service,
+        preferences: MediaPreferencesRepository(storage),
+      );
+      addTearDown(repository.dispose);
+      await repository.prepareForCall();
+      expect(service.applied?.id, 'usb-mic');
+      expect(repository.selected(MediaDeviceKind.microphone), 'usb-mic');
+      expect(service.permissionRequests, 0);
+      await repository.select(
+        MediaDeviceKind.microphone,
+        MediaDeviceInfo.automaticId,
+      );
+      final nextService = FakeDevices();
+      final next = DevicesRepository(
+        nextService,
+        preferences: MediaPreferencesRepository(storage),
+      );
+      addTearDown(next.dispose);
+      await next.prepareForCall();
+      expect(
+        next.selected(MediaDeviceKind.microphone),
+        MediaDeviceInfo.automaticId,
+      );
+      expect(nextService.applied, isNull);
+    },
+  );
+
+  test(
+    'unplugged mixer falls back temporarily and its preference returns on reconnect',
+    () async {
+      final storage = FakePreferences();
+      final saved = MediaPreferencesRepository(storage);
+      await saved.saveDevice(
+        const MediaDeviceInfo(
+          'old-id',
+          'USB mikrofon',
+          MediaDeviceKind.microphone,
+        ),
+      );
+      final service = FakeDevices()..found = [];
+      final repository = DevicesRepository(service, preferences: saved);
+      addTearDown(repository.dispose);
+      await repository.prepareForCall();
+      expect(
+        repository.selected(MediaDeviceKind.microphone),
+        MediaDeviceInfo.automaticId,
+      );
+      expect(saved.device(MediaDeviceKind.microphone)?.id, 'old-id');
+      service.found = [
+        const MediaDeviceInfo(
+          'new-id',
+          'USB mikrofon',
+          MediaDeviceKind.microphone,
+        ),
+      ];
+      await repository.refresh();
+      expect(service.applied?.id, 'new-id');
+      service.found = [];
+      await repository.refresh();
+      expect(service.applied?.id, MediaDeviceInfo.automaticId);
+      expect(saved.device(MediaDeviceKind.microphone)?.id, 'old-id');
+    },
+  );
+
+  test('duplicate mixer labels are not guessed after IDs change', () async {
+    final saved = MediaPreferencesRepository(FakePreferences());
+    await saved.saveDevice(
+      const MediaDeviceInfo('old', 'Mixer', MediaDeviceKind.microphone),
+    );
+    final service = FakeDevices()
+      ..found = [
+        const MediaDeviceInfo('one', 'Mixer', MediaDeviceKind.microphone),
+        const MediaDeviceInfo('two', 'Mixer', MediaDeviceKind.microphone),
+      ];
+    final repository = DevicesRepository(service, preferences: saved);
+    addTearDown(repository.dispose);
+    await repository.prepareForCall();
+    expect(service.applied, isNull);
+  });
+
   test(
     'enumeration does not request microphone permission implicitly',
     () async {

@@ -8,6 +8,7 @@ import '../../../core/config/service_config.dart';
 import '../../models/media_participant.dart';
 import '../../models/call.dart';
 import '../../models/app_preferences.dart';
+import '../../models/media_device.dart';
 import 'media_service.dart';
 import 'noise/voice_filter.dart';
 import 'noise/voice_capture_options.dart';
@@ -20,7 +21,11 @@ class LiveKitMediaService extends MediaService {
     this.config, {
     this.devices,
     this.audioPreferences = const AppPreferences(),
+    this.initialParticipantVolumes = const {},
+    this.prepareDevices,
   });
+  final Future<void> Function()? prepareDevices;
+  final Map<String, double> initialParticipantVolumes;
   AppPreferences audioPreferences;
 
   /// Keep manual mic gain stable instead of lifting quiet background noise.
@@ -59,12 +64,18 @@ class LiveKitMediaService extends MediaService {
               pub.track!,
         ],
     },
+    maximumVolume: maximumRemoteVoiceVolume,
+    initialValues: initialParticipantVolumes,
   );
   String? _playbackError;
+  String? _microphoneError;
   @override
-  String? get playbackError => _playbackError;
+  String? get playbackError =>
+      _playbackError ?? _microphoneError ?? devices?.error;
   @override
   double participantVolume(String id) => _volumes.volume(id);
+  @override
+  double get maximumParticipantVolume => maximumRemoteVoiceVolume;
   @override
   Future<void> setParticipantVolume(String id, double volume) async {
     final room = _room;
@@ -137,15 +148,37 @@ class LiveKitMediaService extends MediaService {
     _room = room;
     room.addListener(_changed);
     try {
+      var prepared = true;
+      try {
+        await prepareDevices?.call();
+      } catch (_) {
+        prepared = false;
+        _microphoneError =
+            'Aygıt tercihleri uygulanamadı. Ses ve kamera ayarlarını kontrol et.';
+      }
+      if (_closed || gen != _generation) return;
+      // Configure capture/output defaults before SDK tracks are created.
+      await devices?.attach(room);
+      if (_closed || gen != _generation) return;
       await room.connect(access.endpoint, access.token);
       if (_closed || gen != _generation) {
         await room.disconnect();
         await room.dispose();
         return;
       }
-      await devices?.attach(room);
+      final ready = await devices?.attach(room);
       if (_closed || gen != _generation) return;
-      await setMicrophone(true);
+      // A failed audio endpoint must not tear down incoming audio/video or
+      // prevent camera use. Never publish from an unconfirmed fallback input.
+      if (prepared &&
+          (ready == null || ready.contains(MediaDeviceKind.microphone))) {
+        try {
+          await setMicrophone(true);
+        } catch (_) {
+          _microphoneError =
+              'Mikrofon açılamadı. Aygıt bağlantısını ve mikrofon iznini kontrol et.';
+        }
+      }
       if (_closed || gen != _generation) {
         await room.disconnect();
         return;
@@ -183,17 +216,24 @@ class LiveKitMediaService extends MediaService {
   }
 
   @override
-  Future<void> setMicrophone(bool enabled) => _change(
-    (p) => serializeMicrophoneUpdate(_room!, () async {
-      if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
-        if (!enabled) {
-          _owned.removeWhere((track) => track.source == TrackSource.microphone);
+  Future<void> setMicrophone(bool enabled) async {
+    await _change(
+      (p) => serializeMicrophoneUpdate(_room!, () async {
+        if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
+          if (!enabled) {
+            _owned.removeWhere(
+              (track) => track.source == TrackSource.microphone,
+            );
+          }
+          return setFilteredMicrophoneEnabled(p, enabled);
         }
-        return setFilteredMicrophoneEnabled(p, enabled);
-      }
-      return p.setMicrophoneEnabled(enabled);
-    }),
-  );
+        return p.setMicrophoneEnabled(enabled);
+      }),
+    );
+    _microphoneError = null;
+    if (!_closed) notifyListeners();
+  }
+
   @override
   bool get deafened => _deafened;
   @override

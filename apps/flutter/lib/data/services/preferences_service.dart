@@ -9,6 +9,7 @@ abstract class PreferencesService {
 class LocalPreferencesService implements PreferencesService {
   LocalPreferencesService(String origin)
     : _key = 'qubecord.ui.v1.${Uri.encodeComponent(origin)}';
+  LocalPreferencesService.media() : _key = 'qubecord.media.v1';
   final String _key;
   // Resolve the platform adapter inside repository error handling, so an
   // unavailable preference backend cannot prevent the login screen from opening.

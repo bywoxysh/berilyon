@@ -4,9 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qubecord_flutter/data/models/conversation.dart';
 import 'package:qubecord_flutter/data/models/call.dart';
 import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:qubecord_flutter/data/repositories/media_preferences_repository.dart';
+import 'package:qubecord_flutter/data/models/media_participant.dart';
 import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
 
 import 'support/fakes.dart';
+import 'support/fake_preferences.dart';
 
 void main() {
   late FakeTransport transport;
@@ -24,19 +27,86 @@ void main() {
   });
   tearDown(() => calls.dispose());
 
-  test('failed media control can be retried and clears the old error', () async {
-    final delayed = ControlledShareMedia();
-    media = delayed;
-    await calls.start(Conversation.fromJson(conversationJson()));
-    final sharing = calls.toggleSharing(sourceId: 'screen:1');
-    delayed.pending.completeError(StateError('capture failed'));
-    await sharing;
-    expect(calls.error, isNotNull);
-    delayed.pending = Completer<void>()..complete();
-    await calls.toggleSharing(sourceId: 'screen:1');
-    expect(calls.error, isNull);
-    expect(calls.sharing, isTrue);
-  });
+  test(
+    'a successful participant adjustment is saved for the next session',
+    () async {
+      final storage = FakePreferences();
+      final preferences = MediaPreferencesRepository(storage);
+      final service = FakeMedia()
+        ..people = [
+          MediaParticipant(
+            id: 'friend',
+            local: false,
+            speaking: false,
+            microphone: true,
+            camera: false,
+          ),
+        ];
+      final repository = RemoteCallsRepository(
+        QubeCordApiService(transport),
+        () => service,
+        me: 'listener',
+        onUnauthorized: () {},
+        preferences: preferences,
+      );
+      addTearDown(repository.dispose);
+      await repository.start(Conversation.fromJson(conversationJson()));
+      await repository.setParticipantVolume('friend', .35);
+      await repository.leave();
+      final restarted = MediaPreferencesRepository(storage);
+      await restarted.initialize();
+      expect(restarted.volumes('listener')['friend'], .35);
+      expect(restarted.volumes('another-listener'), isEmpty);
+    },
+  );
+
+  test(
+    'saved levels finish loading before a media service is constructed',
+    () async {
+      final read = Completer<String?>();
+      final storage = FakePreferences()..onRead = () => read.future;
+      final preferences = MediaPreferencesRepository(storage);
+      var created = false;
+      final repository = RemoteCallsRepository(
+        QubeCordApiService(transport),
+        () {
+          created = true;
+          expect(preferences.volumes('me')['friend'], .6);
+          return FakeMedia();
+        },
+        me: 'me',
+        onUnauthorized: () {},
+        preferences: preferences,
+      );
+      addTearDown(repository.dispose);
+      final joining = repository.start(
+        Conversation.fromJson(conversationJson()),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(created, isFalse);
+      read.complete('{"version":1,"volumes":{"me":{"friend":0.6}}}');
+      await joining;
+      expect(created, isTrue);
+      await repository.leave();
+    },
+  );
+
+  test(
+    'failed media control can be retried and clears the old error',
+    () async {
+      final delayed = ControlledShareMedia();
+      media = delayed;
+      await calls.start(Conversation.fromJson(conversationJson()));
+      final sharing = calls.toggleSharing(sourceId: 'screen:1');
+      delayed.pending.completeError(StateError('capture failed'));
+      await sharing;
+      expect(calls.error, isNotNull);
+      delayed.pending = Completer<void>()..complete();
+      await calls.toggleSharing(sourceId: 'screen:1');
+      expect(calls.error, isNull);
+      expect(calls.sharing, isTrue);
+    },
+  );
 
   test('old capture failure cannot block or change a new call', () async {
     final oldMedia = ControlledShareMedia();

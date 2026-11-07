@@ -1,6 +1,8 @@
 import 'package:livekit_client/livekit_client.dart';
 import 'package:web/web.dart' as web;
 
+double get maximumVolume => 1;
+
 Future<void> setRemoteVoiceVolume(RemoteAudioTrack track, double volume) async {
   // LiveKit 2.13.2 owns one HTML audio element per remote track CID.
   // It may attach just after the room's subscription notification.
