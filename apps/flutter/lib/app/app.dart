@@ -125,7 +125,7 @@ class _QubeCordAppState extends State<QubeCordApp> {
       widget.dependencies.auth,
     ]),
     builder: (_, _) => MaterialApp.router(
-      title: 'QubeCord',
+      title: 'Berliyon',
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light, widget.dependencies.preferences.value),
       darkTheme: appTheme(
@@ -226,7 +226,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
       );
     }
     return MaterialApp(
-      title: 'QubeCord',
+      title: 'Berliyon',
       theme: appTheme(Brightness.light),
       home: SplashView(failed: _failed, onRetry: _load),
     );

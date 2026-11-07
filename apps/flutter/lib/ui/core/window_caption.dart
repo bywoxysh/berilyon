@@ -182,7 +182,7 @@ class WindowStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 const Text(
-                  'QubeCord',
+                  'Berliyon',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,

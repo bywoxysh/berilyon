@@ -1,239 +1,291 @@
 import 'package:flutter/material.dart';
 
-const _card = Color(0xff2c2a33);
+const homeBackground = Color(0xff120d20);
+const homePanel = Color(0xff20152f);
+const homeAccent = Color(0xffa33bff);
+const homeMuted = Color(0xffbcb0cf);
+const homeBorder = Color(0xff392448);
 
-/// Sağ üstteki büyük görsel kartı.
-class HomeFeatureImage extends StatelessWidget {
-  const HomeFeatureImage({super.key});
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(42),
-      border: Border.all(color: const Color(0xff0c0a18), width: 3),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.4),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
-        ),
-      ],
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(39),
-      child: Image.asset(
-        'assets/branding/home-feature.jpg',
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xff1a1240)),
-      ),
-    ),
-  );
-}
-
-/// Soldaki renkli kenarlı bilgi kartı (başlık + içerik).
-class HomeSideCard extends StatelessWidget {
-  const HomeSideCard({
+class HomePanel extends StatelessWidget {
+  const HomePanel({
     super.key,
-    required this.edge,
-    required this.title,
     required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(18),
   });
-
-  final List<Color> edge;
-  final String title;
   final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: _card,
-      borderRadius: BorderRadius.circular(10),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.35),
-          blurRadius: 14,
-          offset: const Offset(0, 5),
-        ),
-      ],
+  Widget build(BuildContext context) => Material(
+    color: homePanel,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: homeBorder),
     ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Row(
-        children: [
-          Container(
-            width: 12,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: edge,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 14, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Expanded(
-                    child: ClipRect(
-                      child: OverflowBox(
-                        alignment: Alignment.topLeft,
-                        maxHeight: double.infinity,
-                        child: child,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: padding, child: child),
     ),
   );
 }
 
-class HomeEmptyNote extends StatelessWidget {
-  const HomeEmptyNote(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 13),
-  );
-}
-
-/// Hoş geldin kartındaki el sıkışma çizimi.
-class HomeHands extends StatelessWidget {
-  const HomeHands({super.key});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Image.asset(
-      'assets/branding/home-hands.png',
-      height: 118,
-      fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => const Icon(
-        Icons.handshake_rounded,
-        size: 90,
-        color: Color(0xff7c5cf0),
-      ),
-    ),
-  );
-}
-
-/// Hoş geldin kartının "ANA SAYFA" / "ÖZELLİKLER" düğmeleri.
-class HomePillButton extends StatelessWidget {
-  const HomePillButton({
+class HomeAction extends StatelessWidget {
+  const HomeAction({
     super.key,
     required this.label,
-    required this.filled,
-    required this.onTap,
+    required this.onPressed,
+    this.icon,
+    this.primary = false,
   });
-
   final String label;
-  final bool filled;
-  final VoidCallback onTap;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool primary;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: filled ? const Color(0xff8f5af7) : const Color(0xff07050f),
-    shape: StadiumBorder(
-      side: filled
-          ? BorderSide.none
-          : const BorderSide(color: Color(0xff4a34c4), width: 2),
-    ),
-    child: InkWell(
-      customBorder: const StadiumBorder(),
-      onTap: onTap,
-      child: Center(
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.4,
-          ),
+  Widget build(BuildContext context) {
+    final style = ButtonStyle(
+      foregroundColor: const WidgetStatePropertyAll(Colors.white),
+      backgroundColor: WidgetStatePropertyAll(
+        primary ? const Color(0xff9225ed) : const Color(0x401b0e30),
+      ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      ),
+      side: WidgetStatePropertyAll(
+        BorderSide(
+          color: primary ? const Color(0xffb268ff) : const Color(0xff8664a8),
         ),
       ),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
+    );
+    return OutlinedButton(
+      style: style,
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+          Text(label),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeSectionTitle extends StatelessWidget {
+  const HomeSectionTitle(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(color: Color(0xffd6b0ff), fontSize: 12),
+            ),
+          ),
+      ],
     ),
   );
 }
 
-/// Alttaki mesaj çubuğu: yazmak için bir sohbet seçtirir (yeni sohbet).
-class HomeMessageBar extends StatelessWidget {
-  const HomeMessageBar({super.key, required this.onTap});
-
-  final VoidCallback onTap;
+class HomeEmptyState extends StatelessWidget {
+  const HomeEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.onAction,
+  });
+  final IconData icon;
+  final String title, message;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xff12101d),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(42),
-      side: const BorderSide(color: Color(0xff2a2540), width: 2),
+  Widget build(BuildContext context) => HomePanel(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xff342047),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: const Color(0xffc78aff), size: 24),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                message,
+                style: const TextStyle(
+                  color: homeMuted,
+                  fontSize: 12,
+                  height: 1.6,
+                ),
+              ),
+              if (action != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton(
+                    onPressed: onAction,
+                    child: Text(
+                      action!,
+                      style: const TextStyle(color: Color(0xffd6b0ff)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     ),
-    child: InkWell(
-      customBorder: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(42),
-      ),
-      onTap: onTap,
-      child: Stack(
-        children: [
-          const Positioned(
-            left: 36,
-            top: 26,
-            child: Text(
-              'Mesaj yaz ...',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+  );
+}
+
+class HomeWelcomeCard extends StatelessWidget {
+  const HomeWelcomeCard({
+    super.key,
+    required this.name,
+    required this.onNewConversation,
+    required this.onAddFriend,
+  });
+  final String name;
+  final VoidCallback onNewConversation, onAddFriend;
+
+  String get greeting {
+    final hour = DateTime.now().hour;
+    if (hour >= 6 && hour < 12) return 'Günaydın';
+    if (hour >= 12 && hour < 18) return 'İyi günler';
+    return 'İyi akşamlar';
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xff28103f),
+          border: Border.all(color: const Color(0xff683283)),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/branding/berliyon-home-hero.webp',
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+                excludeFromSemantics: true,
               ),
             ),
-          ),
-          Positioned(
-            right: 12,
-            bottom: 12,
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  center: Alignment(-0.3, -0.4),
-                  colors: [
-                    Color(0xff9d6bff),
-                    Color(0xff4a1fb0),
-                    Color(0xff1a0a50),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Color(0xaa1b0a2b),
+                      Color(0x401b0a2b),
+                      Colors.transparent,
+                    ],
+                    stops: [0, .6, 1],
+                  ),
+                ),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 214),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24, 28, box.maxWidth * .24, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$greeting, $name',
+                      key: const Key('home-greeting'),
+                      style: TextStyle(
+                        fontSize: box.maxWidth < 650 ? 26 : 32,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.25,
+                        letterSpacing: -.6,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Bir sohbet başlat, arkadaşlarınla buluş.',
+                      style: TextStyle(
+                        color: Color(0xffe0d0ed),
+                        fontSize: 13,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        HomeAction(
+                          label: 'Yeni sohbet',
+                          icon: Icons.add_rounded,
+                          primary: true,
+                          onPressed: onNewConversation,
+                        ),
+                        HomeAction(
+                          label: 'Arkadaş ekle',
+                          icon: Icons.person_add_alt_rounded,
+                          onPressed: onAddFriend,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                boxShadow: [
-                  BoxShadow(color: Color(0x668f5af7), blurRadius: 14),
-                ],
-              ),
-              child: const Icon(
-                Icons.send_rounded,
-                color: Colors.white,
-                size: 24,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

@@ -500,34 +500,6 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
-  Future<void> _features() => showDialog<void>(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: const Text('Özellikler'),
-      content: const Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('• Arkadaşlarınla ve gruplarla sohbet'),
-          SizedBox(height: 6),
-          Text('• Sesli görüşme, kamera ve ekran paylaşımı'),
-          SizedBox(height: 6),
-          Text('• Profil kartı: banner, fotoğraf ve hakkımda'),
-          SizedBox(height: 6),
-          Text('• Hareketli GIF profil resimleri'),
-          SizedBox(height: 6),
-          Text('• Görünüm ve ses ayarlarını kendine göre değiştirme'),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Tamam'),
-        ),
-      ],
-    ),
-  );
-
   Future<void> _searchMessages() async {
     final conversation = _scope.workspace.selected;
     if (conversation == null) return;
@@ -650,13 +622,17 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   onChats: () => vm.conversations.isEmpty
                       ? _newConversation()
                       : _open(vm.conversations.first),
+                  onGroups: () => context.go('/groups'),
                   onInvite: _joinGroup,
                   onSettings: _settings,
+                  onVoiceSettings: () => _settings(2),
                   onProfile: _profile,
                   onNewConversation: _newConversation,
                   onOpen: _open,
                   onPerson: _personProfile,
-                  onFeatures: _features,
+                  onMessage: (person) =>
+                      _personAction(person, PersonMenuAction.message),
+                  call: _scope.call,
                 ),
               ),
               CallView(model: _scope.call, people: people),
@@ -685,7 +661,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               ),
               const SizedBox(width: 8),
               const Text(
-                'QubeCord',
+                'Berliyon',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ],
