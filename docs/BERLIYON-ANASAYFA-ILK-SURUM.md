@@ -42,3 +42,10 @@ Yerleşik image_gen ile üretildi; tam istem ve dosya bilgisi:
 Bu ilk revize edilebilir uygulama yerel tasarım dalındadır. Main'e aktarılmadı
 ve canlı Web/Windows sürümünü değiştirmez. Sonraki yayın için build numarası
 artırılıp standart ortak yayın akışı kullanılmalıdır.
+
+## Windows test paketi
+
+`build/windows-berliyon-home-41` dalı yalnız Windows test paketi üretir.
+Sürüm 0.1.1+41, özel GitHub deposunda ön sürüm olarak sunulur.
+Main, canlı Web ve imzalı otomatik güncelleme manifesti değiştirilmez.
+Kurulum mevcut Flutter Preview uygulamasını test sürümüne yükseltir.
