@@ -10,9 +10,14 @@ class Person {
     this.avatar,
     this.banner,
     this.color = '#8b7cf8',
+    this.joinedAt,
   });
   final String id, handle, username, discriminator, tag, name, bio, color;
   final String? avatar, banner;
+
+  /// Katılım tarihi. Sunucu `createdAt` (veya `joinedAt`) gönderirse dolar;
+  /// göndermezse profil kartı bu bilgiyi göstermez.
+  final DateTime? joinedAt;
   factory Person.fromJson(Map<String, dynamic> j) => Person(
     id: j['id'] as String,
     handle: j['handle'] as String,
@@ -24,5 +29,8 @@ class Person {
     avatar: j['avatar'] as String?,
     banner: j['banner'] as String?,
     color: j['color'] as String? ?? '#8b7cf8',
+    joinedAt: DateTime.tryParse(
+      (j['createdAt'] ?? j['joinedAt'])?.toString() ?? '',
+    ),
   );
 }

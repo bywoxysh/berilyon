@@ -14,6 +14,7 @@ import 'package:qubecord_flutter/features/profile/view_models/person_profile_vie
 import 'package:qubecord_flutter/features/profile/view_models/profile_view_model.dart';
 import 'package:qubecord_flutter/features/profile/views/person_profile_dialog.dart';
 import 'package:qubecord_flutter/features/profile/views/profile_dialog.dart';
+import 'package:qubecord_flutter/features/profile/views/profile_card.dart';
 import 'package:qubecord_flutter/features/profile/views/user_banner_header.dart';
 import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
 
@@ -203,8 +204,9 @@ void main() {
       expect(find.text('Resolve'), findsOneWidget);
       expect(find.text('resolve#0001'), findsOneWidget);
       expect(find.text('Bio bilgisi burada yer alıyor'), findsOneWidget);
-      expect(find.text('user-abc-123'), findsOneWidget);
-      expect(find.byType(UserBannerHeader), findsOneWidget);
+      expect(find.byType(ProfileCard), findsOneWidget);
+      // Başkasının kartında düzenleme kalemi yoktur.
+      expect(find.byTooltip('Banner’ı düzenle'), findsNothing);
 
       model.dispose();
       repository.dispose();
@@ -246,11 +248,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Banner Seç'), findsOneWidget);
-      expect(find.text('Fotoğraf Seç'), findsOneWidget);
+      // Eski "Banner Seç / Fotoğraf Seç" düğmeleri yok; kalem ve avatar menüsü var.
+      expect(find.text('Banner Seç'), findsNothing);
+      expect(find.text('Fotoğraf Seç'), findsNothing);
+      expect(find.byTooltip('Banner’ı düzenle'), findsOneWidget);
+      expect(find.byTooltip('Fotoğrafı düzenle'), findsOneWidget);
       expect(find.text('Görünen ad'), findsOneWidget);
       expect(find.text('Hakkımda'), findsOneWidget);
-      expect(find.byType(UserBannerHeader), findsOneWidget);
+      expect(find.byType(ProfileCard), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-online-dot')), findsOneWidget);
 
       model.dispose();
       repository.dispose();
