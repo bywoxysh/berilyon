@@ -162,11 +162,11 @@ void main() {
     await open(_person(joined: DateTime.utc(2024, 10, 12, 12)));
     expect(find.text('Katılım Tarihi'), findsOneWidget);
     expect(find.text('12 Eki 2024'), findsOneWidget);
-    expect(find.text('Kullanıcı ID'), findsOneWidget);
+    expect(find.text('Kullanıcı etiketi'), findsOneWidget);
     expect(find.text('regulyus#1985'), findsOneWidget);
     await open(_person());
     expect(find.text('Katılım Tarihi'), findsNothing);
-    expect(find.text('Kullanıcı ID'), findsOneWidget);
+    expect(find.text('Kullanıcı etiketi'), findsOneWidget);
   });
 
   for (final size in [const Size(1100, 800), const Size(360, 700)]) {

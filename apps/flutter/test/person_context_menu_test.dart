@@ -20,6 +20,7 @@ Widget app({
   required Widget child,
   bool canCall = true,
   bool volume = false,
+  bool developerMode = false,
   String me = 'me',
   required Future<void> Function(Person, PersonMenuAction) action,
 }) => MaterialApp(
@@ -28,6 +29,7 @@ Widget app({
     body: PersonMenuScope(
       me: me,
       canCall: canCall,
+      developerMode: developerMode,
       hasVolume: (id) => volume && id == friend.id,
       onAction: action,
       child: child,
@@ -36,6 +38,31 @@ Widget app({
 );
 
 void main() {
+  testWidgets('ID copy is available only with developer mode, including self', (
+    tester,
+  ) async {
+    for (final own in [false, true]) {
+      for (final enabled in [false, true, false]) {
+        await tester.pumpWidget(
+          app(
+            me: own ? friend.id : 'me',
+            developerMode: enabled,
+            action: (_, _) async {},
+            child: const Center(child: Avatar(person: friend)),
+          ),
+        );
+        await tester.tap(find.byType(Avatar), buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Profil'), findsOneWidget);
+        expect(
+          find.text('Kullanıcı ID’sini Kopyala'),
+          enabled ? findsOneWidget : findsNothing,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
+    }
+  });
   testWidgets(
     'right click on empty space dismisses the menu and removes its listener',
     (tester) async {
@@ -139,6 +166,7 @@ void main() {
       await tester.pumpWidget(
         app(
           volume: true,
+          developerMode: true,
           action: (p, a) async {
             chosen.add((p.id, a));
           },
@@ -210,6 +238,7 @@ void main() {
         await tester.pumpWidget(
           app(
             me: own ? friend.id : 'me',
+            developerMode: true,
             canCall: false,
             action: (_, _) async {},
             child: const Center(child: Avatar(person: friend)),

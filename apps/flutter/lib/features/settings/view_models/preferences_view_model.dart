@@ -19,11 +19,15 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setReduceMotion(bool enabled) =>
       _repository.update(value.copyWith(reduceMotion: enabled));
 
+  Future<void> setDeveloperMode(bool enabled) =>
+      _repository.update(value.copyWith(developerMode: enabled));
+
   Future<void> update(AppPreferences Function(AppPreferences current) change) =>
       _repository.update(change(value));
 
   Future<void> reset() => _repository.update(
     const AppPreferences().copyWith(
+      developerMode: value.developerMode,
       noiseSuppression: value.noiseSuppression,
       echoCancellation: value.echoCancellation,
       autoGainControl: value.autoGainControl,
@@ -38,6 +42,7 @@ class PreferencesViewModel extends ChangeNotifier {
       ..remove('noiseSuppression')
       ..remove('echoCancellation')
       ..remove('autoGainControl')
+      ..remove('developerMode')
       ..remove('sounds'),
   });
 
@@ -58,6 +63,7 @@ class PreferencesViewModel extends ChangeNotifier {
         AppPreferences.fromJson(
           decoded['preferences'] as Map<String, dynamic>,
         ).copyWith(
+          developerMode: value.developerMode,
           noiseSuppression: value.noiseSuppression,
           echoCancellation: value.echoCancellation,
           autoGainControl: value.autoGainControl,

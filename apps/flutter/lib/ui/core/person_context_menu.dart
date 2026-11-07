@@ -14,10 +14,12 @@ class PersonMenuScope extends InheritedWidget {
     required this.canCall,
     required this.hasVolume,
     required this.onAction,
+    this.developerMode = false,
     required super.child,
   });
   final String me;
   final bool canCall;
+  final bool developerMode;
   final bool Function(String) hasVolume;
   final Future<void> Function(Person, PersonMenuAction) onAction;
   static PersonMenuScope? maybeOf(BuildContext context) =>
@@ -196,12 +198,14 @@ class _PersonContextTargetState extends State<PersonContextTarget> {
                 'Ses Seviyesi',
               ),
           ],
-          const PopupMenuDivider(),
-          item(
-            PersonMenuAction.copyId,
-            Icons.copy_outlined,
-            'Kullanıcı ID’sini Kopyala',
-          ),
+          if (scope.developerMode) ...[
+            const PopupMenuDivider(),
+            item(
+              PersonMenuAction.copyId,
+              Icons.copy_outlined,
+              'Kullanıcı ID’sini Kopyala',
+            ),
+          ],
         ],
       );
       if (mounted && action != null) await scope.onAction(person, action);

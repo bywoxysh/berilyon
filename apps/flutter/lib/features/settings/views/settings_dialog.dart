@@ -319,14 +319,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   'Numara dört hanelidir. Aynı ad ve numara başka bir hesapta kullanılamaz.',
             ),
             const SizedBox(height: 12),
-            ProfileStatTile(
-              icon: Icons.fingerprint,
-              label: 'Kullanıcı ID (değişmez) · Giriş adı: ${person.handle}',
-              value: person.id,
-              onTap: () =>
-                  _copyToClipboard(person.id, 'Kullanıcı ID kopyalandı.'),
-              tapTooltip: 'ID’yi kopyala',
-            ),
             const SizedBox(height: 10),
             Text(
               'PNG, JPEG, WebP veya GIF · En fazla 10 MB. Fotoğrafı kırpıp '
@@ -464,6 +456,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ),
           value: widget.model.value.reduceMotion,
           onChanged: widget.model.setReduceMotion,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeTrackColor: const Color(0xff8e75ff),
+          title: const Text(
+            'Geliştirici modu',
+            style: TextStyle(color: Colors.white),
+          ),
+          subtitle: const Text(
+            'Kullanıcılara sağ tıklayarak kullanıcı ID’sini kopyalamanı sağlar.',
+            style: TextStyle(color: Color(0xff949ba4)),
+          ),
+          value: widget.model.value.developerMode,
+          onChanged: widget.model.setDeveloperMode,
         ),
         if (widget.updates != null) ...[
           const Divider(color: Color(0xff27282e), height: 32),

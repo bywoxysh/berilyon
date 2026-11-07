@@ -416,6 +416,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         case PersonMenuAction.profile:
           await _personProfile(person);
         case PersonMenuAction.copyId:
+          if (!widget.dependencies.preferences.value.developerMode) return;
           await _scope.repository.copyIdentity(person.id);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -942,6 +943,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       );
       return PersonMenuScope(
         me: me.id,
+        developerMode: widget.dependencies.preferences.value.developerMode,
         canCall:
             _scope.call.phase == 'idle' &&
             _scope.call.active == null &&

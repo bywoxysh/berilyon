@@ -28,6 +28,7 @@ class AppPreferences {
   const AppPreferences({
     this.theme = AppThemePreference.system,
     this.reduceMotion = false,
+    this.developerMode = false,
     this.presetId = 'classic',
     this.accent,
     this.appBg,
@@ -64,6 +65,7 @@ class AppPreferences {
 
   final AppThemePreference theme;
   final bool reduceMotion;
+  final bool developerMode;
   final String presetId;
   final int? accent, appBg, panel, chatBg, text, text2;
   final double uiScale, fontSize, letterSpacing;
@@ -90,6 +92,7 @@ class AppPreferences {
   AppPreferences copyWith({
     AppThemePreference? theme,
     bool? reduceMotion,
+    bool? developerMode,
     String? presetId,
     int? accent,
     int? appBg,
@@ -125,6 +128,7 @@ class AppPreferences {
   }) => AppPreferences(
     theme: theme ?? this.theme,
     reduceMotion: reduceMotion ?? this.reduceMotion,
+    developerMode: developerMode ?? this.developerMode,
     presetId: presetId ?? this.presetId,
     accent: accent ?? this.accent,
     appBg: appBg ?? this.appBg,
@@ -163,6 +167,7 @@ class AppPreferences {
   AppPreferences clearColors() => AppPreferences(
     theme: theme,
     reduceMotion: reduceMotion,
+    developerMode: developerMode,
     presetId: presetId,
     uiScale: uiScale,
     fontSize: fontSize,
@@ -196,6 +201,7 @@ class AppPreferences {
     'version': 1,
     'theme': theme.name,
     'reduceMotion': reduceMotion,
+    if (developerMode) 'developerMode': developerMode,
     if (sounds != _d.sounds) 'sounds': sounds.toJson(),
     if (presetId != _d.presetId) 'presetId': presetId,
     'accent': ?accent,
@@ -243,6 +249,7 @@ class AppPreferences {
     return AppPreferences(
       theme: _pick(v['theme'], AppThemePreference.values, _d.theme),
       reduceMotion: v['reduceMotion'] == true,
+      developerMode: v['developerMode'] == true,
       sounds: SoundPreferences.fromJson(v['sounds']),
       presetId: id is String && id.isNotEmpty && id.length <= 32
           ? id
@@ -338,6 +345,7 @@ class AppPreferences {
   List<Object?> get _fields => [
     theme,
     reduceMotion,
+    developerMode,
     presetId,
     accent,
     appBg,

@@ -102,7 +102,7 @@ void main() {
       );
       expect(find.text('Hareketi azalt'), findsOneWidget);
       expect(find.text('Koyu'), findsNothing);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Hareketi azalt'));
       await tester.pumpAndSettle();
       expect(model.value.reduceMotion, isTrue);
       await tester.pumpWidget(

@@ -22,7 +22,7 @@ class PersonProfileDialog extends StatelessWidget {
       final joined = person.joinedAt;
       final idTile = ProfileStatTile(
         icon: Icons.tag,
-        label: 'Kullanıcı ID',
+        label: 'Kullanıcı etiketi',
         value: person.tag,
         onTap: model.copyTag,
         tapTooltip: 'Etiketi kopyala',
