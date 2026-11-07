@@ -129,6 +129,32 @@ bool FlutterWindow::OnCreate() {
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
         if (call.method_name() == "getDefaultAudioDevices") {
           result->Success(flutter::EncodableValue(GetSystemAudioDevices()));
+        } else if (call.method_name() == "setCustomFrame") {
+          const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
+          bool enable = false;
+          if (args) {
+            auto it = args->find(flutter::EncodableValue("enabled"));
+            if (it != args->end() && std::holds_alternative<bool>(it->second)) {
+              enable = std::get<bool>(it->second);
+            }
+          }
+          SetCustomFrame(enable);
+          result->Success();
+        } else if (call.method_name() == "minimize") {
+          ShowWindow(GetHandle(), SW_MINIMIZE);
+          result->Success();
+        } else if (call.method_name() == "toggleMaximize") {
+          ShowWindow(GetHandle(), IsZoomed(GetHandle()) ? SW_RESTORE : SW_MAXIMIZE);
+          result->Success();
+        } else if (call.method_name() == "isMaximized") {
+          result->Success(flutter::EncodableValue(IsZoomed(GetHandle()) != FALSE));
+        } else if (call.method_name() == "closeWindow") {
+          PostMessageW(GetHandle(), WM_CLOSE, 0, 0);
+          result->Success();
+        } else if (call.method_name() == "startDrag") {
+          ReleaseCapture();
+          SendMessageW(GetHandle(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
+          result->Success();
         } else if (call.method_name() == "setFullScreen") {
           const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
           bool enable = false;
@@ -177,6 +203,20 @@ void FlutterWindow::SetFullScreen(bool enable) {
                      SWP_FRAMECHANGED);
     fullscreen_ = false;
   }
+}
+
+// Özel başlık çubuğu: pencerenin kendi başlık şeridini kaldırır, içeriği en üste
+// çıkarır. Yan ve alt kenarlıklar (boyutlandırma) ve Windows'un yan yana
+// dizme/gölge davranışı olduğu gibi kalır; simgeleri ve sürüklemeyi Dart çizer.
+void FlutterWindow::SetCustomFrame(bool enable) {
+  HWND hwnd = GetHandle();
+  if (!hwnd || enable == custom_frame_) {
+    return;
+  }
+  custom_frame_ = enable;
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                   SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 void FlutterWindow::OnDestroy() {
@@ -315,6 +355,24 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     tray_icon_added_ = false;
     if (!AddTrayIcon()) {
       RestoreFromTray();
+    }
+    return 0;
+  }
+  if (message == WM_NCCALCSIZE && custom_frame_ && wparam == TRUE && !fullscreen_) {
+    auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+    const LONG original_top = params->rgrc[0].top;
+    const LRESULT res = DefWindowProcW(hwnd, message, wparam, lparam);
+    if (res != 0) {
+      return res;
+    }
+    if (IsZoomed(hwnd)) {
+      // Büyütülmüş pencere ekran dışına taşan çerçeve kadar içeride başlar.
+      const UINT dpi = GetDpiForWindow(hwnd);
+      params->rgrc[0].top = original_top +
+          GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+          GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    } else {
+      params->rgrc[0].top = original_top;
     }
     return 0;
   }

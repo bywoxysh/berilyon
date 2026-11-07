@@ -19,6 +19,7 @@ import '../../../data/models/conversation.dart';
 import '../../../data/models/relationship.dart';
 import '../../../ui/core/avatar.dart';
 import '../../calls/views/call_view.dart';
+import '../../home/views/modern_home_view.dart';
 import '../view_models/workspace_view_model.dart';
 import '../view_models/people_search_view_model.dart';
 import 'chat_view.dart';
@@ -51,6 +52,7 @@ class WorkspaceHost extends StatefulWidget {
 }
 
 class _WorkspaceHostState extends State<WorkspaceHost> {
+  String _friendsTab = 'all';
   late final WorkspaceScope _scope;
   final _filter = TextEditingController();
   @override
@@ -497,6 +499,34 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
+  Future<void> _features() => showDialog<void>(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: const Text('Özellikler'),
+      content: const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('• Arkadaşlarınla ve gruplarla sohbet'),
+          SizedBox(height: 6),
+          Text('• Sesli görüşme, kamera ve ekran paylaşımı'),
+          SizedBox(height: 6),
+          Text('• Profil kartı: banner, fotoğraf ve hakkımda'),
+          SizedBox(height: 6),
+          Text('• Hareketli GIF profil resimleri'),
+          SizedBox(height: 6),
+          Text('• Görünüm ve ses ayarlarını kendine göre değiştirme'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Tamam'),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _searchMessages() async {
     final conversation = _scope.workspace.selected;
     if (conversation == null) return;
@@ -520,6 +550,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       _scope.workspace,
       _scope.call,
       widget.dependencies.auth,
+      widget.dependencies.preferences,
     ]),
     builder: (context, _) {
       final me = widget.dependencies.auth.person;
@@ -565,6 +596,8 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         );
       } else if (widget.path == '/friends') {
         content = _FriendsView(
+          key: ValueKey('friends-$_friendsTab'),
+          initialTab: _friendsTab,
           model: vm,
           searchFactory: _scope.createPeopleSearch,
           me: me,
@@ -592,6 +625,43 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 onOpen: _open,
                 searchQuery: _filter.text,
               );
+      }
+      final modernHome =
+          widget.dependencies.preferences.value.homeStyle == HomeStyle.modern &&
+          widget.path == '/home' &&
+          !mobile &&
+          width >= 900;
+      Widget? modernScaffold;
+      if (modernHome) {
+        modernScaffold = Scaffold(
+          backgroundColor: const Color(0xff1f0c45),
+          body: Column(
+            children: [
+              Expanded(
+                child: ModernHomeView(
+                  vm: vm,
+                  me: me,
+                  search: _filter,
+                  onFriends: (tab) {
+                    setState(() => _friendsTab = tab);
+                    context.go('/friends');
+                  },
+                  onChats: () => vm.conversations.isEmpty
+                      ? _newConversation()
+                      : _open(vm.conversations.first),
+                  onInvite: _joinGroup,
+                  onSettings: _settings,
+                  onProfile: _profile,
+                  onNewConversation: _newConversation,
+                  onOpen: _open,
+                  onPerson: _personProfile,
+                  onFeatures: _features,
+                ),
+              ),
+              CallView(model: _scope.call, people: people),
+            ],
+          ),
+        );
       }
       final scaffold = Scaffold(
         appBar: AppBar(
@@ -888,7 +958,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               vm.recordActivity();
               return KeyEventResult.ignored;
             },
-            child: scaffold,
+            child: modernScaffold ?? scaffold,
           ),
         ),
       );
@@ -1250,12 +1320,15 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
 class _FriendsView extends StatefulWidget {
   const _FriendsView({
+    super.key,
+    this.initialTab = 'all',
     required this.model,
     required this.searchFactory,
     required this.me,
     required this.onMessage,
     required this.onProfile,
   });
+  final String initialTab;
   final WorkspaceViewModel model;
   final Person me;
   final void Function(Conversation) onMessage;
@@ -1268,7 +1341,7 @@ class _FriendsView extends StatefulWidget {
 class _FriendsViewState extends State<_FriendsView> {
   final _query = TextEditingController();
   late final _search = widget.searchFactory();
-  String _selectedTab = 'all';
+  late String _selectedTab = widget.initialTab;
 
   @override
   void dispose() {
