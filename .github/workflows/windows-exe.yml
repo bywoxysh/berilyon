@@ -3,7 +3,7 @@ name: Windows EXE
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, build/windows-berliyon-home-41]
+    branches: [main, master, build/windows-berliyon-home-42]
     paths:
       - 'apps/flutter/**'
       - 'scripts/build-flutter-windows.ps1'
@@ -58,6 +58,8 @@ jobs:
           if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe is missing' }
 
       - name: Analyze, test, build and package Windows x64
+        env:
+          BERLIYON_CAPTURE_HOME: '1'
         run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
 
       - name: Upload installer, portable bundle and checksums
@@ -68,6 +70,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+      - name: Upload native Windows Full HD UI render
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Berliyon-Windows-UI-Full-HD
+          path: apps/flutter/build/home-review/windows-full-hd.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Write download instructions
         run: |
@@ -82,26 +92,26 @@ jobs:
           '@ >> $env:GITHUB_STEP_SUMMARY
 
       - name: Publish private Berliyon home test installer
-        if: github.ref == 'refs/heads/build/windows-berliyon-home-41'
+        if: github.ref == 'refs/heads/build/windows-berliyon-home-42'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.41/*-Setup.exe')
-          $checksums = 'dist-release/flutter/windows/preview/0.1.1.41/SHA256SUMS.txt'
+          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.42/*-Setup.exe')
+          $checksums = 'dist-release/flutter/windows/preview/0.1.1.42/SHA256SUMS.txt'
           if ($installer.Count -ne 1) { throw 'Expected exactly one installer.' }
           $digest = (Get-FileHash -Algorithm SHA256 $installer[0].FullName).Hash.ToLowerInvariant()
           $size = $installer[0].Length
           Write-Host "Verified test installer: $($installer[0].Name) ($size bytes), SHA256 $digest"
           $notes = @'
-          Berliyon mor tilkili ana sayfa — Windows x64 test paketi (0.1.1+41).
+          Berliyon mor tilkili ana sayfa — Windows x64 test paketi (0.1.1+42).
 
           Bu paket yalnız tasarımı test etmek içindir; canlı Web sürümü ve otomatik güncelleme kanalı değişmez.
           Gerçek arkadaş/grup verileri, arama, profil ve görüşme kontrolleri bağlıdır.
           Topluluk sistemi yerine mevcut grup sohbetleri kullanılır.
-          Kurulum mevcut Flutter Preview uygulamasını 41 numaralı test sürümüne yükseltir.
+          Kurulum mevcut Flutter Preview uygulamasını 42 numaralı test sürümüne yükseltir.
           '@
           $noteFile = Join-Path $env:RUNNER_TEMP 'berliyon-home-test-notes.md'
           $notes | Set-Content -LiteralPath $noteFile -Encoding utf8
-          gh release create 'test-berliyon-home-0.1.1-41' $installer[0].FullName $checksums --target $env:GITHUB_SHA --title 'Berliyon ana sayfa testi — 0.1.1+41' --notes-file $noteFile --prerelease --latest=false
+          gh release create 'test-berliyon-home-0.1.1-42' $installer[0].FullName $checksums 'apps/flutter/build/home-review/windows-full-hd.png' --target $env:GITHUB_SHA --title 'Berliyon ana sayfa testi — 0.1.1+42' --notes-file $noteFile --prerelease --latest=false
           if ($LASTEXITCODE -ne 0) { throw 'Private test release creation failed.' }

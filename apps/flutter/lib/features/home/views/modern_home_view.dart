@@ -126,7 +126,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                           _rail(),
                           Expanded(child: _content()),
                           SizedBox(
-                            width: box.maxWidth >= 1300 ? 308 : 260,
+                            width: box.maxWidth >= 1300 ? 340 : 300,
                             child: _conversations(),
                           ),
                         ],
@@ -143,42 +143,56 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _topBar() => Container(
-    color: const Color(0xaa120b20),
-    padding: const EdgeInsets.only(left: 16),
+    key: const Key('home-titlebar'),
+    height: 64,
+    color: const Color(0xbb120b20),
+    padding: const EdgeInsets.only(left: 18),
     child: Row(
       children: [
-        Image.asset(
-          'assets/branding/qubecord-fox-logo.png',
-          width: 32,
-          height: 32,
-          excludeFromSemantics: true,
-        ),
-        const SizedBox(width: 10),
-        const Text(
-          'Berliyon',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+        WindowDragArea(
+          window: _window,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/branding/qubecord-fox-logo.png',
+                width: 36,
+                height: 36,
+                excludeFromSemantics: true,
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Berliyon',
+                style: TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
-          child: WindowDragArea(
-            window: _window,
-            child: const SizedBox(height: 58),
-          ),
-        ),
-        Flexible(
-          flex: 4,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: _search(),
-          ),
-        ),
-        Expanded(
-          child: WindowDragArea(
-            window: _window,
-            child: const SizedBox(height: 58),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: WindowDragArea(
+                  window: _window,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: _search(),
+                ),
+              ),
+            ],
           ),
         ),
         Tooltip(
@@ -188,39 +202,44 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Avatar(person: widget.me, size: 28),
-                const SizedBox(width: 8),
+                Avatar(person: widget.me, size: 32),
+                const SizedBox(width: 10),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 100),
+                  constraints: const BoxConstraints(maxWidth: 120),
                   child: Text(
                     widget.me.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 18,
+                  size: 20,
                   color: homeMuted,
                 ),
               ],
             ),
           ),
         ),
+        const SizedBox(width: 12),
         if (_window.supported)
-          WindowControls(window: _window, height: 58, buttonWidth: 40)
-        else
-          const SizedBox(width: 12),
+          WindowControls(
+            key: const Key('home-window-controls'),
+            window: _window,
+            height: 64,
+            buttonWidth: 46,
+          ),
       ],
     ),
   );
 
   Widget _search() => Container(
-    constraints: const BoxConstraints(minWidth: 180, maxWidth: 550),
+    constraints: const BoxConstraints(minWidth: 160, maxWidth: 640),
     decoration: BoxDecoration(
       color: const Color(0xff251731),
       border: Border.all(color: const Color(0xff553364)),
@@ -230,10 +249,10 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       key: const Key('home-search'),
       controller: widget.search,
       focusNode: _searchFocus,
-      style: const TextStyle(fontSize: 12, color: Colors.white),
+      style: const TextStyle(fontSize: 15, color: Colors.white),
       decoration: InputDecoration(
         hintText: 'Kişi veya sohbet ara',
-        hintStyle: const TextStyle(color: homeMuted, fontSize: 12),
+        hintStyle: const TextStyle(color: homeMuted, fontSize: 14),
         filled: false,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
@@ -250,7 +269,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                   widthFactor: 1,
                   child: Text(
                     'Ctrl K',
-                    style: TextStyle(fontSize: 10, color: homeMuted),
+                    style: TextStyle(fontSize: 12, color: homeMuted),
                   ),
                 ),
               )
@@ -266,7 +285,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _rail() => Container(
-    width: 96,
+    width: 112,
     decoration: const BoxDecoration(
       color: Color(0x99100919),
       border: Border(right: BorderSide(color: homeBorder)),
@@ -335,7 +354,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             children: [
               Icon(
                 icon,
-                size: 27,
+                size: 32,
                 color: selected ? Colors.white : const Color(0xffd6c7e5),
               ),
               const SizedBox(height: 8),
@@ -344,7 +363,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: selected ? Colors.white : const Color(0xffd6c7e5),
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                 ),
               ),
@@ -356,200 +375,184 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _content() {
-    final friends = widget.vm
-        .friends(widget.me.id)
-        .where(
-          (p) =>
-              ![
-                UserPresence.offline,
-                UserPresence.invisible,
-              ].contains(widget.vm.presenceFor(p.id)) &&
-              _matches('${p.name} ${p.tag}'),
-        )
-        .toList();
+    final friends =
+        widget.vm
+            .friends(widget.me.id)
+            .where((p) => _matches('${p.name} ${p.tag}'))
+            .toList()
+          ..sort((a, b) {
+            final onlineA = widget.vm.online.contains(a.id) ? 0 : 1;
+            final onlineB = widget.vm.online.contains(b.id) ? 0 : 1;
+            final order = onlineA.compareTo(onlineB);
+            return order == 0
+                ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
+                : order;
+          });
     final groups = widget.vm.conversations
         .where((c) => c.kind == 'group' && _matches(c.title(widget.me.id)))
         .toList();
     final current = widget.vm.conversations
         .where((c) => c.id == widget.call?.active?.conversationId)
         .firstOrNull;
+    final shownGroups = groups
+        .where((c) => c.id != current?.id)
+        .take(4)
+        .toList();
     return Scrollbar(
       controller: _contentScroll,
       child: SingleChildScrollView(
         controller: _contentScroll,
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.vm.error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: HomeEmptyState(
-                  icon: Icons.cloud_off_outlined,
-                  title: widget.vm.error!,
-                  message: 'Bağlantını kontrol edip yeniden deneyebilirsin.',
-                  action: 'Yeniden dene',
-                  onAction: widget.vm.refresh,
-                ),
-              ),
-            HomeWelcomeCard(
-              name: widget.me.name,
-              onNewConversation: widget.onNewConversation,
-              onAddFriend: () => widget.onFriends('add'),
-            ),
-            const SizedBox(height: 24),
-            HomeSectionTitle(
-              'Arkadaşların burada',
-              action: 'Tümünü gör',
-              onAction: () => widget.onFriends('all'),
-            ),
-            if (friends.isEmpty)
-              HomeEmptyState(
-                icon: Icons.people_outline_rounded,
-                title: _query.isEmpty
-                    ? 'Bir merhaba ile başlar'
-                    : 'Arkadaş bulunamadı',
-                message: _query.isEmpty
-                    ? 'Çevrimiçi arkadaşların burada görünecek. Bir arkadaş ekle ya da sohbetlerine göz at.'
-                    : 'Aramanla eşleşen çevrimiçi arkadaşın yok.',
-                action: _query.isEmpty ? 'Arkadaş ekle' : 'Aramayı temizle',
-                onAction: _query.isEmpty
-                    ? () => widget.onFriends('add')
-                    : widget.search.clear,
-              )
-            else
-              LayoutBuilder(
-                builder: (context, box) {
-                  final columns = box.maxWidth >= 720 ? 4 : 2;
-                  final width = (box.maxWidth - (columns - 1) * 10) / columns;
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final p in friends.take(4))
-                        SizedBox(width: width, child: _friend(p)),
-                    ],
-                  );
-                },
-              ),
-            const SizedBox(height: 24),
-            HomeSectionTitle(
-              current == null ? 'Birlikte konuşun' : 'Görüşmen devam ediyor',
-            ),
-            if (current != null) ...[
-              _groupCard(current, active: true),
-              const SizedBox(height: 12),
-            ],
-            if (groups.isEmpty && current == null)
-              HomeEmptyState(
-                icon: Icons.headset_mic_outlined,
-                title: 'Sohbeti birlikte büyütün',
-                message:
-                    'Grup sohbetlerini buradan açabilir, arkadaşlarınla sesli görüşme başlatabilirsin.',
-                action: 'Gruplara göz at',
-                onAction: widget.onGroups,
-              )
-            else if (groups.where((c) => c.id != current?.id).isNotEmpty)
-              LayoutBuilder(
-                builder: (context, box) {
-                  final columns = box.maxWidth >= 620 ? 2 : 1;
-                  final width = (box.maxWidth - (columns - 1) * 12) / columns;
-                  return Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final c
-                          in groups.where((c) => c.id != current?.id).take(2))
-                        SizedBox(width: width, child: _groupCard(c)),
-                    ],
-                  );
-                },
-              ),
-            const SizedBox(height: 24),
-            HomeSectionTitle(
-              'Grupların',
-              action: 'Tüm gruplar',
-              onAction: widget.onGroups,
-            ),
-            if (groups.isEmpty)
-              HomePanel(
-                onTap: widget.onGroups,
-                child: const Row(
-                  children: [
-                    Icon(Icons.add_circle_outline, color: homeMuted),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Bir grup kur, arkadaşlarını davet et.',
-                        style: TextStyle(color: homeMuted, height: 1.6),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.vm.error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: HomeEmptyState(
+                        icon: Icons.cloud_off_outlined,
+                        title: widget.vm.error!,
+                        message:
+                            'Bağlantını kontrol edip yeniden deneyebilirsin.',
+                        action: 'Yeniden dene',
+                        onAction: widget.vm.refresh,
                       ),
                     ),
-                    Icon(Icons.chevron_right, color: homeMuted),
-                  ],
-                ),
-              )
-            else
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  for (final group in groups.take(4)) _groupLink(group),
-                ],
-              ),
-            const SizedBox(height: 24),
-            HomePanel(
-              onTap: _searchFocus.requestFocus,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-              child: const Row(
-                children: [
-                  Icon(Icons.search_rounded, color: homeMuted, size: 22),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Kiminle konuşmak istersin?',
-                      style: TextStyle(color: homeMuted),
+                  HomeWelcomeCard(
+                    name: widget.me.name,
+                    onNewConversation: widget.onNewConversation,
+                    onAddFriend: () => widget.onFriends('add'),
+                  ),
+                  const SizedBox(height: 28),
+                  HomeSectionTitle(
+                    'Arkadaşların',
+                    action: 'Tümünü gör',
+                    onAction: () => widget.onFriends('all'),
+                  ),
+                  if (friends.isEmpty)
+                    HomeEmptyState(
+                      icon: Icons.people_outline_rounded,
+                      title: _query.isEmpty
+                          ? 'İlk arkadaşını ekle'
+                          : 'Arkadaş bulunamadı',
+                      message: _query.isEmpty
+                          ? 'Arkadaşların çevrimdışıyken de burada görünür.'
+                          : 'Başka bir ad veya etiketle aramayı dene.',
+                      action: _query.isEmpty
+                          ? 'Arkadaş ekle'
+                          : 'Aramayı temizle',
+                      onAction: _query.isEmpty
+                          ? () => widget.onFriends('add')
+                          : widget.search.clear,
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final maxColumns = box.maxWidth >= 960 ? 4 : 2;
+                        final count = friends.take(4).length;
+                        final columns = count < maxColumns ? count : maxColumns;
+                        final width =
+                            (box.maxWidth - (columns - 1) * 12) / columns;
+                        return Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (final p in friends.take(4))
+                              SizedBox(width: width, child: _friend(p)),
+                          ],
+                        );
+                      },
                     ),
+                  if (current != null) ...[
+                    const SizedBox(height: 28),
+                    const HomeSectionTitle('Görüşmen devam ediyor'),
+                    _groupCard(current, active: true),
+                  ],
+                  const SizedBox(height: 28),
+                  HomeSectionTitle(
+                    'Grupların',
+                    action: 'Tüm gruplar',
+                    onAction: widget.onGroups,
                   ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Ctrl K',
-                    style: TextStyle(color: homeMuted, fontSize: 10),
-                  ),
+                  if (shownGroups.isEmpty && current == null)
+                    HomeEmptyState(
+                      icon: Icons.groups_outlined,
+                      title: 'Birlikte konuşacak bir yer aç',
+                      message:
+                          'Grup kurabilir veya davet koduyla katılabilirsin.',
+                      action: 'Grupları aç',
+                      onAction: widget.onGroups,
+                    )
+                  else if (shownGroups.isNotEmpty)
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final columns = box.maxWidth >= 800 ? 2 : 1;
+                        final width =
+                            (box.maxWidth - (columns - 1) * 16) / columns;
+                        return Wrap(
+                          spacing: 16,
+                          runSpacing: 16,
+                          children: [
+                            for (final group in shownGroups)
+                              SizedBox(width: width, child: _groupCard(group)),
+                            if (columns == 2 && shownGroups.length == 1)
+                              SizedBox(width: width, child: _joinGroupCard()),
+                          ],
+                        );
+                      },
+                    ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _friend(Person person) => HomePanel(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(16),
     onTap: () => widget.onPerson(person),
     child: Row(
       children: [
-        _personAvatar(person, 34),
-        const SizedBox(width: 10),
+        _personAvatar(person, 42),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            person.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                person.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                widget.vm.presenceFor(person.id).label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: homeMuted, fontSize: 13),
+              ),
+            ],
           ),
         ),
         IconButton(
           tooltip: '${person.name} kişisine mesaj gönder',
-          visualDensity: VisualDensity.compact,
           onPressed: () => widget.onMessage(person),
           icon: const Icon(
             Icons.chat_bubble_outline_rounded,
-            size: 17,
+            size: 21,
             color: Color(0xffdec0f5),
           ),
         ),
@@ -587,95 +590,116 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     final online = group.members
         .where((p) => widget.vm.online.contains(p.id))
         .length;
+    final title = group.title(widget.me.id);
     return HomePanel(
+      key: ValueKey('home-group-${group.id}'),
+      illustrated: true,
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              GroupAvatar(group: group, size: 42),
-              const SizedBox(width: 12),
+              GroupAvatar(group: group, size: 48),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      group.title(widget.me.id),
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        fontSize: 17,
+                        fontSize: 21,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       active
                           ? '${widget.call!.participants.length} katılımcı · Sesli görüşme'
                           : '${group.members.length} üye · $online çevrimiçi',
-                      style: const TextStyle(color: homeMuted, fontSize: 11),
+                      style: const TextStyle(color: homeMuted, fontSize: 14),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 16,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
+          const SizedBox(height: 26),
+          LayoutBuilder(
+            builder: (context, box) {
+              final people = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final p in group.members.take(3))
                     Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Avatar(person: p, size: 28),
+                      padding: const EdgeInsets.only(right: 5),
+                      child: Avatar(person: p, size: 34),
                     ),
                 ],
-              ),
-              HomeAction(
+              );
+              final action = HomeAction(
                 label: active ? 'Görüşmeye dön' : 'Sohbeti aç',
                 primary: true,
                 onPressed: () => widget.onOpen(group),
-              ),
-            ],
+              );
+              if (box.maxWidth < 350) {
+                return Wrap(
+                  spacing: 18,
+                  runSpacing: 14,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [people, action],
+                );
+              }
+              return Row(children: [people, const Spacer(), action]);
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _groupLink(Conversation group) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 340),
-    child: HomePanel(
-      onTap: () => widget.onOpen(group),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GroupAvatar(group: group, size: 32),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              group.title(widget.me.id),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+  Widget _joinGroupCard() => HomePanel(
+    padding: const EdgeInsets.all(22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.link_rounded, size: 42, color: Color(0xffcc92ff)),
+            SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Bir gruba katıl',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Arkadaşlarının davet kodunu kullan.',
+                    style: TextStyle(color: homeMuted, fontSize: 14),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          const Icon(Icons.chevron_right, color: homeMuted, size: 18),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        HomeAction(
+          label: 'Davet kodu gir',
+          icon: Icons.add_rounded,
+          onPressed: widget.onInvite,
+        ),
+      ],
     ),
   );
 
@@ -702,7 +726,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                   child: Text(
                     'Sohbetlerin',
                     style: TextStyle(
-                      fontSize: 21,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -784,20 +808,23 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     return Material(
       color: Colors.transparent,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 10,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         leading: conversation.kind == 'group'
-            ? GroupAvatar(group: conversation, size: 38)
+            ? GroupAvatar(group: conversation, size: 44)
             : person == null
             ? const Icon(Icons.chat_bubble_outline, color: homeMuted)
-            : _personAvatar(person, 38),
+            : _personAvatar(person, 44),
         title: Text(
           conversation.title(widget.me.id),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 13,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -811,7 +838,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                 : widget.vm.presenceFor(person.id).label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: homeMuted, fontSize: 11),
+            style: const TextStyle(color: homeMuted, fontSize: 13),
           ),
         ),
         onTap: () => widget.onOpen(conversation),
@@ -892,7 +919,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                             child: Text(
                               widget.vm.effectiveStatus.label,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: homeMuted,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -916,7 +943,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                       : 'Ses ayarları',
                   onPressed: canControl
                       ? call!.toggleMicrophone
-                      : widget.onSettings,
+                      : widget.onVoiceSettings,
                   icon: Icon(
                     call?.microphone == true
                         ? Icons.mic_none
@@ -934,7 +961,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                       : 'Ayarları aç',
                   onPressed: canControl
                       ? call!.toggleDeafened
-                      : widget.onSettings,
+                      : widget.onVoiceSettings,
                   icon: Icon(
                     call?.deafened == true
                         ? Icons.headset_off_outlined

@@ -49,3 +49,27 @@ artırılıp standart ortak yayın akışı kullanılmalıdır.
 Sürüm 0.1.1+41, özel GitHub deposunda ön sürüm olarak sunulur.
 Main, canlı Web ve imzalı otomatik güncelleme manifesti değiştirilmez.
 Kurulum mevcut Flutter Preview uygulamasını test sürümüne yükseltir.
+
+## +42 — gerçek Windows ekranına göre revizyon
+
++41 testindeki 1920×1080 Windows görüntüsü temel alındı.
+
+- Başlık çubuğundaki gevşek Flex alanı kaldırıldı; pencere düğmeleri sağ kenara
+  yaslanır. Windows hedefiyle Full HD koordinatı ayrıca test edilir.
+- Hero görseli sabit yüksekliğe göre kendi 3:1 oranında yerleşir; `contain`
+  kullanır, tilkinin başı geniş pencerelerde dikey olarak kırpılmaz.
+- Bölüm başlıkları, kişi adları, durumlar, simgeler ve düğmeler büyütüldü.
+- Ana içerik 1240px ile sınırlandı; geniş ekranda paneller ölçüsüz yayılmaz.
+- Çevrimdışı arkadaşlar da listelenir, çevrimiçi kişiler önce sıralanır.
+- Gruplar tek bölümde gösterilir; aynı grup iki ana bölümde tekrarlanmaz.
+- Tek grup kartı boş yarım ızgara bırakmaz. Yinelenen alt arama kaldırıldı.
+- Mor panel geçişleri/kenarları güçlendirildi, boş hesap bildirimi sadeleştirildi.
+- Görüşme dışındaki mikrofon/kulaklık düğmeleri ses ayarlarını açar.
+
+Doğrulama: 285 Flutter testi ve kod analizi geçti. Tarayıcı görsel kontrolü
+Full HD'de iki çevrimdışı arkadaş/tek grup ve dolu hesapla; ayrıca küçük PC
+penceresiyle yapılır. Yerel ekran görüntüleri canlı kullanıcı verisini değiştirmez.
++42 yalnız test EXE'sidir; canlı güncelleme kanalı +40 olarak korunur.
+
+Son görsel kontrol: banner sol kenarına yumuşak alfa geçişi eklendi. Tek grup
+olduğunda aynı satırda işlevsel davetle katıl kartı gösterilir.

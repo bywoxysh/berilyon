@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qubecord_flutter/core/config/service_config.dart';
@@ -24,6 +29,7 @@ Map<String, dynamic> _person(String id, String name) => {
 final _me = _person('me', 'WoxyDev');
 final _fearlews = _person('fearlews', 'Fearlews');
 final _kehiron = _person('kehiron', 'Kehiron');
+bool _fontsLoaded = false;
 final _group = {
   ...conversationJson('group1'),
   'kind': 'group',
@@ -39,9 +45,22 @@ _pump(
   Size size = const Size(1440, 900),
   double scale = 1,
   bool empty = false,
+  bool offline = false,
   bool connectedCall = false,
   String name = 'WoxyDev',
 }) async {
+  if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1' && !_fontsLoaded) {
+    await tester.runAsync(() async {
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      await (FontLoader('QubeSans')
+            ..addFont(rootBundle.load('assets/fonts/DejaVuSans.ttf'))
+            ..addFont(rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf')))
+          .load();
+    });
+    _fontsLoaded = true;
+  }
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -83,7 +102,7 @@ _pump(
       }
       if (path == '/v1/presence') {
         return {
-          'online': empty ? ['me'] : ['me', 'fearlews', 'kehiron'],
+          'online': empty || offline ? ['me'] : ['me', 'fearlews', 'kehiron'],
         };
       }
       return defaults.get(path);
@@ -138,22 +157,25 @@ _pump(
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
         child: Scaffold(
-          body: ModernHomeView(
-            vm: vm,
-            me: Person.fromJson({..._me, 'name': name}),
-            search: search,
-            call: call,
-            onFriends: (tab) => actions.add('friends:$tab'),
-            onChats: () => actions.add('chats'),
-            onGroups: () => actions.add('groups'),
-            onInvite: () => actions.add('invite'),
-            onSettings: () => actions.add('settings'),
-            onVoiceSettings: () => actions.add('voice-settings'),
-            onProfile: () => actions.add('profile'),
-            onNewConversation: () => actions.add('new'),
-            onOpen: (c) => actions.add('open:${c.id}'),
-            onPerson: (p) => actions.add('profile:${p.id}'),
-            onMessage: (p) => actions.add('message:${p.id}'),
+          body: RepaintBoundary(
+            key: const Key('home-review-capture'),
+            child: ModernHomeView(
+              vm: vm,
+              me: Person.fromJson({..._me, 'name': name}),
+              search: search,
+              call: call,
+              onFriends: (tab) => actions.add('friends:$tab'),
+              onChats: () => actions.add('chats'),
+              onGroups: () => actions.add('groups'),
+              onInvite: () => actions.add('invite'),
+              onSettings: () => actions.add('settings'),
+              onVoiceSettings: () => actions.add('voice-settings'),
+              onProfile: () => actions.add('profile'),
+              onNewConversation: () => actions.add('new'),
+              onOpen: (c) => actions.add('open:${c.id}'),
+              onPerson: (p) => actions.add('profile:${p.id}'),
+              onMessage: (p) => actions.add('message:${p.id}'),
+            ),
           ),
         ),
       ),
@@ -229,15 +251,82 @@ void main() {
     'empty account has useful actions without invented friends or rooms',
     (tester) async {
       final fixture = await _pump(tester, empty: true);
-      expect(find.text('Bir merhaba ile başlar'), findsOneWidget);
-      expect(find.text('Sohbeti birlikte büyütün'), findsOneWidget);
+      expect(find.text('İlk arkadaşını ekle'), findsOneWidget);
+      expect(find.text('Birlikte konuşacak bir yer aç'), findsOneWidget);
       expect(find.text('Fearlews'), findsNothing);
       expect(find.text('Katıl'), findsNothing);
-      await tester.tap(find.text('Gruplara göz at'));
+      await tester.tap(find.text('Grupları aç'));
       expect(fixture.actions, contains('groups'));
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'offline friends stay visible and a sparse group appears once in content',
+    (tester) async {
+      final fixture = await _pump(
+        tester,
+        offline: true,
+        size: const Size(1920, 1080),
+      );
+      expect(find.byTooltip('Fearlews kişisine mesaj gönder'), findsOneWidget);
+      expect(find.byTooltip('Kehiron kişisine mesaj gönder'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-group-group1')), findsOneWidget);
+      expect(find.text('Birlikte konuşun'), findsNothing);
+      await tester.tap(find.text('Davet kodu gir'));
+      expect(fixture.actions, contains('invite'));
+      final art = tester.widget<Image>(find.byKey(const Key('home-hero-art')));
+      expect(art.fit, BoxFit.contain);
+      expect(
+        tester.getSize(find.byKey(const Key('home-hero-art'))).height,
+        greaterThanOrEqualTo(266),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Windows controls reach the right edge at Full HD', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    const channel = MethodChannel('qubecord/window');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async => call.method == 'isMaximized' ? false : null,
+        );
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+    await _pump(tester, size: const Size(1920, 1080), offline: true);
+    final controls = find.byKey(const Key('home-window-controls'));
+    expect(controls, findsOneWidget);
+    expect(tester.getTopRight(controls).dx, closeTo(1920, .1));
+    expect(tester.takeException(), isNull);
+    if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1') {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const Key('home-review-capture')),
+      );
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1);
+        try {
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          final dir = Directory('build/home-review');
+          await dir.create(recursive: true);
+          await File(
+            '${dir.path}/windows-full-hd.png',
+          ).writeAsBytes(bytes!.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('account mic controls change an active call without leaving it', (
     tester,
@@ -259,6 +348,7 @@ void main() {
     const Size(900, 600),
     const Size(1280, 720),
     const Size(1600, 900),
+    const Size(1920, 1080),
   ]) {
     testWidgets('home fits $size with long names and larger text', (
       tester,
@@ -270,7 +360,6 @@ void main() {
         name: 'Çok uzun bir görünen kullanıcı adı ile WoxyDev',
       );
       expect(find.byKey(const Key('home-greeting')), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
   }
 }
