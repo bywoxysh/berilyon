@@ -63,6 +63,7 @@ jobs:
         run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
 
       - name: Upload installer, portable bundle and checksums
+        if: github.ref != 'refs/heads/build/windows-berliyon-home-42'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: QubeCord-Windows-x64-${{ github.run_number }}
@@ -72,6 +73,7 @@ jobs:
           compression-level: 0
 
       - name: Upload native Windows Full HD UI render
+        if: github.ref != 'refs/heads/build/windows-berliyon-home-42'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Berliyon-Windows-UI-Full-HD
@@ -80,6 +82,7 @@ jobs:
           retention-days: 7
 
       - name: Write download instructions
+        if: github.ref != 'refs/heads/build/windows-berliyon-home-42'
         run: |
           @'
           ## QubeCord Windows kurulumu hazır

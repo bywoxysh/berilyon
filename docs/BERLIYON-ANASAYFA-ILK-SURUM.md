@@ -73,3 +73,7 @@ penceresiyle yapılır. Yerel ekran görüntüleri canlı kullanıcı verisini d
 
 Son görsel kontrol: banner sol kenarına yumuşak alfa geçişi eklendi. Tek grup
 olduğunda aynı satırda işlevsel davetle katıl kartı gösterilir.
+
+Windows ilk +42 derlemesi/testleri geçti; Actions artifact depolama kotası
+dolu olduğu için test dalında ara artifact yüklemesi atlanır. EXE, SHA256 ve
+Full HD Windows render doğrudan özel GitHub ön sürümüne yüklenir.
