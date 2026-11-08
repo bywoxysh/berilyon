@@ -285,7 +285,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _rail() => Container(
-    width: 112,
+    width: 96,
     decoration: const BoxDecoration(
       color: Color(0x99100919),
       border: Border(right: BorderSide(color: homeBorder)),
@@ -294,7 +294,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+            padding: const EdgeInsets.fromLTRB(8, 16, 7, 8),
             child: Column(
               children: [
                 _nav(
@@ -307,13 +307,9 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                   ),
                   selected: true,
                 ),
+                _nav(Icons.chat_bubble_outline, 'Sohbetler', widget.onChats),
                 _nav(
-                  Icons.chat_bubble_outline_rounded,
-                  'Sohbetler',
-                  widget.onChats,
-                ),
-                _nav(
-                  Icons.people_outline_rounded,
+                  Icons.people_outline,
                   'Arkadaşlar',
                   () => widget.onFriends('all'),
                 ),
@@ -321,10 +317,6 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               ],
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: _nav(Icons.settings_outlined, 'Ayarlar', widget.onSettings),
         ),
       ],
     ),
@@ -337,37 +329,45 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     bool selected = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: selected ? const Color(0xff4b1b73) : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: selected ? const Color(0xff8c39c9) : Colors.transparent,
+    child: SizedBox.square(
+      dimension: 80,
+      child: Material(
+        color: selected ? const Color(0xff4b1b73) : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? const Color(0xff8c39c9) : Colors.transparent,
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 2),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                size: 32,
-                color: selected ? Colors.white : const Color(0xffd6c7e5),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: selected ? Colors.white : const Color(0xffd6c7e5),
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 32,
+                  child: Icon(
+                    icon,
+                    size: 32,
+                    applyTextScaling: false,
+                    color: selected ? Colors.white : const Color(0xffd6c7e5),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: selected ? Colors.white : const Color(0xffd6c7e5),
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
