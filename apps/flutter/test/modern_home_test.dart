@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -47,6 +48,9 @@ _pump(
   bool empty = false,
   bool offline = false,
   bool connectedCall = false,
+  bool manyPeople = false,
+  bool verified = false,
+  bool banner = false,
   String name = 'WoxyDev',
 }) async {
   if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1' && !_fontsLoaded) {
@@ -64,6 +68,23 @@ _pump(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final people = [
+    {..._fearlews, 'verified': verified},
+    _kehiron,
+    if (manyPeople)
+      ...List.generate(
+        19,
+        (i) => _person('friend${i + 1}', 'Kullanıcı ${i + 1}'),
+      ),
+  ];
+  final bannerData = banner
+      ? await tester.runAsync(() async {
+          final bytes = await rootBundle.load(
+            'assets/branding/profile-banner.jpg',
+          );
+          return 'data:image/jpeg;base64,${base64Encode(bytes.buffer.asUint8List())}';
+        })
+      : null;
   final defaults = FakeTransport();
   final transport = FakeTransport()
     ..onGet = (path) {
@@ -85,18 +106,13 @@ _pump(
           'relationships': empty
               ? []
               : [
-                  {
-                    'id': 'r1',
-                    'from': _me,
-                    'to': _fearlews,
-                    'state': 'accepted',
-                  },
-                  {
-                    'id': 'r2',
-                    'from': _me,
-                    'to': _kehiron,
-                    'state': 'accepted',
-                  },
+                  for (final person in people)
+                    {
+                      'id': 'r-${person['id']}',
+                      'from': _me,
+                      'to': person,
+                      'state': 'accepted',
+                    },
                 ],
         };
       }
@@ -161,7 +177,7 @@ _pump(
             key: const Key('home-review-capture'),
             child: ModernHomeView(
               vm: vm,
-              me: Person.fromJson({..._me, 'name': name}),
+              me: Person.fromJson({..._me, 'name': name, 'banner': bannerData}),
               search: search,
               call: call,
               onFriends: (tab) => actions.add('friends:$tab'),
@@ -182,6 +198,23 @@ _pump(
     ),
   );
   await tester.pumpAndSettle();
+  if (banner) {
+    final image = tester.widget<Image>(
+      find
+          .descendant(
+            of: find.byKey(const Key('home-user-banner')),
+            matching: find.byType(Image),
+          )
+          .first,
+    );
+    await tester.runAsync(
+      () => precacheImage(
+        image.image,
+        tester.element(find.byKey(const Key('home-user-banner'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
   return (search: search, actions: actions, call: call);
 }
 
@@ -209,8 +242,8 @@ void main() {
     await tester.tap(find.text('Yeni sohbet'));
     await tester.tap(find.text('Arkadaş ekle'));
     await tester.tap(find.byTooltip('Fearlews kişisine mesaj gönder'));
-    await tester.tap(find.text('Sohbeti aç'));
-    await tester.tap(find.text('Gruplar'));
+    await tester.tap(find.byKey(const ValueKey('home-conversation-group1')));
+    await tester.tap(find.byTooltip('Gruplar'));
     expect(
       fixture.actions,
       containsAll([
@@ -271,15 +304,18 @@ void main() {
       );
       expect(find.byTooltip('Fearlews kişisine mesaj gönder'), findsOneWidget);
       expect(find.byTooltip('Kehiron kişisine mesaj gönder'), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-group-group1')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('home-conversation-group1')),
+        findsOneWidget,
+      );
       expect(find.text('Birlikte konuşun'), findsNothing);
-      await tester.tap(find.text('Davet kodu gir'));
+      await tester.tap(find.text('Davet koduyla katıl'));
       expect(fixture.actions, contains('invite'));
       final art = tester.widget<Image>(find.byKey(const Key('home-hero-art')));
       expect(art.fit, BoxFit.contain);
       expect(
         tester.getSize(find.byKey(const Key('home-hero-art'))).height,
-        greaterThanOrEqualTo(266),
+        greaterThanOrEqualTo(196),
       );
       expect(tester.takeException(), isNull);
     },
@@ -300,7 +336,14 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null);
     });
-    await _pump(tester, size: const Size(1920, 1080), offline: true);
+    await _pump(
+      tester,
+      size: const Size(1920, 1080),
+      offline: true,
+      manyPeople: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
+      verified: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
+      banner: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
+    );
     final controls = find.byKey(const Key('home-window-controls'));
     expect(controls, findsOneWidget);
     expect(tester.getTopRight(controls).dx, closeTo(1920, .1));
@@ -343,6 +386,83 @@ void main() {
     expect(fixture.call!.active, isNotNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('icon-only rail keeps navigation and settings accessible', (
+    tester,
+  ) async {
+    final fixture = await _pump(tester);
+    expect(find.text('Ana sayfa'), findsNothing);
+    expect(find.text('Sohbetler'), findsNothing);
+    expect(find.text('Gruplar'), findsNothing);
+    await tester.tap(find.byTooltip('Arkadaşlar'));
+    await tester.tap(find.byTooltip('Sohbetler'));
+    await tester.tap(find.byTooltip('Gruplar'));
+    await tester.tap(find.byTooltip('Ayarlar'));
+    expect(
+      fixture.actions,
+      containsAll(['friends:all', 'chats', 'groups', 'settings']),
+    );
+  });
+
+  testWidgets('profile grid keeps all friends and opens their profile', (
+    tester,
+  ) async {
+    final fixture = await _pump(
+      tester,
+      manyPeople: true,
+      size: const Size(1920, 1080),
+    );
+    expect(find.byKey(const Key('home-people-grid')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('home-person-'),
+      ),
+      findsNWidgets(21),
+    );
+    await tester.tap(find.byTooltip('Fearlews profilini aç'));
+    expect(fixture.actions, contains('profile:fearlews'));
+    await tester.enterText(
+      find.byKey(const Key('home-search')),
+      'Kullanıcı 19',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-person-friend19')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-person-fearlews')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'only verified people get a badge and the own banner is rendered',
+    (tester) async {
+      final fixture = await _pump(tester, verified: true, banner: true);
+      expect(find.byTooltip('Onaylı hesap'), findsOneWidget);
+      expect(find.byKey(const Key('home-user-banner')), findsOneWidget);
+      await tester.tap(find.byTooltip('Profil ayrıntıları'));
+      await tester.tap(find.byTooltip('Ses ayarları'));
+      expect(fixture.actions, containsAll(['profile', 'voice-settings']));
+      await tester.tap(find.byTooltip('Durumunu değiştir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Görünmez'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'verification defaults to false unless the API explicitly supplies it',
+    () {
+      expect(Person.fromJson(_fearlews).verified, isFalse);
+      expect(
+        Person.fromJson({..._fearlews, 'verified': 'true'}).verified,
+        isFalse,
+      );
+      expect(
+        Person.fromJson({..._fearlews, 'verified': true}).verified,
+        isTrue,
+      );
+    },
+  );
 
   for (final size in [
     const Size(900, 600),

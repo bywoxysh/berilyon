@@ -77,3 +77,38 @@ olduğunda aynı satırda işlevsel davetle katıl kartı gösterilir.
 Windows ilk +42 derlemesi/testleri geçti; Actions artifact depolama kotası
 dolu olduğu için test dalında ara artifact yüklemesi atlanır. EXE, SHA256 ve
 Full HD Windows render doğrudan özel GitHub ön sürümüne yüklenir.
+
+
+## 2026-11-09 — kullanıcının Figma ekranının Flutter uyarlaması
+
+Bu revizyon henüz yayımlanmadı; +43 Windows test paketinden sonraki yerel
+çalışmadır. Kullanıcının paylaştığı ana sayfa görüntüsü temel alındı.
+
+- 72px yazısız gezinme çubuğu: 56px kare düğmeler, 32px özgün vektör simgeler,
+  araç ipuçları ve erişilebilir adlar. Ayarlar kullanıcı panelindedir.
+- Üstte logo/isim, sürükleme alanı ve sağ kenarda Windows kontrolleri bulunur.
+  Arama, karşılama kartının altına taşındı; Ctrl/Cmd K ile odaklanır.
+- Orta alan gerçek arkadaşları dairesel avatarlar ve adlarıyla ızgarada listeler.
+  Avatar profil açar, isim mesaj başlatır. Arama ad/etiket ve sohbet/grup adıyla çalışır.
+- Sohbetler ve gruplar sağda ayrı kaydırılabilir listelerdir. Gruplar mevcut
+  grup sohbetleridir; topluluk keşif servisi eklenmedi.
+- Alt profil paneli kişinin kendi banner verisini kullanır, eksik veya hatalı
+  görselde mevcut varsayılan banner görünür. Durum menüsü, profil, ayarlar ve
+  görüşmedeki mikrofon/kulaklık kontrolleri mevcut işlevlere bağlıdır.
+- Person modeli sunucunun yalnızca boolean true olarak gönderdiği `verified`
+  alanını onay rozeti olarak gösterir. Mevcut Rust API bu alanı göndermediği
+  için gerçek hesaplar varsayılan olarak rozetsizdir; onay atama API'si eklenmedi.
+
+Doğrulama: kod analizi temiz, 289 test geçti, Flutter Web release derlemesi
+başarılı. Ana sayfa testleri 900×600 ile 1920×1080 arasında ve büyütülmüş yazıyla
+çalışır; 21 kişilik test verisiyle Full HD render alındı. Render dosyası
+`apps/flutter/build/home-review/windows-full-hd.png` ve yerel önizleme kopyası
+`.runtime/design-exports/berliyon-uygulama-onizleme.png`. Bu veriler yalnızca test
+fixture'ıdır; canlı hesaplar değiştirilmedi. Yeni Windows EXE'si henüz üretilmedi.
+
+
+### Windows test +44
+
+Figma uyarlamasını içeren 0.1.1+44, mevcut özel Windows test dalından
+derlenmek üzere hazırlanmıştır. Paket ayrı bir GitHub ön sürümüdür;
+main ve canlı otomatik güncelleme kanalı bu işlemle yayımlanmaz.

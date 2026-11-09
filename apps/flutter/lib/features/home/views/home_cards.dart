@@ -85,7 +85,7 @@ class HomeAction extends StatelessWidget {
         primary ? const Color(0xff9225ed) : const Color(0x401b0e30),
       ),
       padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+        EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
@@ -99,7 +99,7 @@ class HomeAction extends StatelessWidget {
         TextStyle(
           fontFamily:
               Theme.of(context).textTheme.labelLarge?.fontFamily ?? 'QubeSans',
-          fontSize: 15,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -234,13 +234,6 @@ class HomeWelcomeCard extends StatelessWidget {
   final String name;
   final VoidCallback onNewConversation, onAddFriend;
 
-  String get greeting {
-    final hour = DateTime.now().hour;
-    if (hour >= 6 && hour < 12) return 'Günaydın';
-    if (hour >= 12 && hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
-  }
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => ClipRRect(
@@ -262,8 +255,16 @@ class HomeWelcomeCard extends StatelessWidget {
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (rect) => const LinearGradient(
-                    colors: [Colors.transparent, Colors.white],
-                    stops: [0, .32],
+                    colors: [
+                      Color(0x00ffffff),
+                      Color(0x04ffffff),
+                      Color(0x1affffff),
+                      Color(0x5cffffff),
+                      Color(0xb8ffffff),
+                      Color(0xf2ffffff),
+                      Colors.white,
+                    ],
+                    stops: [0, .08, .24, .4, .56, .72, .88],
                   ).createShader(rect),
                   child: Image.asset(
                     'assets/branding/berliyon-home-hero.webp',
@@ -290,18 +291,18 @@ class HomeWelcomeCard extends StatelessWidget {
               ),
             ),
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 266),
+              constraints: const BoxConstraints(minHeight: 196),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(28, 36, box.maxWidth * .28, 36),
+                padding: EdgeInsets.fromLTRB(24, 24, box.maxWidth * .24, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '$greeting, $name',
+                      'Hoş geldin, $name',
                       key: const Key('home-greeting'),
                       style: TextStyle(
-                        fontSize: box.maxWidth < 650 ? 28 : 38,
+                        fontSize: box.maxWidth < 650 ? 24 : 30,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                         height: 1.25,
@@ -313,11 +314,11 @@ class HomeWelcomeCard extends StatelessWidget {
                       'Bir sohbet başlat, arkadaşlarınla buluş.',
                       style: TextStyle(
                         color: Color(0xffe0d0ed),
-                        fontSize: 15,
+                        fontSize: 13,
                         height: 1.6,
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 16),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
