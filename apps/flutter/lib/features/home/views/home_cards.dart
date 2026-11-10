@@ -71,11 +71,12 @@ class HomeAction extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.primary = false,
+    this.compact = false,
   });
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  final bool primary;
+  final bool primary, compact;
 
   @override
   Widget build(BuildContext context) {
@@ -84,11 +85,17 @@ class HomeAction extends StatelessWidget {
       backgroundColor: WidgetStatePropertyAll(
         primary ? const Color(0xff9225ed) : const Color(0x401b0e30),
       ),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: compact ? 14 : 16,
+          vertical: compact ? 8 : 12,
+        ),
       ),
+      minimumSize: compact ? const WidgetStatePropertyAll(Size(0, 36)) : null,
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 9 : 11),
+        ),
       ),
       side: WidgetStatePropertyAll(
         BorderSide(
@@ -99,7 +106,7 @@ class HomeAction extends StatelessWidget {
         TextStyle(
           fontFamily:
               Theme.of(context).textTheme.labelLarge?.fontFamily ?? 'QubeSans',
-          fontSize: 13,
+          fontSize: compact ? 12 : 13,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -110,7 +117,10 @@ class HomeAction extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+          if (icon != null) ...[
+            Icon(icon, size: compact ? 16 : 18),
+            const SizedBox(width: 8),
+          ],
           Flexible(child: Text(label, textAlign: TextAlign.center)),
         ],
       ),
@@ -237,12 +247,11 @@ class HomeWelcomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(22),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xff28103f),
-          border: Border.all(color: const Color(0xff683283)),
-          borderRadius: BorderRadius.circular(18),
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Stack(
           children: [
@@ -276,30 +285,20 @@ class HomeWelcomeCard extends StatelessWidget {
                 ),
               ),
             ),
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xaa1b0a2b),
-                      Color(0x401b0a2b),
-                      Colors.transparent,
-                    ],
-                    stops: [0, .6, 1],
-                  ),
-                ),
-              ),
-            ),
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 196),
+              constraints: BoxConstraints(
+                minHeight: box.maxWidth >= 700
+                    ? (box.maxWidth / 9).clamp(140.0, 180.0)
+                    : 140,
+              ),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(24, 24, box.maxWidth * .24, 24),
+                padding: EdgeInsets.fromLTRB(22, 16, box.maxWidth * .24, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Hoş geldin, $name',
+                      'Hoşgeldin, $name',
                       key: const Key('home-greeting'),
                       style: TextStyle(
                         fontSize: box.maxWidth < 650 ? 24 : 30,
@@ -309,28 +308,29 @@ class HomeWelcomeCard extends StatelessWidget {
                         letterSpacing: -.6,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     const Text(
                       'Bir sohbet başlat, arkadaşlarınla buluş.',
                       style: TextStyle(
                         color: Color(0xffe0d0ed),
-                        fontSize: 13,
-                        height: 1.6,
+                        fontSize: 12,
+                        height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
-                      runSpacing: 10,
+                      runSpacing: 8,
                       children: [
                         HomeAction(
                           label: 'Yeni sohbet',
                           icon: Icons.add_rounded,
-                          primary: true,
+                          compact: true,
                           onPressed: onNewConversation,
                         ),
                         HomeAction(
                           label: 'Arkadaş ekle',
+                          compact: true,
                           icon: Icons.person_add_alt_rounded,
                           onPressed: onAddFriend,
                         ),

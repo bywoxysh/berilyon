@@ -100,26 +100,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.44/*-Setup.exe')
-          $checksums = 'dist-release/flutter/windows/preview/0.1.1.44/SHA256SUMS.txt'
+          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.45/*-Setup.exe')
+          $checksums = 'dist-release/flutter/windows/preview/0.1.1.45/SHA256SUMS.txt'
           if ($installer.Count -ne 1) { throw 'Expected exactly one installer.' }
           $digest = (Get-FileHash -Algorithm SHA256 $installer[0].FullName).Hash.ToLowerInvariant()
           $size = $installer[0].Length
           Write-Host "Verified test installer: $($installer[0].Name) ($size bytes), SHA256 $digest"
           $notes = @'
-          Berliyon Figma ana sayfa uyarlaması — Windows x64 test paketi (0.1.1+44).
+          Berliyon masaüstü arayüzü — Windows x64 test paketi (0.1.1+45).
 
           Bu paket yalnız tasarımı test etmek içindir; canlı Web sürümü ve otomatik güncelleme kanalı değişmez.
-          Yazısız sol menü, özgün simgeler, yuvarlak profil ızgarası ve yumuşak tilki geçişi.
-          Sohbet ve gruplar ayrı listelerdedir; alt kullanıcı paneli kişisel bannerı gösterir.
+          Ana sayfa, sohbetler, arkadaşlar ve gruplar aynı mor arayüzü kullanır.
+          Kullanıcı kartı: yuvarlak avatar, banner üzerinde isim/durum ve üç eşit kontrol düğmesi.
+          Bannerın alt köşeleri yuvarlaktır; 10 MB’a kadar GIF bannerlar hareketli görüntülenir.
+          Karşılama kartı siyah zeminli, çerçeveli düğmeli ve sağda mor tilkilidir.
+          Grup sohbetlerinde sağ panel üyeleri gösterir; kullanıcı kartı altta kalır.
           Ayarlar sağ alttaki kullanıcı panelinden açılır.
           Gerçek arkadaş/grup verileri, arama, profil ve görüşme kontrolleri bağlıdır.
           Topluluk sistemi yerine mevcut grup sohbetleri kullanılır.
           Onay rozeti yalnız sunucu verified=true gönderdiğinde görünür.
           Ekteki ekran görüntüsü test verisiyle oluşturulmuş Flutter renderıdır.
-          Kurulum mevcut Flutter Preview uygulamasını 44 numaralı test sürümüne yükseltir.
+          Kurulum mevcut Flutter Preview uygulamasını 45 numaralı test sürümüne yükseltir.
           '@
           $noteFile = Join-Path $env:RUNNER_TEMP 'berliyon-home-test-notes.md'
           $notes | Set-Content -LiteralPath $noteFile -Encoding utf8
-          gh release create 'test-berliyon-home-0.1.1-44' $installer[0].FullName $checksums 'apps/flutter/build/home-review/windows-full-hd.png' --target $env:GITHUB_SHA --title 'Berliyon ana sayfa testi — 0.1.1+44' --notes-file $noteFile --prerelease --latest=false
+          gh release create 'test-berliyon-home-0.1.1-45' $installer[0].FullName $checksums 'apps/flutter/build/home-review/windows-full-hd.png' --target $env:GITHUB_SHA --title 'Berliyon ana sayfa testi — 0.1.1+45' --notes-file $noteFile --prerelease --latest=false
           if ($LASTEXITCODE -ne 0) { throw 'Private test release creation failed.' }

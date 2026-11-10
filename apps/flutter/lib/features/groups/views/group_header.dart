@@ -28,7 +28,7 @@ class GroupProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = QubeStyle.of(context);
-    final banner = decodeDataImage(group.banner);
+    final banner = decodeBannerImage(group.banner);
     final about = group.description.trim();
     final subtitle = about.isEmpty
         ? '${group.members.length} üye'

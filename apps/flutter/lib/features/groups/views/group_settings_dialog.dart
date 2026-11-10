@@ -56,7 +56,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
         child: ListenableBuilder(
           listenable: Listenable.merge([model, _name]),
           builder: (context, _) {
-            final bannerBytes = decodeDataImage(model.banner);
+            final bannerBytes = decodeBannerImage(model.banner);
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(

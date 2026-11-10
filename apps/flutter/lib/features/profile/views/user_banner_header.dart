@@ -42,7 +42,7 @@ class UserBannerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = QubeStyle.of(context);
-    final bannerBytes = decodeDataImage(person.banner);
+    final bannerBytes = decodeBannerImage(person.banner);
     final ringRadius = switch (style.avatarShape) {
       AvatarShape.circle => (avatarSize + 8) / 2,
       AvatarShape.rounded => (avatarSize + 8) * 0.3,

@@ -19,6 +19,13 @@ import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
 import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
 import 'package:qubecord_flutter/features/chat/view_models/workspace_view_model.dart';
 import 'package:qubecord_flutter/features/home/views/modern_home_view.dart';
+import 'package:qubecord_flutter/features/home/views/home_navigation_icon.dart';
+import 'package:qubecord_flutter/features/friends/views/friends_page.dart';
+import 'package:qubecord_flutter/features/groups/views/groups_page.dart';
+import 'package:qubecord_flutter/features/groups/views/group_members_panel.dart';
+import 'package:qubecord_flutter/features/chat/views/conversations_page.dart';
+import 'package:qubecord_flutter/features/chat/views/chat_view.dart';
+import 'package:qubecord_flutter/features/chat/view_models/people_search_view_model.dart';
 import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
 
 import 'support/fakes.dart';
@@ -52,6 +59,8 @@ _pump(
   bool verified = false,
   bool banner = false,
   String name = 'WoxyDev',
+  HomeDestination destination = HomeDestination.home,
+  String? conversation,
 }) async {
   if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1' && !_fontsLoaded) {
     await tester.runAsync(() async {
@@ -141,7 +150,7 @@ _pump(
   final search = TextEditingController();
   final actions = <String>[];
   CallViewModel? call;
-  if (connectedCall) {
+  if (connectedCall || conversation != null) {
     final media = FakeMedia();
     final fallbackCalls = FakeTransport();
     final callTransport = FakeTransport()
@@ -160,9 +169,70 @@ _pump(
       onUnauthorized: () {},
     );
     call = CallViewModel(calls);
-    await tester.runAsync(() => calls.start(vm.conversations.last));
+    if (connectedCall) {
+      await tester.runAsync(() => calls.start(vm.conversations.last));
+    }
     addTearDown(call.dispose);
     addTearDown(calls.dispose);
+  }
+  final me = Person.fromJson({..._me, 'name': name, 'banner': bannerData});
+  if (conversation != null) {
+    await tester.runAsync(() => vm.select(conversation));
+  }
+  Widget? feature;
+  Widget? details;
+  if (conversation != null) {
+    feature = ChatView(
+      model: vm,
+      calls: call!,
+      me: me,
+      onBack: () => actions.add('back'),
+      onProfile: (p) => actions.add('profile:${p.id}'),
+    );
+    if (vm.selected!.kind == 'group') {
+      details = GroupMembersPanel(
+        group: vm.selected!,
+        online: vm.online,
+        me: me,
+      );
+    }
+  } else if (destination == HomeDestination.chats) {
+    feature = ListenableBuilder(
+      listenable: search,
+      builder: (_, _) => ConversationsPage(
+        model: vm,
+        me: me,
+        query: search.text,
+        onNew: () => actions.add('new'),
+        onOpen: (c) => actions.add('open:${c.id}'),
+      ),
+    );
+  } else if (destination == HomeDestination.friends) {
+    feature = ListenableBuilder(
+      listenable: search,
+      builder: (_, _) => FriendsPage(
+        model: vm,
+        me: me,
+        modern: true,
+        filter: search.text,
+        searchFactory: () => PeopleSearchViewModel(repo),
+        onMessage: (c) => actions.add('open:${c.id}'),
+        onProfile: (p) => actions.add('profile:${p.id}'),
+      ),
+    );
+  } else if (destination == HomeDestination.groups) {
+    feature = ListenableBuilder(
+      listenable: search,
+      builder: (_, _) => GroupsPage(
+        model: vm,
+        me: me,
+        modern: true,
+        filter: search.text,
+        onCreateGroup: () => actions.add('create-group'),
+        onJoinGroup: () => actions.add('invite'),
+        onOpen: (c) => actions.add('open:${c.id}'),
+      ),
+    );
   }
   addTearDown(search.dispose);
   addTearDown(vm.dispose);
@@ -177,7 +247,11 @@ _pump(
             key: const Key('home-review-capture'),
             child: ModernHomeView(
               vm: vm,
-              me: Person.fromJson({..._me, 'name': name, 'banner': bannerData}),
+              me: me,
+              destination: destination,
+              content: feature,
+              detailPanel: details,
+              onHome: () => actions.add('home'),
               search: search,
               call: call,
               onFriends: (tab) => actions.add('friends:$tab'),
@@ -215,7 +289,38 @@ _pump(
     );
     await tester.pumpAndSettle();
   }
+  if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1') {
+    final context = tester.element(find.byType(ModernHomeView));
+    await tester.runAsync(() async {
+      for (final image in tester.widgetList<Image>(find.byType(Image))) {
+        if (image.image is AssetImage) {
+          await precacheImage(image.image, context);
+        }
+      }
+    });
+    await tester.pumpAndSettle();
+  }
   return (search: search, actions: actions, call: call);
+}
+
+Future<void> _capturePage(WidgetTester tester, String name) async {
+  if (Platform.environment['BERLIYON_CAPTURE_HOME'] != '1') return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(const Key('home-review-capture')),
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = Directory('build/home-review');
+      await dir.create(recursive: true);
+      await File(
+        '${dir.path}/$name.png',
+      ).writeAsBytes(bytes!.buffer.asUint8List());
+    } finally {
+      image.dispose();
+    }
+  });
 }
 
 void main() {
@@ -315,7 +420,7 @@ void main() {
       expect(art.fit, BoxFit.contain);
       expect(
         tester.getSize(find.byKey(const Key('home-hero-art'))).height,
-        greaterThanOrEqualTo(196),
+        inInclusiveRange(140, 180),
       );
       expect(tester.takeException(), isNull);
     },
@@ -463,6 +568,79 @@ void main() {
       );
     },
   );
+
+  for (final destination in [
+    HomeDestination.chats,
+    HomeDestination.friends,
+    HomeDestination.groups,
+  ]) {
+    for (final size in [const Size(900, 600), const Size(1920, 1080)]) {
+      testWidgets('$destination keeps the shared shell at $size', (
+        tester,
+      ) async {
+        final fixture = await _pump(
+          tester,
+          size: size,
+          scale: 1.3,
+          destination: destination,
+          banner: true,
+        );
+        expect(find.byKey(const Key('home-titlebar')), findsOneWidget);
+        expect(find.byKey(const Key('home-profile-panel')), findsOneWidget);
+        expect(find.byKey(const Key('home-greeting')), findsNothing);
+        await tester.tap(find.byTooltip('Ana sayfa'));
+        expect(fixture.actions, contains('home'));
+        if (destination == HomeDestination.chats) {
+          await tester.tap(
+            find.byKey(const ValueKey('conversation-card-direct1')),
+          );
+          expect(fixture.actions, contains('open:direct1'));
+        } else if (destination == HomeDestination.friends) {
+          await tester.tap(find.byTooltip('Fearlews profilini aç').first);
+          expect(fixture.actions, contains('profile:fearlews'));
+          await tester.tap(find.text('Bekleyen (0)'));
+          await tester.pumpAndSettle();
+          expect(find.text('Bekleyen arkadaşlık isteği yok.'), findsOneWidget);
+          await tester.tap(find.text('Tümü'));
+          await tester.pumpAndSettle();
+        } else {
+          await tester.tap(find.text('Grup oluştur'));
+          await tester.tap(find.text('Davetle katıl'));
+          expect(fixture.actions, containsAll(['create-group', 'invite']));
+        }
+        if (size.width == 1920) {
+          await _capturePage(tester, '${destination.name}-full-hd');
+        }
+        await tester.enterText(
+          find.byKey(const Key('home-search')),
+          'eşleşmeyen',
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final id in ['direct1', 'group1']) {
+    testWidgets('$id conversation keeps the shared shell and composer', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        size: const Size(1280, 720),
+        conversation: id,
+        destination: id == 'group1'
+            ? HomeDestination.groups
+            : HomeDestination.chats,
+      );
+      expect(find.byKey(const Key('home-profile-panel')), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Mesaj yaz'), findsOneWidget);
+      expect(find.byTooltip('Gönder'), findsOneWidget);
+      await _capturePage(tester, '$id-conversation');
+      if (id == 'group1') expect(find.text('Grup üyeleri'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final size in [
     const Size(900, 600),

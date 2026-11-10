@@ -15,6 +15,7 @@ import '../../chat/view_models/workspace_view_model.dart';
 import 'home_cards.dart';
 import 'home_navigation_icon.dart';
 import 'home_profile_panel.dart';
+import 'home_theme.dart';
 
 /// Desktop home uses the available space instead of scaling a fixed scene.
 /// Its cards are backed by the existing friends, conversations and call state.
@@ -36,6 +37,10 @@ class ModernHomeView extends StatefulWidget {
     required this.onPerson,
     required this.onMessage,
     this.call,
+    this.content,
+    this.detailPanel,
+    this.destination = HomeDestination.home,
+    this.onHome,
   });
   final WorkspaceViewModel vm;
   final Person me;
@@ -51,6 +56,9 @@ class ModernHomeView extends StatefulWidget {
   final void Function(Conversation) onOpen;
   final void Function(Person) onPerson, onMessage;
   final CallViewModel? call;
+  final Widget? content, detailPanel;
+  final HomeDestination destination;
+  final VoidCallback? onHome;
 
   @override
   State<ModernHomeView> createState() => _ModernHomeViewState();
@@ -96,46 +104,99 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
             _searchFocus.requestFocus,
       },
-      child: Focus(
-        autofocus: true,
-        child: DefaultTextStyle.merge(
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-          child: Material(
-            color: homeBackground,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.topLeft,
-                  radius: 1.5,
-                  colors: [Color(0xff2c103d), homeBackground],
-                  stops: [0, .75],
+      child: Theme(
+        data: berliyonWorkspaceTheme(context),
+        child: Focus(
+          autofocus: true,
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            child: Material(
+              color: homeBackground,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.topLeft,
+                    radius: 1.5,
+                    colors: [Color(0xff2c103d), homeBackground],
+                    stops: [0, .75],
+                  ),
                 ),
-              ),
-              child: Column(
-                children: [
-                  _topBar(),
-                  const Divider(height: 1, color: homeBorder),
-                  if (widget.vm.loading)
-                    const LinearProgressIndicator(
-                      minHeight: 2,
-                      color: homeAccent,
-                    ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) => Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _rail(),
-                          Expanded(child: _content()),
-                          SizedBox(
-                            width: box.maxWidth >= 1300 ? 320 : 280,
-                            child: _conversations(),
-                          ),
-                        ],
+                child: Column(
+                  children: [
+                    _topBar(),
+                    const Divider(height: 1, color: homeBorder),
+                    if (widget.vm.loading)
+                      const LinearProgressIndicator(
+                        minHeight: 2,
+                        color: homeAccent,
+                      ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _rail(),
+                            Expanded(
+                              child: widget.content == null
+                                  ? _content()
+                                  : Column(
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            16,
+                                            16,
+                                            0,
+                                          ),
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: _search(),
+                                          ),
+                                        ),
+                                        if (widget.vm.error != null)
+                                          MaterialBanner(
+                                            content: Text(widget.vm.error!),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: widget.vm.refresh,
+                                                child: const Text(
+                                                  'Yeniden dene',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        Expanded(child: widget.content!),
+                                      ],
+                                    ),
+                            ),
+                            SizedBox(
+                              width: box.maxWidth >= 1300 ? 320 : 280,
+                              child: widget.detailPanel == null
+                                  ? _conversations()
+                                  : DecoratedBox(
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xff160c23),
+                                        border: Border(
+                                          left: BorderSide(color: homeBorder),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Expanded(child: widget.detailPanel!),
+                                          Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: _account(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -242,20 +303,32 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           _nav(
             HomeDestination.home,
             'Ana sayfa',
-            () => _contentScroll.animateTo(
-              0,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-            ),
-            selected: true,
+            widget.onHome ??
+                () => _contentScroll.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                ),
+            selected: widget.destination == HomeDestination.home,
           ),
-          _nav(HomeDestination.chats, 'Sohbetler', widget.onChats),
+          _nav(
+            HomeDestination.chats,
+            'Sohbetler',
+            widget.onChats,
+            selected: widget.destination == HomeDestination.chats,
+          ),
           _nav(
             HomeDestination.friends,
             'Arkadaşlar',
             () => widget.onFriends('all'),
+            selected: widget.destination == HomeDestination.friends,
           ),
-          _nav(HomeDestination.groups, 'Gruplar', widget.onGroups),
+          _nav(
+            HomeDestination.groups,
+            'Gruplar',
+            widget.onGroups,
+            selected: widget.destination == HomeDestination.groups,
+          ),
         ],
       ),
     ),
@@ -719,7 +792,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         children: [
           Icon(
             Icons.circle,
-            size: 6,
+            size: 7,
             color: _presenceColor(widget.vm.effectiveStatus),
           ),
           const SizedBox(width: 5),
@@ -733,7 +806,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           ),
           const Icon(
             Icons.keyboard_arrow_down_rounded,
-            size: 13,
+            size: 15,
             color: homeMuted,
           ),
         ],
@@ -756,7 +829,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                     ? 'Mikrofonu kapat'
                     : 'Mikrofonu aç'
               : 'Ses ayarları',
-          icon: call?.microphone == true
+          icon: !canControl || call!.microphone
               ? Icons.mic_none_rounded
               : Icons.mic_off_outlined,
           onTap: canControl ? call!.toggleMicrophone : widget.onVoiceSettings,
@@ -797,18 +870,18 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: accent ? const Color(0xff78509a) : const Color(0xff493257),
+          color: accent ? const Color(0xff805597) : const Color(0xff493257),
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: const Color(0xffe2cef1)),
+              Icon(icon, size: 21, color: const Color(0xffe2cef1)),
               const SizedBox(height: 4),
               Text(
                 label,

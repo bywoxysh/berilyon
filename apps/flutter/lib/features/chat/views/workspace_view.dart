@@ -1,8 +1,6 @@
 import '../../../data/models/user_presence.dart';
 import 'dart:async';
 
-import 'friend_search_action.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show BrowserContextMenu;
@@ -16,12 +14,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/dependencies.dart';
 import '../../../data/models/person.dart';
 import '../../../data/models/conversation.dart';
-import '../../../data/models/relationship.dart';
 import '../../../ui/core/avatar.dart';
 import '../../calls/views/call_view.dart';
 import '../../home/views/modern_home_view.dart';
+import '../../home/views/home_navigation_icon.dart';
+import '../../home/views/home_theme.dart';
+import 'conversations_page.dart';
 import '../view_models/workspace_view_model.dart';
-import '../view_models/people_search_view_model.dart';
 import 'chat_view.dart';
 import '../../profile/view_models/profile_view_model.dart';
 import '../../profile/views/person_profile_dialog.dart';
@@ -30,12 +29,12 @@ import 'message_search_dialog.dart';
 import '../../groups/view_models/group_settings_view_model.dart';
 import '../../groups/views/group_members_panel.dart';
 import '../../groups/views/group_settings_dialog.dart';
-import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../data/models/app_preferences.dart';
 import '../../../ui/core/theme/qube_style.dart';
 import '../../groups/views/create_group_dialog.dart';
+import '../../groups/views/groups_page.dart';
+import '../../friends/views/friends_page.dart';
 
 int _browserMenuOwners = 0;
 
@@ -64,6 +63,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     _scope = widget.dependencies.createWorkspace(
       widget.dependencies.auth.person!,
     );
+    _filter.addListener(_filterChanged);
     _bindTray();
     unawaited(_scope.initialize().then((_) => _route()));
   }
@@ -73,6 +73,14 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     super.didUpdateWidget(old);
     if (old.path != widget.path) unawaited(_route());
   }
+
+  void _filterChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _modernDesktop =>
+      widget.dependencies.preferences.value.homeStyle == HomeStyle.modern &&
+      MediaQuery.sizeOf(context).width >= 900;
 
   void _bindTray() {
     final tray = widget.dependencies.tray;
@@ -105,7 +113,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   void _thanks() {
     unawaited(
-      showDialog<void>(
+      _workspaceDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: const Color(0xff16171b),
@@ -181,6 +189,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       unawaited(BrowserContextMenu.enableContextMenu());
     }
     _unbindTray();
+    _filter.removeListener(_filterChanged);
     _filter.dispose();
     _scope.dispose();
     super.dispose();
@@ -191,7 +200,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   Future<void> _newConversation() async {
     final query = TextEditingController();
     final search = _scope.createPeopleSearch();
-    await showDialog<void>(
+    await _workspaceDialog<void>(
       context: context,
       builder: (dialogContext) => ListenableBuilder(
         listenable: search,
@@ -266,7 +275,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       profileModel = _scope.createProfile(me);
     }
     unawaited(
-      showDialog<void>(
+      _workspaceDialog<void>(
         context: context,
         builder: (_) => SettingsDialog(
           model: widget.dependencies.preferences,
@@ -291,7 +300,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     if (me == null) return;
     final model = _scope.createGroup(me);
     try {
-      final c = await showDialog<Conversation>(
+      final c = await _workspaceDialog<Conversation>(
         context: context,
         builder: (_) => CreateGroupDialog(model: model),
       );
@@ -303,7 +312,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   Future<void> _joinGroup([String? token]) async {
     final input = TextEditingController(text: token);
-    final accepted = await showDialog<String>(
+    final accepted = await _workspaceDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Gruba katıl'),
@@ -340,7 +349,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       if (!mounted) return;
       final link =
           '${widget.dependencies.config.origin.origin}/#/invite/$token';
-      await showDialog<void>(
+      await _workspaceDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Gruba davet et'),
@@ -374,7 +383,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   Future<void> _groupSettings(Conversation group) async {
     final model = GroupSettingsViewModel(_scope.repository, group);
     try {
-      await showDialog<Conversation>(
+      await _workspaceDialog<Conversation>(
         context: context,
         builder: (_) => GroupSettingsDialog(model: model),
       );
@@ -391,7 +400,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     final model = _scope.createPersonProfile(person);
     unawaited(model.initialize());
     try {
-      await showDialog<void>(
+      await _workspaceDialog<void>(
         context: context,
         builder: (_) => PersonProfileDialog(
           model: model,
@@ -426,7 +435,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         case PersonMenuAction.volume:
           if (!_hasPersonVolume(person.id)) return;
           final callId = _scope.call.active!.id;
-          await showDialog<void>(
+          await _workspaceDialog<void>(
             context: context,
             builder: (context) => ListenableBuilder(
               listenable: _scope.call,
@@ -505,7 +514,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     if (conversation == null) return;
     final model = _scope.createMessageSearch(conversation.id);
     try {
-      await showDialog<void>(
+      await _workspaceDialog<void>(
         context: context,
         builder: (_) => MessageSearchDialog(
           model: model,
@@ -516,6 +525,19 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       model.dispose();
     }
   }
+
+  Future<T?> _workspaceDialog<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+  }) => showDialog<T>(
+    context: context,
+    builder: (dialogContext) => _modernDesktop
+        ? Theme(
+            data: berliyonWorkspaceTheme(dialogContext),
+            child: Builder(builder: builder),
+          )
+        : builder(dialogContext),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -567,10 +589,20 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             ),
           ],
         );
+      } else if (widget.path == '/chats' && !mobile) {
+        content = ConversationsPage(
+          model: vm,
+          me: me,
+          query: _filter.text,
+          onNew: _newConversation,
+          onOpen: _open,
+        );
       } else if (widget.path == '/friends') {
-        content = _FriendsView(
+        content = FriendsPage(
           key: ValueKey('friends-$_friendsTab'),
           initialTab: _friendsTab,
+          modern: _modernDesktop,
+          filter: _filter.text,
           model: vm,
           searchFactory: _scope.createPeopleSearch,
           me: me,
@@ -578,7 +610,9 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           onProfile: _personProfile,
         );
       } else if (widget.path == '/groups') {
-        content = _GroupsView(
+        content = GroupsPage(
+          modern: _modernDesktop,
+          filter: _filter.text,
           model: vm,
           me: me,
           onCreateGroup: _createGroup,
@@ -601,7 +635,6 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       }
       final modernHome =
           widget.dependencies.preferences.value.homeStyle == HomeStyle.modern &&
-          widget.path == '/home' &&
           !mobile &&
           width >= 900;
       Widget? modernScaffold;
@@ -619,9 +652,41 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                     setState(() => _friendsTab = tab);
                     context.go('/friends');
                   },
-                  onChats: () => vm.conversations.isEmpty
-                      ? _newConversation()
-                      : _open(vm.conversations.first),
+                  onChats: () => context.go('/chats'),
+                  onHome: () => context.go('/home'),
+                  destination: widget.path == '/friends'
+                      ? HomeDestination.friends
+                      : widget.path == '/groups' ||
+                            widget.path.startsWith('/group/')
+                      ? HomeDestination.groups
+                      : widget.path == '/chats' ||
+                            widget.path.startsWith('/chat/')
+                      ? HomeDestination.chats
+                      : HomeDestination.home,
+                  content: widget.path == '/home' ? null : content,
+                  detailPanel:
+                      chat &&
+                          vm.selected?.kind == 'group' &&
+                          widget.dependencies.preferences.value.memberPanel !=
+                              MemberPanelMode.hidden &&
+                          (width >= 1150 ||
+                              widget
+                                      .dependencies
+                                      .preferences
+                                      .value
+                                      .memberPanel ==
+                                  MemberPanelMode.always)
+                      ? GroupMembersPanel(
+                          group: vm.selected!,
+                          online: vm.online,
+                          me: me,
+                          onInvite: () => _invite(vm.selected!),
+                          onSettings: vm.selected!.ownerId == me.id
+                              ? () => _groupSettings(vm.selected!)
+                              : null,
+                          onProfile: _personProfile,
+                        )
+                      : null,
                   onGroups: () => context.go('/groups'),
                   onInvite: _joinGroup,
                   onSettings: _settings,
@@ -635,7 +700,11 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   call: _scope.call,
                 ),
               ),
-              CallView(model: _scope.call, people: people),
+              CallView(
+                model: _scope.call,
+                people: people,
+                openConversationId: chat ? vm.selected?.id : null,
+              ),
             ],
           ),
         );
@@ -936,7 +1005,12 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               vm.recordActivity();
               return KeyEventResult.ignored;
             },
-            child: modernScaffold ?? scaffold,
+            child: modernScaffold == null
+                ? scaffold
+                : Theme(
+                    data: berliyonWorkspaceTheme(context),
+                    child: modernScaffold,
+                  ),
           ),
         ),
       );
@@ -1292,474 +1366,6 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           ),
         );
       },
-    );
-  }
-}
-
-class _FriendsView extends StatefulWidget {
-  const _FriendsView({
-    super.key,
-    this.initialTab = 'all',
-    required this.model,
-    required this.searchFactory,
-    required this.me,
-    required this.onMessage,
-    required this.onProfile,
-  });
-  final String initialTab;
-  final WorkspaceViewModel model;
-  final Person me;
-  final void Function(Conversation) onMessage;
-  final void Function(Person) onProfile;
-  final PeopleSearchViewModel Function() searchFactory;
-  @override
-  State<_FriendsView> createState() => _FriendsViewState();
-}
-
-class _FriendsViewState extends State<_FriendsView> {
-  final _query = TextEditingController();
-  late final _search = widget.searchFactory();
-  late String _selectedTab = widget.initialTab;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    _query.dispose();
-    super.dispose();
-  }
-
-  Widget _tabButton(String key, String label, {int? count}) {
-    final active = _selectedTab == key;
-    return Material(
-      color: active ? QubeStyle.of(context).panelAlt : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(() => _selectedTab = key),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          child: Text(
-            count != null ? '$label ($count)' : label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: active ? FontWeight.bold : FontWeight.w500,
-              color: active
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.6),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final relationships = widget.model.relationships;
-    final acceptedRelationships = relationships
-        .where((r) => r.state == 'accepted')
-        .toList();
-    final pendingIncoming = relationships
-        .where((r) => r.state == 'pending' && r.to.id == widget.me.id)
-        .toList();
-    final pendingOutgoing = relationships
-        .where((r) => r.state == 'pending' && r.from.id == widget.me.id)
-        .toList();
-    final totalPending = pendingIncoming.length + pendingOutgoing.length;
-
-    List<Relationship> activeList;
-    if (_selectedTab == 'online') {
-      activeList = acceptedRelationships.where((r) {
-        final p = r.from.id == widget.me.id ? r.to : r.from;
-        return widget.model.online.contains(p.id);
-      }).toList();
-    } else if (_selectedTab == 'pending') {
-      activeList = [...pendingIncoming, ...pendingOutgoing];
-    } else {
-      activeList = acceptedRelationships;
-    }
-
-    return ListenableBuilder(
-      listenable: _search,
-      builder: (context, _) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'SOHBETİN DİĞER TARAFI',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.white.withValues(alpha: 0.45),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Text(
-                  'Arkadaşlar',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: () => setState(() => _selectedTab = 'add'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                  ),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text(
-                    'Arkadaş ekle',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _tabButton('all', 'Tümü'),
-                _tabButton('online', 'Çevrimiçi'),
-                _tabButton('pending', 'Bekleyen', count: totalPending),
-                _tabButton('add', 'Arkadaş ekle'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
-            const SizedBox(height: 16),
-            if (_selectedTab == 'add') ...[
-              Container(
-                decoration: BoxDecoration(
-                  color: QubeStyle.of(context).panelAlt,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
-                ),
-                child: TextField(
-                  controller: _query,
-                  onSubmitted: (_) => _search.search(_query.text),
-                  style: const TextStyle(fontSize: 13, color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Ad#0001 veya kullanıcı ID’si',
-                    hintStyle: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                    border: InputBorder.none,
-                    suffixIcon: IconButton(
-                      tooltip: 'Arkadaş ara',
-                      onPressed: () => _search.search(_query.text),
-                      icon: const Icon(
-                        Icons.search,
-                        size: 20,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (_search.busy)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: LinearProgressIndicator(),
-                ),
-              if (_search.error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    _search.error!,
-                    style: const TextStyle(
-                      color: Colors.redAccent,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              ..._search.results.map(
-                (p) => PersonContextTarget(
-                  person: p,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: QubeStyle.of(context).panelAlt,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: '${p.name} profilini aç',
-                          onPressed: () => widget.onProfile(p),
-                          icon: Avatar(person: p, size: 36),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                p.name,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                p.tag,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.45),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        FriendSearchAction(
-                          key: ValueKey(p.id),
-                          relationship: widget.model.relationshipWith(
-                            widget.me.id,
-                            p.id,
-                          ),
-                          me: widget.me.id,
-                          onRequest: () => widget.model.requestFriend(p.id),
-                          onAccept: () => widget.model.acceptFriend(
-                            widget.model
-                                .relationshipWith(widget.me.id, p.id)!
-                                .id,
-                          ),
-                          onError: widget.model.showError,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ] else if (_selectedTab == 'pending') ...[
-              if (activeList.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: Text(
-                      'Bekleyen arkadaşlık isteği yok.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                ...activeList.map((r) {
-                  final isIncoming = r.to.id == widget.me.id;
-                  final p = isIncoming ? r.from : r.to;
-                  return PersonContextTarget(
-                    person: p,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: '${p.name} profilini aç',
-                            onPressed: () => widget.onProfile(p),
-                            icon: Avatar(person: p, size: 36),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.name,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                Text(
-                                  isIncoming
-                                      ? 'Gelen arkadaşlık isteği'
-                                      : 'İstek gönderildi',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.45),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (isIncoming)
-                            FilledButton(
-                              onPressed: () async {
-                                try {
-                                  await widget.model.acceptFriend(r.id);
-                                } catch (e) {
-                                  widget.model.showError(e);
-                                }
-                              },
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: Colors.black,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: const Text(
-                                'Kabul et',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            )
-                          else
-                            Text(
-                              'Bekliyor',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.white.withValues(alpha: 0.4),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-            ] else ...[
-              if (activeList.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: Text(
-                      _selectedTab == 'online'
-                          ? 'Şu anda çevrimiçi arkadaşın yok.'
-                          : 'Henüz bir arkadaşın yok. Yeni arkadaşlar ekleyebilirsin.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                ...activeList.map((r) {
-                  final p = r.from.id == widget.me.id ? r.to : r.from;
-                  return PersonContextTarget(
-                    person: p,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: '${p.name} profilini aç',
-                            onPressed: () => widget.onProfile(p),
-                            icon: Avatar(person: p, size: 36),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => widget.onProfile(p),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    p.name,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${p.tag} · ${widget.model.presenceFor(p.id).label}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.45,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Mesaj gönder',
-                            icon: const Icon(
-                              Icons.chat_bubble_outline,
-                              size: 18,
-                            ),
-                            color: Colors.white.withValues(alpha: 0.65),
-                            onPressed: () async {
-                              try {
-                                final c = await widget.model.create('direct', [
-                                  p.id,
-                                ]);
-                                widget.onMessage(c);
-                              } catch (e) {
-                                widget.model.showError(e);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -2152,205 +1758,4 @@ class _MountainPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _GroupsView extends StatelessWidget {
-  const _GroupsView({
-    required this.model,
-    required this.me,
-    required this.onCreateGroup,
-    required this.onJoinGroup,
-    required this.onOpen,
-  });
-
-  final WorkspaceViewModel model;
-  final Person me;
-  final VoidCallback onCreateGroup;
-  final VoidCallback onJoinGroup;
-  final void Function(Conversation) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final groups = model.conversations.where((c) => c.kind == 'group').toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          'BİRLİKTE DAHA GÜZEL',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.5,
-            color: Colors.white.withValues(alpha: 0.45),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            const Text(
-              'Grupların',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const Spacer(),
-            OutlinedButton(
-              onPressed: onJoinGroup,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text('Davetle katıl'),
-            ),
-            const SizedBox(width: 10),
-            FilledButton.icon(
-              onPressed: onCreateGroup,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text(
-                'Grup oluştur',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        if (groups.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: Text(
-                'Henüz bir grubun yok. Yeni bir grup oluşturabilirsin.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white.withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cardWidth = ((constraints.maxWidth - 16) / 2).clamp(
-                180.0,
-                320.0,
-              );
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: groups.map((g) {
-                  return SizedBox(
-                    width: cardWidth,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 70,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                ColoredBox(
-                                  color: QubeStyle.of(context).panelAlt,
-                                ),
-                                if (decodeDataImage(g.banner)
-                                    case final banner?)
-                                  BoundedMemoryImage(
-                                    bytes: banner,
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    fallback: const SizedBox.shrink(),
-                                  ),
-                                Positioned(
-                                  left: 12,
-                                  bottom: 8,
-                                  child: GroupAvatar(group: g, size: 40),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  g.title(me.id),
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${g.members.length} üye',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                InkWell(
-                                  onTap: () => onOpen(g),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        'Sohbete katıl',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.7,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 14,
-                                        color: Colors.white.withValues(
-                                          alpha: 0.7,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-      ],
-    );
-  }
 }

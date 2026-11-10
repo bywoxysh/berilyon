@@ -74,7 +74,7 @@ class _QubeCordAppState extends State<QubeCordApp> {
           final from = state.uri.queryParameters['from'];
           if (from != null &&
               RegExp(
-                r'^/(home|friends|groups|(?:chat|group)/[a-f0-9-]{36}|invite/[a-f0-9]{48})$',
+                r'^/(home|chats|friends|groups|(?:chat|group)/[a-f0-9-]{36}|invite/[a-f0-9]{48})$',
               ).hasMatch(from)) {
             return from;
           }
@@ -97,6 +97,7 @@ class _QubeCordAppState extends State<QubeCordApp> {
           routes: [
             for (final path in [
               '/home',
+              '/chats',
               '/friends',
               '/groups',
               '/chat/:id',
