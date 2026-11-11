@@ -28,7 +28,7 @@ pub async fn set(
     if !["online", "idle", "dnd", "invisible"].contains(&value.status.as_str()) {
         return Err(Error::invalid());
     }
-    sqlx::query("insert into qc_presence_preferences(person_id,status) values($1,$2) on conflict(person_id) do update set status=excluded.status").bind(id.person).bind(&value.status).execute(&app.db).await?;
+    sqlx::query("insert into berilyon_presence_preferences(person_id,status) values($1,$2) on conflict(person_id) do update set status=excluded.status").bind(id.person).bind(&value.status).execute(&app.db).await?;
     Ok(Json(json!({"status":value.status})))
 }
 pub async fn activity(
@@ -43,7 +43,7 @@ pub async fn activity(
     let mut cache = app.cache.clone();
     let _: () = cache
         .set_ex(
-            format!("qc-next:activity:{}", id.session),
+            format!("berilyon-next:activity:{}", id.session),
             chrono::Utc::now().timestamp_millis() - v.inactive_for_ms,
             (app.config.session_hours * 3600) as u64,
         )
@@ -54,10 +54,10 @@ pub async fn get(
     State(app): State<App>,
     Extension(id): Extension<Identity>,
 ) -> Result<Json<Value>> {
-    let ids:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from qc_members where conversation_id in (select conversation_id from qc_members where person_id=$1) union select sender_id from qc_relationships where recipient_id=$1 and state='accepted' union select recipient_id from qc_relationships where sender_id=$1 and state='accepted'").bind(id.person).fetch_all(&app.db).await?;
-    let people=sqlx::query("select p.id,coalesce(v.status,'online') as status from qc_people p left join qc_presence_preferences v on v.person_id=p.id where p.id=any($1)").bind(&ids).fetch_all(&app.db).await?;
+    let ids:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from berilyon_members where conversation_id in (select conversation_id from berilyon_members where person_id=$1) union select sender_id from berilyon_relationships where recipient_id=$1 and state='accepted' union select recipient_id from berilyon_relationships where sender_id=$1 and state='accepted'").bind(id.person).fetch_all(&app.db).await?;
+    let people=sqlx::query("select p.id,coalesce(v.status,'online') as status from berilyon_people p left join berilyon_presence_preferences v on v.person_id=p.id where p.id=any($1)").bind(&ids).fetch_all(&app.db).await?;
     let sessions = sqlx::query(
-        "select id,person_id from qc_sessions where person_id=any($1) and expires_at>now()",
+        "select id,person_id from berilyon_sessions where person_id=any($1) and expires_at>now()",
     )
     .bind(&ids)
     .fetch_all(&app.db)
@@ -71,7 +71,7 @@ pub async fn get(
         vec![]
     } else {
         redis::cmd("ZMSCORE")
-            .arg("qc-next:sessions")
+            .arg("berilyon-next:sessions")
             .arg(&keys)
             .query_async(&mut cache)
             .await?
@@ -82,7 +82,7 @@ pub async fn get(
         cache
             .mget(
                 keys.iter()
-                    .map(|s| format!("qc-next:activity:{s}"))
+                    .map(|s| format!("berilyon-next:activity:{s}"))
                     .collect::<Vec<_>>(),
             )
             .await?
@@ -121,6 +121,6 @@ pub async fn get(
     ))
 }
 pub async fn migrate(app: &App) -> Result<()> {
-    sqlx::query("create table if not exists qc_presence_preferences(person_id uuid primary key references qc_people(id) on delete cascade,status text not null check(status in ('online','idle','dnd','invisible')))").execute(&app.db).await?;
+    sqlx::query("create table if not exists berilyon_presence_preferences(person_id uuid primary key references berilyon_people(id) on delete cascade,status text not null check(status in ('online','idle','dnd','invisible')))").execute(&app.db).await?;
     Ok(())
 }

@@ -5,7 +5,7 @@ import '../../../data/models/media_participant.dart';
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/media/video_surface.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 const callGreen = Color(0xFF23A559);
 const callRed = Color(0xFFED4245);
@@ -73,7 +73,7 @@ class CallTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final radius = BorderRadius.circular(style.radius.clamp(8.0, 16.0));
     final handle = screen ? participant.screenHandle : participant.videoHandle;
     return PersonContextTarget(

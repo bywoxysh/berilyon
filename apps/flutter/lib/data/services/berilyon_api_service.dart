@@ -8,8 +8,8 @@ import '../models/call.dart';
 import '../models/relationship.dart';
 import '../models/user_presence.dart';
 
-class QubeCordApiService {
-  QubeCordApiService(this.transport);
+class BerilyonApiService {
+  BerilyonApiService(this.transport);
   final ApiTransport transport;
   String _id(String id) => Uri.encodeComponent(id);
   Future<Person> login(String handle, String password) async => Person.fromJson(

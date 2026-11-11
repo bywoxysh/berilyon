@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/repositories/preferences_repository.dart';
-import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
-import 'package:qubecord_flutter/features/settings/views/settings_dialog.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/repositories/preferences_repository.dart';
+import 'package:berilyon_flutter/features/settings/view_models/preferences_view_model.dart';
+import 'package:berilyon_flutter/features/settings/views/settings_dialog.dart';
 import 'support/fake_preferences.dart';
 
 void main() {

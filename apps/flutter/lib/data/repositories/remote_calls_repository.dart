@@ -5,7 +5,7 @@ import '../models/call.dart';
 import '../models/app_preferences.dart';
 import '../models/conversation.dart';
 import '../models/media_participant.dart';
-import '../services/qubecord_api_service.dart';
+import '../services/berilyon_api_service.dart';
 import '../services/media/media_service.dart';
 import 'calls_repository.dart';
 import 'media_preferences_repository.dart';
@@ -19,7 +19,7 @@ class RemoteCallsRepository extends CallsRepository {
     this.preferences,
   });
   final MediaPreferencesRepository? preferences;
-  final QubeCordApiService _api;
+  final BerilyonApiService _api;
   final MediaService Function() _createMedia;
   final String me;
   final void Function() onUnauthorized;

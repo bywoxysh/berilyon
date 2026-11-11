@@ -1,7 +1,7 @@
-# Berliyon ana sayfa — ilk uygulama
+# Berilyon ana sayfa — ilk uygulama
 
 Onaylanan mor/tilki konsepti Flutter masaüstü ana sayfasına uyarlandı.
-Çalışma dalı: `ui/berliyon-home`. Temel: yayımlanan 0.1.1+40.
+Çalışma dalı: `ui/berilyon-home`. Temel: yayımlanan 0.1.1+40.
 
 ## Görünüm ve işlevler
 
@@ -16,15 +16,15 @@ Onaylanan mor/tilki konsepti Flutter masaüstü ana sayfasına uyarlandı.
   **Gruplar** işlevini kullanır. Grup kartları görüşme varmış gibi "Katıl"
   göstermez, sohbeti açar. Devam eden kendi görüşmesine geri dönülebilir.
 - Mikrofon/kulaklık denetimleri aktif görüşmeye, görüşme yokken ses ayarlarına bağlı.
-- Görünen pencere başlığı Berliyon. Paket kimlikleri ve güncelleme kanalı aynı.
+- Görünen pencere başlığı Berilyon. Paket kimlikleri ve güncelleme kanalı aynı.
 - Klasik görünüm tercihi çalışır. Mevcut mobil akış korunur;
   modern masaüstü ana sayfası mevcut 900px eşiğini kullanır.
 
 ## Görsel
 
-`apps/flutter/assets/branding/berliyon-home-hero.webp` yeni özgün banner.
+`apps/flutter/assets/branding/berilyon-home-hero.webp` yeni özgün banner.
 Yerleşik image_gen ile üretildi; tam istem ve dosya bilgisi:
-[Berliyon görsel kaydı](design/berliyon-home-art.md).
+[Berilyon görsel kaydı](design/berilyon-home-art.md).
 
 ## Doğrulama
 
@@ -34,7 +34,7 @@ Yerleşik image_gen ile üretildi; tam istem ve dosya bilgisi:
   900×600, 1280×720, 1600×900 yerleşimleri kontrol edildi.
 - Flutter Web release derlemesi başarılı.
 - Headless Chromium: 1440×900 ve 1000×720, tarayıcı hatası yok.
-  Görüntüler `.runtime/berliyon-preview/desktop-1440.png` ve
+  Görüntüler `.runtime/berilyon-preview/desktop-1440.png` ve
   `desktop-1000.png`. Görsel kontrol örnek yerel API verisi kullanır;
   canlı hesaplar değiştirilmez.
 - Bu oturumda Windows native derlemesi/cihaz testi yapılmadı.
@@ -45,7 +45,7 @@ artırılıp standart ortak yayın akışı kullanılmalıdır.
 
 ## Windows test paketi
 
-`build/windows-berliyon-home-41` dalı yalnız Windows test paketi üretir.
+`build/windows-berilyon-home-41` dalı yalnız Windows test paketi üretir.
 Sürüm 0.1.1+41, özel GitHub deposunda ön sürüm olarak sunulur.
 Main, canlı Web ve imzalı otomatik güncelleme manifesti değiştirilmez.
 Kurulum mevcut Flutter Preview uygulamasını test sürümüne yükseltir.
@@ -103,7 +103,7 @@ Doğrulama: kod analizi temiz, 289 test geçti, Flutter Web release derlemesi
 başarılı. Ana sayfa testleri 900×600 ile 1920×1080 arasında ve büyütülmüş yazıyla
 çalışır; 21 kişilik test verisiyle Full HD render alındı. Render dosyası
 `apps/flutter/build/home-review/windows-full-hd.png` ve yerel önizleme kopyası
-`.runtime/design-exports/berliyon-uygulama-onizleme.png`. Bu veriler yalnızca test
+`.runtime/design-exports/berilyon-uygulama-onizleme.png`. Bu veriler yalnızca test
 fixture'ıdır; canlı hesaplar değiştirilmedi. Yeni Windows EXE'si henüz üretilmedi.
 
 

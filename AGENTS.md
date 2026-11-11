@@ -1,4 +1,4 @@
-# Independent QubeCord implementation
+# Independent Berilyon implementation
 
 This directory is a separate first-party implementation. Do not copy source,
 schemas, migrations, assets, tests, or package trees from ../sunucu or the

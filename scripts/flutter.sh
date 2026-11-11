@@ -8,7 +8,7 @@ elif command -v flutter >/dev/null 2>&1; then
 elif [[ -x "$HOME/araclar/development/flutter/bin/flutter" ]]; then
   flutter_bin="$HOME/araclar/development/flutter/bin/flutter"
 else
-  flutter_bin="$HOME/.local/share/qubecord-tools/flutter/bin/flutter"
+  flutter_bin="$HOME/.local/share/berilyon-tools/flutter/bin/flutter"
 fi
 if [[ ! -x "$flutter_bin" ]]; then
   echo 'Flutter SDK bulunamadı. apps/flutter/.flutter-version sürümünü kur veya FLUTTER_BIN ayarla.' >&2

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/models/app_preferences.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../settings/view_models/preferences_view_model.dart';
 import 'setting_controls.dart';
 
@@ -21,7 +21,7 @@ class AppearanceTypeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final p = model.value;
     return SettingSection(
       title: 'Yazı ve arayüz',

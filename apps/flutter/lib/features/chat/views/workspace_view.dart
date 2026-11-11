@@ -31,7 +31,7 @@ import '../../groups/views/group_members_panel.dart';
 import '../../groups/views/group_settings_dialog.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../data/models/app_preferences.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../groups/views/create_group_dialog.dart';
 import '../../groups/views/groups_page.dart';
 import '../../friends/views/friends_page.dart';
@@ -140,7 +140,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'QubeCord Topluluğu ve Geliştiricileri',
+                'Berilyon Topluluğu ve Geliştiricileri',
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
@@ -149,7 +149,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               ),
               const SizedBox(height: 8),
               Text(
-                'QubeCord\'u kullandığınız ve geri bildirimlerinizle gelişimine katkıda bulunduğunuz için teşekkür ederiz.\n\nSürüm: ${widget.dependencies.updates.currentVersion}',
+                'Berilyon\'u kullandığınız ve geri bildirimlerinizle gelişimine katkıda bulunduğunuz için teşekkür ederiz.\n\nSürüm: ${widget.dependencies.updates.currentVersion}',
                 style: const TextStyle(
                   color: Color(0xff949ba4),
                   fontSize: 13,
@@ -533,7 +533,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     context: context,
     builder: (dialogContext) => _modernDesktop
         ? Theme(
-            data: berliyonWorkspaceTheme(dialogContext),
+            data: berilyonWorkspaceTheme(dialogContext),
             child: Builder(builder: builder),
           )
         : builder(dialogContext),
@@ -717,20 +717,20 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             children: [
               ClipOval(
                 child: Image.asset(
-                  'assets/branding/qubecord-fox-logo.png',
+                  'assets/branding/berilyon-fox-logo.png',
                   width: 28,
                   height: 28,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Icon(
                     Icons.flash_on,
-                    color: QubeStyle.of(context).accent,
+                    color: BerilyonStyle.of(context).accent,
                     size: 24,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               const Text(
-                'Berliyon',
+                'Berilyon',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ],
@@ -742,7 +742,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 height: 36,
                 margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: QubeStyle.of(context).panelAlt,
+                  color: BerilyonStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -863,7 +863,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               Expanded(
                 child: Builder(
                   builder: (context) {
-                    final style = QubeStyle.of(context);
+                    final style = BerilyonStyle.of(context);
                     final showMembers = switch (style.memberPanel) {
                       MemberPanelMode.auto => width >= 1150,
                       MemberPanelMode.always => !mobile,
@@ -1008,7 +1008,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             child: modernScaffold == null
                 ? scaffold
                 : Theme(
-                    data: berliyonWorkspaceTheme(context),
+                    data: berilyonWorkspaceTheme(context),
                     child: modernScaffold,
                   ),
           ),
@@ -1025,7 +1025,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: selected ? QubeStyle.of(context).panelAlt : Colors.transparent,
+        color: selected ? BerilyonStyle.of(context).panelAlt : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -1066,7 +1066,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         .where((p) => vm.presenceFor(p.id) != UserPresence.offline)
         .length;
     return Material(
-      color: QubeStyle.of(context).panel,
+      color: BerilyonStyle.of(context).panel,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -1117,7 +1117,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
         widget.path == '/groups' || widget.path.startsWith('/group/');
 
     return Material(
-      color: QubeStyle.of(context).panel,
+      color: BerilyonStyle.of(context).panel,
       child: Column(
         children: [
           const SizedBox(height: 10),
@@ -1173,7 +1173,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: QubeStyle.of(context).panelAlt,
+                color: BerilyonStyle.of(context).panelAlt,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
@@ -1304,7 +1304,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             child: Material(
               color: isSelected
-                  ? QubeStyle.of(context).panelAlt
+                  ? BerilyonStyle.of(context).panelAlt
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               child: InkWell(
@@ -1461,7 +1461,7 @@ class _HomeDashboardView extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Text(
-                      'QubeCord senin dijital evin. Arkadaşlarınla bağlantı kur, sohbet et ve paylaş.',
+                      'Berilyon senin dijital evin. Arkadaşlarınla bağlantı kur, sohbet et ve paylaş.',
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.white.withValues(alpha: 0.75),
@@ -1519,7 +1519,7 @@ class _HomeDashboardView extends StatelessWidget {
             return SizedBox(
               width: cardWidth,
               child: Material(
-                color: QubeStyle.of(context).panelAlt,
+                color: BerilyonStyle.of(context).panelAlt,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
@@ -1581,7 +1581,7 @@ class _HomeDashboardView extends StatelessWidget {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: QubeStyle.of(context).panelAlt,
+        color: BerilyonStyle.of(context).panelAlt,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
       ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import '../../data/models/person.dart';
-import 'theme/qube_style.dart';
+import 'theme/berilyon_style.dart';
 
 enum PersonMenuAction { profile, message, call, volume, copyId }
 
@@ -128,7 +128,7 @@ class _PersonContextTargetState extends State<PersonContextTarget> {
               ).overlay!.context.findRenderObject()!
               as RenderBox;
       final anchor = overlay.globalToLocal(position);
-      final style = QubeStyle.of(context);
+      final style = BerilyonStyle.of(context);
       final own = person.id == scope.me;
       PopupMenuItem<PersonMenuAction> item(
         PersonMenuAction action,

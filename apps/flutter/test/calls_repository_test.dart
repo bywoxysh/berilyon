@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/conversation.dart';
-import 'package:qubecord_flutter/data/models/call.dart';
-import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
-import 'package:qubecord_flutter/data/repositories/media_preferences_repository.dart';
-import 'package:qubecord_flutter/data/models/media_participant.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+import 'package:berilyon_flutter/data/models/conversation.dart';
+import 'package:berilyon_flutter/data/models/call.dart';
+import 'package:berilyon_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:berilyon_flutter/data/repositories/media_preferences_repository.dart';
+import 'package:berilyon_flutter/data/models/media_participant.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
 
 import 'support/fakes.dart';
 import 'support/fake_preferences.dart';
@@ -19,7 +19,7 @@ void main() {
     transport = FakeTransport();
     media = FakeMedia();
     calls = RemoteCallsRepository(
-      QubeCordApiService(transport),
+      BerilyonApiService(transport),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -43,7 +43,7 @@ void main() {
           ),
         ];
       final repository = RemoteCallsRepository(
-        QubeCordApiService(transport),
+        BerilyonApiService(transport),
         () => service,
         me: 'listener',
         onUnauthorized: () {},
@@ -68,7 +68,7 @@ void main() {
       final preferences = MediaPreferencesRepository(storage);
       var created = false;
       final repository = RemoteCallsRepository(
-        QubeCordApiService(transport),
+        BerilyonApiService(transport),
         () {
           created = true;
           expect(preferences.volumes('me')['friend'], .6);

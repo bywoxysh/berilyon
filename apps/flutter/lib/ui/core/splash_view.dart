@@ -75,7 +75,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
               children: [
                 Positioned.fill(
                   child: Image.asset(
-                    'assets/branding/splash-plate.jpg',
+                    'assets/branding/splash-plate.png',
                     fit: BoxFit.fill,
                   ),
                 ),
@@ -128,7 +128,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'QubeCord’a bağlanılamadı.',
+                  'Berilyon’a bağlanılamadı.',
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 const SizedBox(height: 14),

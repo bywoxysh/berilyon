@@ -4,7 +4,7 @@ import '../../../data/models/conversation.dart';
 import '../../../data/models/relationship.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/person_context_menu.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../chat/view_models/workspace_view_model.dart';
 import '../../chat/view_models/people_search_view_model.dart';
 import '../../chat/views/friend_search_action.dart';
@@ -53,7 +53,7 @@ class _FriendsPageState extends State<FriendsPage> {
       color: active
           ? (widget.modern
                 ? const Color(0xff4b1b73)
-                : QubeStyle.of(context).panelAlt)
+                : BerilyonStyle.of(context).panelAlt)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
@@ -195,7 +195,7 @@ class _FriendsPageState extends State<FriendsPage> {
             if (_selectedTab == 'add') ...[
               Container(
                 decoration: BoxDecoration(
-                  color: QubeStyle.of(context).panelAlt,
+                  color: BerilyonStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -251,7 +251,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: QubeStyle.of(context).panelAlt,
+                      color: BerilyonStyle.of(context).panelAlt,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.06),
@@ -334,7 +334,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
+                        color: BerilyonStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.06),
@@ -441,7 +441,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
+                        color: BerilyonStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.06),

@@ -172,7 +172,7 @@ class WindowStrip extends StatelessWidget {
                 const SizedBox(width: 10),
                 ClipOval(
                   child: Image.asset(
-                    'assets/branding/qubecord-fox-logo.png',
+                    'assets/branding/berilyon-fox-logo.png',
                     width: 20,
                     height: 20,
                     fit: BoxFit.cover,
@@ -182,7 +182,7 @@ class WindowStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 const Text(
-                  'Berliyon',
+                  'Berilyon',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,

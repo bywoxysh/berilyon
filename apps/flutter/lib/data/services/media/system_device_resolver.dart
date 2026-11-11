@@ -6,7 +6,7 @@ import '../../models/media_device.dart';
 /// Resolve auto each time rather than pinning the first device for the session.
 class SystemDeviceResolver {
   const SystemDeviceResolver();
-  static const _channel = MethodChannel('qubecord/window');
+  static const _channel = MethodChannel('berilyon/window');
 
   Future<MediaDeviceInfo?> resolve(
     MediaDeviceKind kind,

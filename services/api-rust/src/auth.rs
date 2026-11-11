@@ -32,7 +32,7 @@ pub fn session_token(headers: &HeaderMap) -> Result<String> {
     let token = cookies
         .split(';')
         .map(str::trim)
-        .find_map(|v| v.strip_prefix("qc_session="))
+        .find_map(|v| v.strip_prefix("berilyon_session="))
         .unwrap_or("");
     if token.len() != 64
         || !token
@@ -46,7 +46,7 @@ pub fn session_token(headers: &HeaderMap) -> Result<String> {
 pub async fn identify(app: &App, headers: &HeaderMap) -> Result<Identity> {
     let token = session_token(headers)?;
     let row = sqlx::query(
-        "select id,person_id from qc_sessions where token_hash=$1 and expires_at>now()",
+        "select id,person_id from berilyon_sessions where token_hash=$1 and expires_at>now()",
     )
     .bind(digest(&token))
     .fetch_optional(&app.db)
@@ -73,7 +73,7 @@ pub async fn guard(State(app): State<App>, mut req: Request, next: Next) -> Resp
     next.run(req).await
 }
 pub async fn persons(app: &App, ids: &[Uuid]) -> Result<std::collections::HashMap<Uuid, Value>> {
-    let rows: Vec<(Uuid,Value)> = sqlx::query_as("select id,jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from qc_people where id=any($1)")
+    let rows: Vec<(Uuid,Value)> = sqlx::query_as("select id,jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from berilyon_people where id=any($1)")
         .bind(ids).fetch_all(&app.db).await?;
     Ok(rows.into_iter().collect())
 }
@@ -148,7 +148,7 @@ pub async fn login(State(app): State<App>, body: axum::body::Bytes) -> Result<Re
         .clone()
         .try_acquire_owned()
         .map_err(|_| Error::new(429, "rate_limited"))?;
-    let row = sqlx::query("select id,password_hash from qc_people where handle=$1")
+    let row = sqlx::query("select id,password_hash from berilyon_people where handle=$1")
         .bind(handle)
         .fetch_optional(&app.db)
         .await?;
@@ -169,10 +169,10 @@ pub async fn login(State(app): State<App>, body: axum::body::Bytes) -> Result<Re
     let mut bytes = [0u8; 32];
     rand::thread_rng().fill_bytes(&mut bytes);
     let token = hex::encode(bytes);
-    sqlx::query("insert into qc_sessions(id,person_id,token_hash,expires_at) values($1,$2,$3,now()+$4*interval '1 hour')")
+    sqlx::query("insert into berilyon_sessions(id,person_id,token_hash,expires_at) values($1,$2,$3,now()+$4*interval '1 hour')")
  .bind(Uuid::new_v4()).bind(person_id).bind(digest(&token)).bind(app.config.session_hours as f64).execute(&app.db).await?;
     let cookie = format!(
-        "qc_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+        "berilyon_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
         app.config.session_hours * 3600,
         if app.config.origin.starts_with("https:") {
             "; Secure"
@@ -192,7 +192,7 @@ pub async fn logout(
     Extension(id): Extension<Identity>,
 ) -> Result<Response> {
     let mut tx = app.db.begin().await?;
-    sqlx::query("delete from qc_sessions where id=$1")
+    sqlx::query("delete from berilyon_sessions where id=$1")
         .bind(id.session)
         .execute(&mut *tx)
         .await?;
@@ -207,7 +207,7 @@ pub async fn logout(
     let mut response = Json(json!({"ok":true})).into_response();
     response.headers_mut().insert(
         "set-cookie",
-        HeaderValue::from_static("qc_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"),
+        HeaderValue::from_static("berilyon_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"),
     );
     Ok(response)
 }
@@ -220,7 +220,8 @@ mod tests {
         assert!(session_token(&h).is_err());
         h.insert(
             "cookie",
-            HeaderValue::from_str(&format!("other=1; qc_session={}", "ab".repeat(32))).unwrap(),
+            HeaderValue::from_str(&format!("other=1; berilyon_session={}", "ab".repeat(32)))
+                .unwrap(),
         );
         assert_eq!(session_token(&h).unwrap(), "ab".repeat(32));
     }

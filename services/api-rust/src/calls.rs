@@ -15,17 +15,18 @@ use sqlx::{PgConnection, Row};
 use uuid::Uuid;
 const CALL: &str = "jsonb_build_object('id',id,'conversationId',conversation_id,'initiatorId',initiator_id,'state',state,'reason',reason,'createdAt',to_char(created_at at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'))";
 async fn value(db: &mut PgConnection, id: Uuid) -> Result<Value> {
-    let q = format!("select {CALL} from qc_calls where id=$1");
+    let q = format!("select {CALL} from berilyon_calls where id=$1");
     let (v,): (Value,) = sqlx::query_as(&q).bind(id).fetch_one(db).await?;
     Ok(v)
 }
 async fn locked(db: &mut PgConnection, call: Uuid, person: Uuid) -> Result<sqlx::postgres::PgRow> {
-    let row =
-        sqlx::query("select *,expires_at<=now() as expired from qc_calls where id=$1 for update")
-            .bind(call)
-            .fetch_optional(&mut *db)
-            .await?
-            .ok_or(Error::new(404, "call_unavailable"))?;
+    let row = sqlx::query(
+        "select *,expires_at<=now() as expired from berilyon_calls where id=$1 for update",
+    )
+    .bind(call)
+    .fetch_optional(&mut *db)
+    .await?
+    .ok_or(Error::new(404, "call_unavailable"))?;
     member(db, row.get("conversation_id"), person).await?;
     Ok(row)
 }
@@ -47,11 +48,12 @@ pub async fn current(
 ) -> Result<Json<Value>> {
     let mut db = app.db.acquire().await?;
     member(&mut db, cid, id.person).await?;
-    let call: Option<Uuid> =
-        sqlx::query_scalar("select id from qc_calls where conversation_id=$1 and state<>'ended'")
-            .bind(cid)
-            .fetch_optional(&mut *db)
-            .await?;
+    let call: Option<Uuid> = sqlx::query_scalar(
+        "select id from berilyon_calls where conversation_id=$1 and state<>'ended'",
+    )
+    .bind(cid)
+    .fetch_optional(&mut *db)
+    .await?;
     let v = if let Some(c) = call {
         value(&mut db, c).await?
     } else {
@@ -64,7 +66,7 @@ pub async fn list(
     Extension(id): Extension<Identity>,
 ) -> Result<Json<Value>> {
     let mut db = app.db.acquire().await?;
-    let calls:Vec<Uuid>=sqlx::query_scalar("select c.id from qc_calls c join qc_members m on m.conversation_id=c.conversation_id where m.person_id=$1 and c.state<>'ended' order by c.created_at desc limit 100").bind(id.person).fetch_all(&mut *db).await?;
+    let calls:Vec<Uuid>=sqlx::query_scalar("select c.id from berilyon_calls c join berilyon_members m on m.conversation_id=c.conversation_id where m.person_id=$1 and c.state<>'ended' order by c.created_at desc limit 100").bind(id.person).fetch_all(&mut *db).await?;
     let mut values = vec![];
     for c in calls {
         values.push(value(&mut db, c).await?);
@@ -82,25 +84,26 @@ pub async fn create(
         .bind(cid.to_string())
         .execute(&mut *tx)
         .await?;
-    let old: Option<Uuid> =
-        sqlx::query_scalar("select id from qc_calls where conversation_id=$1 and state<>'ended'")
-            .bind(cid)
-            .fetch_optional(&mut *tx)
-            .await?;
+    let old: Option<Uuid> = sqlx::query_scalar(
+        "select id from berilyon_calls where conversation_id=$1 and state<>'ended'",
+    )
+    .bind(cid)
+    .fetch_optional(&mut *tx)
+    .await?;
     if let Some(c) = old {
         let v = value(&mut tx, c).await?;
         tx.commit().await?;
         return Ok(Json(json!({"call":v})));
     }
-    let kind: String = sqlx::query_scalar("select kind from qc_conversations where id=$1")
+    let kind: String = sqlx::query_scalar("select kind from berilyon_conversations where id=$1")
         .bind(cid)
         .fetch_one(&mut *tx)
         .await?;
     let group = kind == "group";
     let call = Uuid::new_v4();
-    sqlx::query("insert into qc_calls(id,conversation_id,initiator_id,state,expires_at) values($1,$2,$3,$4,case when $5 then null else now()+interval '60 seconds' end)").bind(call).bind(cid).bind(id.person).bind(if group{"active"}else{"ringing"}).bind(group).execute(&mut *tx).await?;
+    sqlx::query("insert into berilyon_calls(id,conversation_id,initiator_id,state,expires_at) values($1,$2,$3,$4,case when $5 then null else now()+interval '60 seconds' end)").bind(call).bind(cid).bind(id.person).bind(if group{"active"}else{"ringing"}).bind(group).execute(&mut *tx).await?;
     sqlx::query(
-        "insert into qc_call_participants(call_id,person_id,state) values($1,$2,'accepted')",
+        "insert into berilyon_call_participants(call_id,person_id,state) values($1,$2,'accepted')",
     )
     .bind(call)
     .bind(id.person)
@@ -132,8 +135,8 @@ pub async fn accept(
     {
         return Err(Error::new(409, "call_ended"));
     }
-    sqlx::query("insert into qc_call_participants(call_id,person_id,state) values($1,$2,'accepted') on conflict(call_id,person_id) do update set state='accepted',last_seen=now()").bind(call).bind(id.person).execute(&mut *tx).await?;
-    sqlx::query("update qc_calls set state='active',expires_at=null where id=$1")
+    sqlx::query("insert into berilyon_call_participants(call_id,person_id,state) values($1,$2,'accepted') on conflict(call_id,person_id) do update set state='accepted',last_seen=now()").bind(call).bind(id.person).execute(&mut *tx).await?;
+    sqlx::query("update berilyon_calls set state='active',expires_at=null where id=$1")
         .bind(call)
         .execute(&mut *tx)
         .await?;
@@ -146,7 +149,7 @@ async fn end_inner(app: &App, person: Uuid, call: Uuid) -> Result<Value> {
     let row = locked(&mut tx, call, person).await?;
     let cid: Uuid = row.get("conversation_id");
     let role = member(&mut tx, cid, person).await?;
-    let kind: String = sqlx::query_scalar("select kind from qc_conversations where id=$1")
+    let kind: String = sqlx::query_scalar("select kind from berilyon_conversations where id=$1")
         .bind(cid)
         .fetch_one(&mut *tx)
         .await?;
@@ -158,15 +161,19 @@ async fn end_inner(app: &App, person: Uuid, call: Uuid) -> Result<Value> {
         tx.commit().await?;
         return Ok(v);
     }
-    sqlx::query("update qc_calls set state='ended',reason='ended',expires_at=null where id=$1")
-        .bind(call)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("insert into qc_media_jobs(job_key,call_id) values($1,$2) on conflict do nothing")
-        .bind(format!("{call}:room"))
-        .bind(call)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "update berilyon_calls set state='ended',reason='ended',expires_at=null where id=$1",
+    )
+    .bind(call)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "insert into berilyon_media_jobs(job_key,call_id) values($1,$2) on conflict do nothing",
+    )
+    .bind(format!("{call}:room"))
+    .bind(call)
+    .execute(&mut *tx)
+    .await?;
     let v = updated(&mut tx, cid, call, "call.updated").await?;
     tx.commit().await?;
     app.media_jobs.notify_one();
@@ -186,7 +193,7 @@ pub async fn leave(
 ) -> Result<Json<Value>> {
     let mut tx = app.db.begin().await?;
     let row = locked(&mut tx, call, id.person).await?;
-    let kind: String = sqlx::query_scalar("select kind from qc_conversations where id=$1")
+    let kind: String = sqlx::query_scalar("select kind from berilyon_conversations where id=$1")
         .bind(row.get::<Uuid, _>("conversation_id"))
         .fetch_one(&mut *tx)
         .await?;
@@ -194,8 +201,8 @@ pub async fn leave(
         tx.rollback().await?;
         end_inner(&app, id.person, call).await?;
     } else {
-        sqlx::query("update qc_call_participants set state='left',last_seen=now() where call_id=$1 and person_id=$2").bind(call).bind(id.person).execute(&mut *tx).await?;
-        sqlx::query("insert into qc_media_jobs(job_key,call_id,person_id) values($1,$2,$3) on conflict do nothing").bind(format!("{call}:{}",id.person)).bind(call).bind(id.person).execute(&mut *tx).await?;
+        sqlx::query("update berilyon_call_participants set state='left',last_seen=now() where call_id=$1 and person_id=$2").bind(call).bind(id.person).execute(&mut *tx).await?;
+        sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id) values($1,$2,$3) on conflict do nothing").bind(format!("{call}:{}",id.person)).bind(call).bind(id.person).execute(&mut *tx).await?;
         tx.commit().await?;
         app.media_jobs.notify_one();
     }
@@ -208,7 +215,7 @@ pub async fn heartbeat(
 ) -> Result<Json<Value>> {
     let mut tx = app.db.begin().await?;
     locked(&mut tx, call, id.person).await?;
-    let n=sqlx::query("update qc_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted'").bind(call).bind(id.person).execute(&mut *tx).await?;
+    let n=sqlx::query("update berilyon_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted'").bind(call).bind(id.person).execute(&mut *tx).await?;
     if n.rows_affected() == 0 {
         return Err(Error::new(409, "call_not_joined"));
     }
@@ -230,13 +237,13 @@ pub async fn media(
     {
         return Err(Error::new(409, "call_ended"));
     }
-    let n=sqlx::query("update qc_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted'").bind(call).bind(id.person).execute(&mut *tx).await?;
+    let n=sqlx::query("update berilyon_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted'").bind(call).bind(id.person).execute(&mut *tx).await?;
     if n.rows_affected() == 0 {
         return Err(Error::new(403, "call_not_accepted"));
     }
     tx.commit().await?;
     let now = chrono::Utc::now().timestamp();
-    let token=encode(&Header::default(),&json!({"iss":lk.key,"sub":id.person,"nbf":now,"exp":now+300,"video":{"room":format!("qc_{call}"),"roomJoin":true,"canPublish":true,"canSubscribe":true,"canPublishData":true}}),&EncodingKey::from_secret(lk.secret.as_bytes())).map_err(|_|Error::new(500,"service_error"))?;
+    let token=encode(&Header::default(),&json!({"iss":lk.key,"sub":id.person,"nbf":now,"exp":now+300,"video":{"room":format!("berilyon_{call}"),"roomJoin":true,"canPublish":true,"canSubscribe":true,"canPublishData":true}}),&EncodingKey::from_secret(lk.secret.as_bytes())).map_err(|_|Error::new(500,"service_error"))?;
     Ok(Json(
         json!({"endpoint":lk.endpoint,"token":token,"expiresIn":300}),
     ))
@@ -249,7 +256,7 @@ pub async fn flush(app: &App) -> Result<()> {
     // Lease work, then release the database connection before external I/O.
     // A process crash leaves jobs retryable after the lease, and attempt numbers
     // prevent a late response from deleting work reclaimed by another worker.
-    let jobs=sqlx::query("update qc_media_jobs j set attempts=j.attempts+1,next_attempt=now()+interval '60 seconds' where job_key in (select job_key from qc_media_jobs where next_attempt<=now() order by next_attempt limit 10 for update skip locked) returning j.*").fetch_all(&mut *tx).await?;
+    let jobs=sqlx::query("update berilyon_media_jobs j set attempts=j.attempts+1,next_attempt=now()+interval '60 seconds' where job_key in (select job_key from berilyon_media_jobs where next_attempt<=now() order by next_attempt limit 10 for update skip locked) returning j.*").fetch_all(&mut *tx).await?;
     tx.commit().await?;
     for job in jobs {
         let call: Uuid = job.get("call_id");
@@ -257,7 +264,7 @@ pub async fn flush(app: &App) -> Result<()> {
         let key: String = job.get("job_key");
         let now = chrono::Utc::now().timestamp();
         let grant = if person.is_some() {
-            json!({"room":format!("qc_{call}"),"roomAdmin":true})
+            json!({"room":format!("berilyon_{call}"),"roomAdmin":true})
         } else {
             json!({"roomCreate":true})
         };
@@ -272,7 +279,7 @@ pub async fn flush(app: &App) -> Result<()> {
         } else {
             "DeleteRoom"
         };
-        let mut payload = json!({"room":format!("qc_{call}")});
+        let mut payload = json!({"room":format!("berilyon_{call}")});
         if let Some(p) = person {
             payload["identity"] = json!(p);
         }
@@ -297,7 +304,7 @@ pub async fn flush(app: &App) -> Result<()> {
             Err(_) => false,
         };
         if done {
-            sqlx::query("delete from qc_media_jobs where job_key=$1 and attempts=$2")
+            sqlx::query("delete from berilyon_media_jobs where job_key=$1 and attempts=$2")
                 .bind(key)
                 .bind(job.get::<i32, _>("attempts"))
                 .execute(&app.db)
@@ -305,37 +312,37 @@ pub async fn flush(app: &App) -> Result<()> {
         } else {
             let attempts: i32 = job.get("attempts");
             let delay = (1i32 << (attempts - 1).clamp(0, 6)).min(60);
-            sqlx::query("update qc_media_jobs set next_attempt=now()+$2*interval '1 second' where job_key=$1 and attempts=$3").bind(key).bind(delay as f64).bind(attempts).execute(&app.db).await?;
+            sqlx::query("update berilyon_media_jobs set next_attempt=now()+$2*interval '1 second' where job_key=$1 and attempts=$3").bind(key).bind(delay as f64).bind(attempts).execute(&app.db).await?;
         }
     }
     Ok(())
 }
 pub async fn sweep(app: &App) -> Result<()> {
     let mut tx = app.db.begin().await?;
-    sqlx::query("insert into qc_media_jobs(job_key,call_id,person_id) select call_id::text||':'||person_id::text,call_id,person_id from qc_call_participants where state='accepted' and last_seen<now()-interval '90 seconds' on conflict do nothing").execute(&mut *tx).await?;
-    sqlx::query("update qc_call_participants set state='left' where state='accepted' and last_seen<now()-interval '90 seconds'").execute(&mut *tx).await?;
-    let rows=sqlx::query("select id,conversation_id from qc_calls c where state<>'ended' and ((state='ringing' and expires_at<=now()) or (state='active' and ((not exists(select 1 from qc_call_participants p where p.call_id=c.id and p.state='accepted')) or (exists(select 1 from qc_conversations room where room.id=c.conversation_id and room.kind='direct') and (select count(*) from qc_call_participants p where p.call_id=c.id and p.state='accepted')<2)))) for update skip locked").fetch_all(&mut *tx).await?;
+    sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id) select call_id::text||':'||person_id::text,call_id,person_id from berilyon_call_participants where state='accepted' and last_seen<now()-interval '90 seconds' on conflict do nothing").execute(&mut *tx).await?;
+    sqlx::query("update berilyon_call_participants set state='left' where state='accepted' and last_seen<now()-interval '90 seconds'").execute(&mut *tx).await?;
+    let rows=sqlx::query("select id,conversation_id from berilyon_calls c where state<>'ended' and ((state='ringing' and expires_at<=now()) or (state='active' and ((not exists(select 1 from berilyon_call_participants p where p.call_id=c.id and p.state='accepted')) or (exists(select 1 from berilyon_conversations room where room.id=c.conversation_id and room.kind='direct') and (select count(*) from berilyon_call_participants p where p.call_id=c.id and p.state='accepted')<2)))) for update skip locked").fetch_all(&mut *tx).await?;
     for row in rows {
         let call: Uuid = row.get("id");
         sqlx::query(
-            "update qc_calls set state='ended',reason='expired',expires_at=null where id=$1",
+            "update berilyon_calls set state='ended',reason='expired',expires_at=null where id=$1",
         )
         .bind(call)
         .execute(&mut *tx)
         .await?;
         updated(&mut tx, row.get("conversation_id"), call, "call.updated").await?;
         sqlx::query(
-            "insert into qc_media_jobs(job_key,call_id) values($1,$2) on conflict do nothing",
+            "insert into berilyon_media_jobs(job_key,call_id) values($1,$2) on conflict do nothing",
         )
         .bind(format!("{call}:room"))
         .bind(call)
         .execute(&mut *tx)
         .await?;
     }
-    sqlx::query("delete from qc_sessions where expires_at<=now()")
+    sqlx::query("delete from berilyon_sessions where expires_at<=now()")
         .execute(&mut *tx)
         .await?;
-    sqlx::query("delete from qc_events where created_at<now()-interval '7 days' and not exists(select 1 from qc_deliveries d where d.event_id=qc_events.id and d.delivered_at is null)").execute(&mut *tx).await?;
+    sqlx::query("delete from berilyon_events where created_at<now()-interval '7 days' and not exists(select 1 from berilyon_deliveries d where d.event_id=berilyon_events.id and d.delivered_at is null)").execute(&mut *tx).await?;
     tx.commit().await?;
     flush(app).await
 }

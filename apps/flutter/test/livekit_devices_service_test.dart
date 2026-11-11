@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/models/media_device.dart';
-import 'package:qubecord_flutter/data/services/media/livekit_devices_service.dart';
+import 'package:berilyon_flutter/data/models/media_device.dart';
+import 'package:berilyon_flutter/data/services/media/livekit_devices_service.dart';
 
 class _Devices extends LiveKitDevicesService {
   @override
@@ -17,7 +17,7 @@ class _Devices extends LiveKitDevicesService {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('qubecord/window');
+  const channel = MethodChannel('berilyon/window');
   const webrtc = MethodChannel('FlutterWebRTC.Method');
   var microphone = 'system-mic';
   setUp(() {

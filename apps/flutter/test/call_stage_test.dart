@@ -1,15 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/conversation.dart';
-import 'package:qubecord_flutter/data/models/media_participant.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/data/services/window/window_service.dart';
-import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
-import 'package:qubecord_flutter/features/calls/views/call_stream_viewer.dart';
-import 'package:qubecord_flutter/features/calls/views/call_view.dart';
+import 'package:berilyon_flutter/data/models/conversation.dart';
+import 'package:berilyon_flutter/data/models/media_participant.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/data/services/window/window_service.dart';
+import 'package:berilyon_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:berilyon_flutter/features/calls/views/call_stream_viewer.dart';
+import 'package:berilyon_flutter/features/calls/views/call_view.dart';
 
 import 'support/fakes.dart';
 
@@ -44,7 +44,7 @@ void main() {
       final media = _BoostMedia()
         ..people = [_p('me', local: true), _p('alice'), _p('bob')];
       final calls = RemoteCallsRepository(
-        QubeCordApiService(FakeTransport()),
+        BerilyonApiService(FakeTransport()),
         () => media,
         me: 'me',
         onUnauthorized: () {},
@@ -106,7 +106,7 @@ void main() {
       final media = FakeMedia()
         ..people = [_p('me', local: true), _p('other', speaking: true)];
       final calls = RemoteCallsRepository(
-        QubeCordApiService(FakeTransport()),
+        BerilyonApiService(FakeTransport()),
         () => media,
         me: 'me',
         onUnauthorized: () {},
@@ -157,7 +157,7 @@ void main() {
   ) async {
     final media = FakeMedia()..people = [_p('me', local: true)];
     final calls = RemoteCallsRepository(
-      QubeCordApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport()),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -202,7 +202,7 @@ void registerCallTests() {
   ) async {
     final media = FakeMedia()..people = [_p('me', local: true)];
     final calls = RemoteCallsRepository(
-      QubeCordApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport()),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -256,7 +256,7 @@ void registerCallTests() {
         ),
       ];
     final calls = RemoteCallsRepository(
-      QubeCordApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport()),
       () => media,
       me: 'me',
       onUnauthorized: () {},

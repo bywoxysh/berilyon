@@ -9,7 +9,7 @@ import '../../../core/media/encoded_image_size.dart';
 import '../../../data/models/app_preferences.dart';
 import '../../../data/models/image_edit_failure.dart';
 import '../view_models/image_editor_view_model.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 const _outputSize = 512;
 const _maxCrop = 340.0;
@@ -307,7 +307,7 @@ class _ImageEditorState extends State<_ImageEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final panelWidth = math.min(480.0, width);
     final crop = math.max(
@@ -375,7 +375,7 @@ class _ImageEditorState extends State<_ImageEditor> {
   double _panelWidth() => math.min(480.0, MediaQuery.sizeOf(context).width);
 
   /// The wide dark area: the image slides behind a fixed avatar-shaped window.
-  Widget _area(double crop, double width, QubeStyle style, Widget content) =>
+  Widget _area(double crop, double width, BerilyonStyle style, Widget content) =>
       SizedBox(
         width: width,
         height: crop / widget.aspect + 2 * _areaPad,
@@ -430,7 +430,7 @@ class _ImageEditorState extends State<_ImageEditor> {
 
   /// Shows the exact result at the real avatar sizes and shape, so the user
   /// sees how the picture (or GIF) will look before applying.
-  Widget _avatarPreview(QubeStyle style, double crop) {
+  Widget _avatarPreview(BerilyonStyle style, double crop) {
     final image = _image;
     if (_isGif) {
       return _AvatarPreviewRow(
@@ -456,7 +456,7 @@ class _ImageEditorState extends State<_ImageEditor> {
     );
   }
 
-  Widget _header(QubeStyle style) => Row(
+  Widget _header(BerilyonStyle style) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
@@ -487,7 +487,7 @@ class _ImageEditorState extends State<_ImageEditor> {
     ],
   );
 
-  Widget _editor(QubeStyle style, double crop) {
+  Widget _editor(BerilyonStyle style, double crop) {
     final scale = _geometry(_turns, _zoom, crop).scale;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,7 +562,7 @@ class _ImageEditorState extends State<_ImageEditor> {
     );
   }
 
-  Widget _zoomRow(QubeStyle style, double crop) => Padding(
+  Widget _zoomRow(BerilyonStyle style, double crop) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Column(
       children: [
@@ -623,7 +623,7 @@ class _ImageEditorState extends State<_ImageEditor> {
     ),
   );
 
-  Widget _actions(QubeStyle style, double crop, bool ready) {
+  Widget _actions(BerilyonStyle style, double crop, bool ready) {
     final shape = RoundedRectangleBorder(borderRadius: style.borderRadius);
     const padding = EdgeInsets.symmetric(vertical: 16);
     return Row(
@@ -710,7 +710,7 @@ class _ViewportPainter extends CustomPainter {
 class _AvatarPreviewRow extends StatelessWidget {
   const _AvatarPreviewRow({required this.style, required this.content});
 
-  final QubeStyle style;
+  final BerilyonStyle style;
   final Widget Function(double size) content;
 
   static const _sizes = [(72.0, 'Profil'), (40.0, 'Sohbet'), (28.0, 'Liste')];

@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/features/home/views/home_profile_panel.dart';
-import 'package:qubecord_flutter/ui/core/data_image.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/features/home/views/home_profile_panel.dart';
+import 'package:berilyon_flutter/ui/core/data_image.dart';
 
 // Two coloured frames plus valid GIF comment blocks. The upload is accepted by
 // the 10 MB banner contract but its data URL exceeds the former 5M character cap.

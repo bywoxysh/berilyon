@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 enum HomeDestination { home, chats, friends, groups }
 
-/// First-party vector icons shared with the Berliyon navigation design.
+/// First-party vector icons shared with the Berilyon navigation design.
 class HomeNavigationIcon extends StatelessWidget {
   const HomeNavigationIcon(
     this.destination, {

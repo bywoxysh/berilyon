@@ -20,7 +20,7 @@ class ServiceConfig {
         !(parsed.scheme == 'https' && owned ||
             allowLocal && local && ['http', 'https'].contains(parsed.scheme))) {
       throw const FormatException(
-        'Geçerli bir QubeCord servis adresi gerekiyor.',
+        'Geçerli bir Berilyon servis adresi gerekiyor.',
       );
     }
     _allowMediaLocal = allowLocal;

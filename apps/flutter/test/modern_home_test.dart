@@ -7,26 +7,26 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/config/service_config.dart';
-import 'package:qubecord_flutter/core/realtime/events_client.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
-import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
-import 'package:qubecord_flutter/features/chat/view_models/workspace_view_model.dart';
-import 'package:qubecord_flutter/features/home/views/modern_home_view.dart';
-import 'package:qubecord_flutter/features/home/views/home_navigation_icon.dart';
-import 'package:qubecord_flutter/features/friends/views/friends_page.dart';
-import 'package:qubecord_flutter/features/groups/views/groups_page.dart';
-import 'package:qubecord_flutter/features/groups/views/group_members_panel.dart';
-import 'package:qubecord_flutter/features/chat/views/conversations_page.dart';
-import 'package:qubecord_flutter/features/chat/views/chat_view.dart';
-import 'package:qubecord_flutter/features/chat/view_models/people_search_view_model.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/core/config/service_config.dart';
+import 'package:berilyon_flutter/core/realtime/events_client.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:berilyon_flutter/data/repositories/remote_workspace_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:berilyon_flutter/features/chat/view_models/workspace_view_model.dart';
+import 'package:berilyon_flutter/features/home/views/modern_home_view.dart';
+import 'package:berilyon_flutter/features/home/views/home_navigation_icon.dart';
+import 'package:berilyon_flutter/features/friends/views/friends_page.dart';
+import 'package:berilyon_flutter/features/groups/views/groups_page.dart';
+import 'package:berilyon_flutter/features/groups/views/group_members_panel.dart';
+import 'package:berilyon_flutter/features/chat/views/conversations_page.dart';
+import 'package:berilyon_flutter/features/chat/views/chat_view.dart';
+import 'package:berilyon_flutter/features/chat/view_models/people_search_view_model.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 import 'support/fakes.dart';
 
@@ -62,12 +62,12 @@ _pump(
   HomeDestination destination = HomeDestination.home,
   String? conversation,
 }) async {
-  if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1' && !_fontsLoaded) {
+  if (Platform.environment['BERILYON_CAPTURE_HOME'] == '1' && !_fontsLoaded) {
     await tester.runAsync(() async {
       await (FontLoader(
         'MaterialIcons',
       )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-      await (FontLoader('QubeSans')
+      await (FontLoader('BerilyonSans')
             ..addFont(rootBundle.load('assets/fonts/DejaVuSans.ttf'))
             ..addFont(rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf')))
           .load();
@@ -134,7 +134,7 @@ _pump(
     };
   final config = ServiceConfig('https://qubezone.com');
   final repo = RemoteWorkspaceRepository(
-    QubeCordApiService(transport),
+    BerilyonApiService(transport),
     EventsClient(
       config,
       SessionCookie(config.origin, MemorySessionStore()),
@@ -163,7 +163,7 @@ _pump(
         return fallbackCalls.post(path, body);
       };
     final calls = RemoteCallsRepository(
-      QubeCordApiService(callTransport),
+      BerilyonApiService(callTransport),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -289,7 +289,7 @@ _pump(
     );
     await tester.pumpAndSettle();
   }
-  if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1') {
+  if (Platform.environment['BERILYON_CAPTURE_HOME'] == '1') {
     final context = tester.element(find.byType(ModernHomeView));
     await tester.runAsync(() async {
       for (final image in tester.widgetList<Image>(find.byType(Image))) {
@@ -304,7 +304,7 @@ _pump(
 }
 
 Future<void> _capturePage(WidgetTester tester, String name) async {
-  if (Platform.environment['BERLIYON_CAPTURE_HOME'] != '1') return;
+  if (Platform.environment['BERILYON_CAPTURE_HOME'] != '1') return;
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const Key('home-review-capture')),
   );
@@ -342,7 +342,7 @@ void main() {
     tester,
   ) async {
     final fixture = await _pump(tester);
-    expect(find.text('Berliyon'), findsOneWidget);
+    expect(find.text('Berilyon'), findsOneWidget);
     expect(find.text('MARKET'), findsNothing);
     await tester.tap(find.text('Yeni sohbet'));
     await tester.tap(find.text('Arkadaş ekle'));
@@ -430,7 +430,7 @@ void main() {
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    const channel = MethodChannel('qubecord/window');
+    const channel = MethodChannel('berilyon/window');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           channel,
@@ -445,15 +445,15 @@ void main() {
       tester,
       size: const Size(1920, 1080),
       offline: true,
-      manyPeople: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
-      verified: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
-      banner: Platform.environment['BERLIYON_CAPTURE_HOME'] == '1',
+      manyPeople: Platform.environment['BERILYON_CAPTURE_HOME'] == '1',
+      verified: Platform.environment['BERILYON_CAPTURE_HOME'] == '1',
+      banner: Platform.environment['BERILYON_CAPTURE_HOME'] == '1',
     );
     final controls = find.byKey(const Key('home-window-controls'));
     expect(controls, findsOneWidget);
     expect(tester.getTopRight(controls).dx, closeTo(1920, .1));
     expect(tester.takeException(), isNull);
-    if (Platform.environment['BERLIYON_CAPTURE_HOME'] == '1') {
+    if (Platform.environment['BERILYON_CAPTURE_HOME'] == '1') {
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('home-review-capture')),
       );

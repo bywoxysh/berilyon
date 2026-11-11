@@ -1,4 +1,4 @@
-# QubeCord Rust API
+# Berilyon Rust API
 
 Flutter/Dart istemcisinin mevcut `/v1` HTTP ve WebSocket sözleşmesini uygulayan
 Rust sunucusu. Ekranlar, Flutter eklentileri ve LiveKit medya istemcisi Dart'ta
@@ -41,7 +41,7 @@ cargo build --locked --release
 PostgreSQL ve Valkey adresleri gerekir. Test canlı hesapları kullanmaz:
 
 ```bash
-QUBECORD_ENV_FILE=/path/to/active/root/.env \
+BERILYON_ENV_FILE=/path/to/active/root/.env \
   cargo test --locked -- --include-ignored
 ```
 
@@ -51,9 +51,9 @@ Windows cihazında ses/video görüşmesi veya performans kıyaslaması değildi
 ## Çalıştırma
 
 ```bash
-QUBECORD_ENV_FILE=/path/to/active/root/.env \
-QUBECORD_ROOT=/path/to/active/root \
-RUST_PORT=3108 RUST_WORKERS=0 target/release/qubecord-api
+BERILYON_ENV_FILE=/path/to/active/root/.env \
+BERILYON_ROOT=/path/to/active/root \
+RUST_PORT=3108 RUST_WORKERS=0 target/release/berilyon-api
 ```
 
 `.env` içinden mevcut `DATABASE_URL`, `VALKEY_URL`, `PUBLIC_ORIGIN`, `AUTH_MODE`,
@@ -69,20 +69,20 @@ Test edilmiş aday 3108'de hazırken proje kökünden:
 
 ```bash
 python3 scripts/deploy-rust-api.py \
-  --binary services/api-rust/target/release/qubecord-api \
+  --binary services/api-rust/target/release/berilyon-api \
   --active-root /path/to/active/root \
   --pg-dump /path/to/pg_dump
 ```
 
 Betik özel izinli tam veritabanı yedeği alır, hash'li binary'yi sürümlü runtime
-klasörüne kopyalar ve mevcut `qubecord-next-api` servisine `rust.conf` override
+klasörüne kopyalar ve mevcut `berilyon-next-api` servisine `rust.conf` override
 uygular. Dış port ve istemci adresi değişmez. Sağlık kontrolü başarısızsa önceki
 servis tanımı otomatik geri yüklenir. Veritabanı yedeği halka açık değildir.
 
 İlk geçişi geri almak için yalnızca oluşturulan
-`~/.config/systemd/user/qubecord-next-api.service.d/rust.conf` dosyasını arşive
+`~/.config/systemd/user/berilyon-next-api.service.d/rust.conf` dosyasını arşive
 taşıyın; `systemctl --user daemon-reload` ve
-`systemctl --user restart qubecord-next-api` çalıştırın. Önceden Rust override
+`systemctl --user restart berilyon-next-api` çalıştırın. Önceden Rust override
 varsa yayın klasöründeki `previous-override.conf` dosyasını geri yükleyin.
 Veritabanını geri yüklemek normal runtime geri dönüşünün parçası değildir;
 sonradan gönderilen mesajlar korunmalıdır.

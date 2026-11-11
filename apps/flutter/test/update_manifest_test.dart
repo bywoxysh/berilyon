@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/services/updates/signed_update_manifest.dart';
+import 'package:berilyon_flutter/data/services/updates/signed_update_manifest.dart';
 
 import 'support/update_fixture.dart';
 
@@ -16,14 +16,14 @@ void main() {
     final verifier = await updateVerifier();
     final release = await verifier.verify(
       await updateEnvelope({
-        'url': updateFeed.resolve('QubeCord-P.0.1.1.7-w64x.exe').toString(),
+        'url': updateFeed.resolve('Berilyon-P.0.1.1.7-w64x.exe').toString(),
       }),
       updateNow,
     );
     expect(release.build, 2);
     expect(
       release.url.pathSegments.last,
-      'QubeCord-P.0.1.1.7-w64x.exe',
+      'Berilyon-P.0.1.1.7-w64x.exe',
     );
   });
   test('modified payload and unknown key are rejected', () async {
@@ -53,16 +53,16 @@ void main() {
       'expiresAt': updateNow.add(const Duration(days: 15)).toIso8601String(),
     },
     'external download': {
-      'url': 'https://attacker.example/QubeCord-Flutter-Setup.exe',
+      'url': 'https://attacker.example/Berilyon-Flutter-Setup.exe',
     },
     'another owned path': {
-      'url': 'https://qubezone.com/download/QubeCord-Flutter-Setup.exe',
+      'url': 'https://qubezone.com/download/Berilyon-Flutter-Setup.exe',
     },
     'insecure download': {
       'url': updatePayload()['url'].toString().replaceFirst('https:', 'http:'),
     },
     'path traversal': {
-      'url': '${updateFeed.resolve('./')}%2e%2e/QubeCord-Flutter-Setup.exe',
+      'url': '${updateFeed.resolve('./')}%2e%2e/Berilyon-Flutter-Setup.exe',
     },
     'download query': {'url': '${updatePayload()['url']}?token=secret'},
     'oversized download': {'bytes': 513 * 1024 * 1024},

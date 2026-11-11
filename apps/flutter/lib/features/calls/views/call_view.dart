@@ -4,7 +4,7 @@ import '../../../data/models/call.dart';
 import '../../../data/models/media_participant.dart';
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../view_models/call_view_model.dart';
 import 'call_controls.dart';
 import 'call_stream_viewer.dart';
@@ -154,7 +154,7 @@ class _CallViewState extends State<CallView> {
     );
   }
 
-  Widget _dock(QubeStyle style) {
+  Widget _dock(BerilyonStyle style) {
     final model = widget.model;
     return Material(
       color: style.panel,
@@ -325,7 +325,7 @@ class _CallViewState extends State<CallView> {
     );
   }
 
-  Widget _stage(QubeStyle style) {
+  Widget _stage(BerilyonStyle style) {
     final model = widget.model;
     final media = MediaQuery.sizeOf(context);
     final height = (media.height * .42)
@@ -418,7 +418,7 @@ class _CallViewState extends State<CallView> {
     listenable: widget.model,
     builder: (context, _) {
       final model = widget.model;
-      final style = QubeStyle.of(context);
+      final style = BerilyonStyle.of(context);
       if (widget.stage) {
         final open = widget.openConversationId;
         final inStage =
@@ -452,7 +452,7 @@ class _MoreTile extends StatelessWidget {
   final int count;
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Color.lerp(style.panel, Colors.black, .2),

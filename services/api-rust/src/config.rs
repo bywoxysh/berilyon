@@ -38,7 +38,7 @@ impl Config {
         if auth == "local-test" && env::var("NODE_ENV").unwrap_or_default() == "production" {
             return Err("Local test auth disabled in production".into());
         }
-        let root = env::var("QUBECORD_ROOT")
+        let root = env::var("BERILYON_ROOT")
             .map(std::path::PathBuf::from)
             .unwrap_or(env::current_dir()?);
         let schema = env::var("DATABASE_SCHEMA").ok();

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>QubeCord görüntülü görüşme başlattığında kameranı kullanır.</string>
+	<string>Berilyon görüntülü görüşme başlattığında kameranı kullanır.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>QubeCord sesli görüşmelerde sesini iletmek için mikrofonunu kullanır.</string>
+	<string>Berilyon sesli görüşmelerde sesini iletmek için mikrofonunu kullanır.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>

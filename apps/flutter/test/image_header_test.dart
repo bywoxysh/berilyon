@@ -3,9 +3,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/media/encoded_image_size.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/data/services/profile_image_service.dart';
+import 'package:berilyon_flutter/core/media/encoded_image_size.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/data/services/profile_image_service.dart';
 
 void main() {
   for (final extension in ['png', 'jpg', 'webp']) {

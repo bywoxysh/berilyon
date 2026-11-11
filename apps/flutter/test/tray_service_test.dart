@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/services/tray/tray_service.dart';
+import 'package:berilyon_flutter/data/services/tray/tray_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('tray service forwards platform calls to registered callbacks', () async {
-    const channel = MethodChannel('qubecord/tray_test');
+    const channel = MethodChannel('berilyon/tray_test');
     final service = TrayService(channel: channel);
     service.initialize();
 

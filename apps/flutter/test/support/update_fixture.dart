@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart' as hashes;
 import 'package:cryptography/cryptography.dart';
-import 'package:qubecord_flutter/data/models/update_release.dart';
-import 'package:qubecord_flutter/data/services/updates/signed_update_manifest.dart';
-import 'package:qubecord_flutter/data/services/updates/update_service.dart';
+import 'package:berilyon_flutter/data/models/update_release.dart';
+import 'package:berilyon_flutter/data/services/updates/signed_update_manifest.dart';
+import 'package:berilyon_flutter/data/services/updates/update_service.dart';
 
 final updateNow = DateTime.utc(2026, 10, 29, 12);
 final updatePackage = <int>[0x4d, 0x5a, 1, 2, 3];
 final updateFeed = Uri.parse(
-  'https://qubezone.com/qubecord-client/flutter-updates/preview/windows-x64/latest.json',
+  'https://qubezone.com/berilyon-client/flutter-updates/preview/windows-x64/latest.json',
 );
 
 Future<SimpleKeyPair> updateKey() =>
@@ -32,7 +32,7 @@ Map<String, dynamic> updatePayload([Map<String, dynamic> changes = const {}]) =>
       'issuedAt': updateNow.toIso8601String(),
       'expiresAt': updateNow.add(const Duration(days: 7)).toIso8601String(),
       'url': updateFeed
-          .resolve('QubeCord-Flutter-Preview-0.1.1.2-win-x64-Setup.exe')
+          .resolve('Berilyon-Flutter-Preview-0.1.1.2-win-x64-Setup.exe')
           .toString(),
       'bytes': updatePackage.length,
       'sha256': hashes.sha256.convert(updatePackage).toString(),
@@ -54,7 +54,7 @@ UpdateRelease fakeRelease() => UpdateRelease(
   build: 2,
   channel: 'preview',
   platform: 'windows-x64',
-  url: updateFeed.resolve('QubeCord-Flutter-Preview-Setup.exe'),
+  url: updateFeed.resolve('Berilyon-Flutter-Preview-Setup.exe'),
   sha256: '0' * 64,
   bytes: 5,
   expiresAt: updateNow.add(const Duration(days: 7)),

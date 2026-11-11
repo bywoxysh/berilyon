@@ -8,13 +8,14 @@ import '../features/chat/views/workspace_view.dart';
 import '../features/settings/views/update_banner.dart';
 import '../data/models/app_preferences.dart';
 import '../ui/core/splash_view.dart';
+import '../core/migration/device_data.dart';
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/window_caption.dart';
 import '../data/services/window/window_service.dart';
 import 'dependencies.dart';
 
-class QubeCordApp extends StatefulWidget {
-  const QubeCordApp({
+class BerilyonApp extends StatefulWidget {
+  const BerilyonApp({
     super.key,
     required this.dependencies,
     this.showStartupSplash = false,
@@ -22,10 +23,10 @@ class QubeCordApp extends StatefulWidget {
   final AppDependencies dependencies;
   final bool showStartupSplash;
   @override
-  State<QubeCordApp> createState() => _QubeCordAppState();
+  State<BerilyonApp> createState() => _BerilyonAppState();
 }
 
-class _QubeCordAppState extends State<QubeCordApp> {
+class _BerilyonAppState extends State<BerilyonApp> {
   late final GoRouter _router;
   final WindowService _window = WindowService();
   bool _customFrame = false;
@@ -126,7 +127,7 @@ class _QubeCordAppState extends State<QubeCordApp> {
       widget.dependencies.auth,
     ]),
     builder: (_, _) => MaterialApp.router(
-      title: 'Berliyon',
+      title: 'Berilyon',
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light, widget.dependencies.preferences.value),
       darkTheme: appTheme(
@@ -204,6 +205,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
+      await migrateLegacyDeviceData();
       final config = await resolveServiceConfig();
       if (mounted) setState(() => _dependencies = AppDependencies(config));
     } catch (_) {
@@ -221,13 +223,13 @@ class _BootstrapAppState extends State<BootstrapApp> {
   @override
   Widget build(BuildContext context) {
     if (_dependencies case final AppDependencies d) {
-      return QubeCordApp(
+      return BerilyonApp(
         dependencies: d,
         showStartupSplash: _showStartupSplash,
       );
     }
     return MaterialApp(
-      title: 'Berliyon',
+      title: 'Berilyon',
       theme: appTheme(Brightness.light),
       home: SplashView(failed: _failed, onRetry: _load),
     );

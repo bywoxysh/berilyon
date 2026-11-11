@@ -8,7 +8,7 @@ The generated `src/rnnoise_data.c` and `.h` come from the upstream model
 `rnnoise_data-0b50c45.tar.gz`, referenced by that commit's `model_version`:
 https://media.xiph.org/rnnoise/models/rnnoise_data-0b50c45.tar.gz
 Only runtime source/include directories, AUTHORS, COPYING, README and model
-version are retained. CMakeLists.txt is QubeCord's build integration.
+version are retained. CMakeLists.txt is Berilyon's build integration.
 
 The browser uses the matching prebuilt `@jitsi/rnnoise-wasm@0.2.1`
 `dist/rnnoise-sync.js`, unchanged, from the npm package. Its gitHead is

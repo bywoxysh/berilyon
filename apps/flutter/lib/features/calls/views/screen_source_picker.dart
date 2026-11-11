@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/screen_source.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../view_models/call_view_model.dart';
 
 /// Paylaşılacak ekran veya pencereyi seçtiren pencere: üstte ekranlar, altta
@@ -32,7 +32,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
     mainAxisSpacing: 12,
   );
 
-  Widget _section(QubeStyle style, String title, int count) => Padding(
+  Widget _section(BerilyonStyle style, String title, int count) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 10),
     child: Text(
       '$title · $count',
@@ -45,7 +45,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
     ),
   );
 
-  Widget _tile(QubeStyle style, ScreenSource source, bool busy) {
+  Widget _tile(BerilyonStyle style, ScreenSource source, bool busy) {
     final chosen = source.id == _selected;
     final fallback = Center(
       child: Icon(
@@ -131,7 +131,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       backgroundColor: style.panel,

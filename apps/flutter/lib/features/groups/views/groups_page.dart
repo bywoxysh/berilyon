@@ -4,7 +4,7 @@ import '../../../data/models/conversation.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/data_image.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../chat/view_models/workspace_view_model.dart';
 import '../../home/views/home_cards.dart';
 import '../../home/views/home_page_header.dart';
@@ -145,7 +145,7 @@ class GroupsPage extends StatelessWidget {
                     width: cardWidth,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: QubeStyle.of(context).panelAlt,
+                        color: BerilyonStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.08),
@@ -161,7 +161,7 @@ class GroupsPage extends StatelessWidget {
                               fit: StackFit.expand,
                               children: [
                                 ColoredBox(
-                                  color: QubeStyle.of(context).panelAlt,
+                                  color: BerilyonStyle.of(context).panelAlt,
                                 ),
                                 if (decodeBannerImage(g.banner)
                                     case final banner?)

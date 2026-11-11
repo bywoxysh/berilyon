@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../view_models/call_view_model.dart';
 import 'call_widgets.dart';
 import 'screen_source_picker.dart';
@@ -52,7 +52,7 @@ class _CallControlsState extends State<CallControls> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final model = widget.model;
     final size = widget.size;
     return ListenableBuilder(

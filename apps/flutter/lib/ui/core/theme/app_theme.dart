@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../data/models/app_preferences.dart';
-import 'qube_style.dart';
+import 'berilyon_style.dart';
 
 ThemeData appTheme(
   Brightness brightness, [
@@ -17,7 +17,7 @@ ThemeData appTheme(
               : AppThemePreference.dark,
         )
       : prefs;
-  final style = QubeStyle.from(effective, brightness);
+  final style = BerilyonStyle.from(effective, brightness);
   final dark = !style.light;
 
   final colors =
@@ -51,7 +51,7 @@ ThemeData appTheme(
 
   return ThemeData(
     useMaterial3: true,
-    fontFamily: 'QubeSans',
+    fontFamily: 'BerilyonSans',
     colorScheme: colors,
     scaffoldBackgroundColor: style.appBg,
     canvasColor: style.panel,
@@ -87,7 +87,7 @@ ThemeData appTheme(
   );
 }
 
-TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
+TextTheme _textTheme(AppPreferences prefs, BerilyonStyle style, bool dark) {
   final base = ThemeData(
     useMaterial3: true,
     brightness: dark ? Brightness.dark : Brightness.light,
@@ -97,7 +97,7 @@ TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
   final scaled = base.apply(
     fontSizeFactor: prefs.fontSize / 14,
     fontFamily: _family(prefs.fontFamily),
-    fontFamilyFallback: const ['QubeSans'],
+    fontFamilyFallback: const ['BerilyonSans'],
     bodyColor: style.text,
     displayColor: style.text,
   );
@@ -134,7 +134,7 @@ TextTheme _textTheme(AppPreferences prefs, QubeStyle style, bool dark) {
 }
 
 String? _family(FontChoice choice) => switch (choice) {
-  FontChoice.system => 'QubeSans',
+  FontChoice.system => 'BerilyonSans',
   FontChoice.segoe => 'Segoe UI',
   FontChoice.arial => 'Arial',
   FontChoice.verdana => 'Verdana',

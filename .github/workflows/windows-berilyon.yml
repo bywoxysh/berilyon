@@ -1,19 +1,19 @@
-name: Windows IP recovery
+name: Berilyon Windows
 on:
-  pull_request:
-    branches: [build/windows-berliyon-home-42]
+  push:
+    branches: [rename/berilyon]
     paths:
       - 'apps/flutter/**'
       - 'scripts/**'
-      - '.github/workflows/windows-ip-recovery.yml'
+      - '.github/workflows/windows-berilyon.yml'
 permissions:
   contents: read
 concurrency:
-  group: windows-ip-recovery
+  group: berilyon-windows
   cancel-in-progress: true
 jobs:
   package:
-    if: github.event.repository.private == true && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.repository.private == true
     runs-on: windows-2022
     timeout-minutes: 60
     permissions:
@@ -25,7 +25,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
       - id: sdk
         run: '"version=$((Get-Content apps/flutter/.flutter-version -Raw).Trim())" >> $env:GITHUB_OUTPUT'
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
@@ -40,12 +39,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.46/*-Setup.exe')
+          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.47/*-Setup.exe')
           if ($installer.Count -ne 1) { throw 'Expected one recovery installer.' }
-          $checksums = 'dist-release/flutter/windows/preview/0.1.1.46/SHA256SUMS.txt'
+          $checksums = 'dist-release/flutter/windows/preview/0.1.1.47/SHA256SUMS.txt'
           $notes = Join-Path $env:RUNNER_TEMP 'ip-recovery.md'
           @'
-          Windows bağlantı düzeltmesi 0.1.1+46: adres keşfi önce HTTPS IP üzerinden yapılır; alan adı yedek olarak korunur. TLS ve imzalı güncelleme doğrulaması açıktır. Sunucudaki IP HTTPS kurulumu tamamlandıktan sonra çalışır. Mevcut Flutter Preview üzerine kurulur; çalışan görüşme altyapısı korunur.
+          Berilyon isim geçişi ve Windows bağlantı düzeltmesi 0.1.1+47: adres keşfi önce HTTPS IP üzerinden yapılır; alan adı yedek olarak korunur. TLS ve imzalı güncelleme doğrulaması açıktır. Sunucudaki IP HTTPS kurulumu tamamlandıktan sonra çalışır. Mevcut Flutter Preview üzerine kurulur; çalışan görüşme altyapısı korunur.
           '@ | Set-Content -LiteralPath $notes -Encoding utf8
-          gh release create 'recovery-ip-0.1.1-46' $installer[0].FullName $checksums --target (git rev-parse HEAD) --title 'QubeCord Windows IP bağlantı düzeltmesi — 0.1.1+46' --notes-file $notes --prerelease --latest=false
+          gh release create 'berilyon-0.1.1-47' $installer[0].FullName $checksums --target (git rev-parse HEAD) --title 'Berilyon Windows IP bağlantı düzeltmesi — 0.1.1+47' --notes-file $notes --prerelease --latest=false
           if ($LASTEXITCODE -ne 0) { throw 'Recovery release failed.' }

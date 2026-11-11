@@ -7,8 +7,8 @@ import 'service_config.dart';
 /// HTTPS discovery never carries sessions or media credentials. The temporary
 /// IP has its own publicly trusted certificate; TLS verification stays enabled.
 const serviceDiscoveryUrls = [
-  'https://78.186.241.146/qubecord-client/next/service.json',
-  'https://qubezone.com/qubecord-client/next/service.json',
+  'https://78.186.241.146/berilyon-client/next/service.json',
+  'https://qubezone.com/berilyon-client/next/service.json',
 ];
 
 Future<ServiceConfig> discoverServiceConfig({
@@ -47,7 +47,7 @@ Future<ServiceConfig> discoverServiceConfig({
         // An unavailable address cannot prevent trying the next trusted source.
       }
     }
-    throw const FormatException('QubeCord service discovery unavailable');
+    throw const FormatException('Berilyon service discovery unavailable');
   } finally {
     if (client == null) transport.close();
   }

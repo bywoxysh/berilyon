@@ -105,7 +105,7 @@ class HomeAction extends StatelessWidget {
       textStyle: WidgetStatePropertyAll(
         TextStyle(
           fontFamily:
-              Theme.of(context).textTheme.labelLarge?.fontFamily ?? 'QubeSans',
+              Theme.of(context).textTheme.labelLarge?.fontFamily ?? 'BerilyonSans',
           fontSize: compact ? 12 : 13,
           fontWeight: FontWeight.w700,
         ),
@@ -276,7 +276,7 @@ class HomeWelcomeCard extends StatelessWidget {
                     stops: [0, .08, .24, .4, .56, .72, .88],
                   ).createShader(rect),
                   child: Image.asset(
-                    'assets/branding/berliyon-home-hero.webp',
+                    'assets/branding/berilyon-home-hero.webp',
                     key: const Key('home-hero-art'),
                     fit: BoxFit.contain,
                     alignment: Alignment.centerRight,

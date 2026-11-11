@@ -105,7 +105,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             _searchFocus.requestFocus,
       },
       child: Theme(
-        data: berliyonWorkspaceTheme(context),
+        data: berilyonWorkspaceTheme(context),
         child: Focus(
           autofocus: true,
           child: DefaultTextStyle.merge(
@@ -213,14 +213,14 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     child: Row(
       children: [
         Image.asset(
-          'assets/branding/qubecord-fox-logo.png',
+          'assets/branding/berilyon-fox-logo.png',
           width: 34,
           height: 34,
           excludeFromSemantics: true,
         ),
         const SizedBox(width: 10),
         const Text(
-          'Berliyon',
+          'Berilyon',
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w700,

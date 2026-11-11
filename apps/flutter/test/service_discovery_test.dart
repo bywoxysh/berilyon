@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:qubecord_flutter/core/config/service_discovery.dart';
-import 'package:qubecord_flutter/data/services/updates/signed_update_manifest.dart';
+import 'package:berilyon_flutter/core/config/service_discovery.dart';
+import 'package:berilyon_flutter/data/services/updates/signed_update_manifest.dart';
 
 import 'support/update_fixture.dart';
 
@@ -84,7 +84,7 @@ void main() {
     () async {
       final existing = await updateVerifier();
       final feed = Uri.parse(
-        'https://78.186.241.146/qubecord-client/flutter-updates/preview/windows-x64/latest.json',
+        'https://78.186.241.146/berilyon-client/flutter-updates/preview/windows-x64/latest.json',
       );
       final verifier = SignedUpdateManifest(
         keys: existing.keys,
@@ -95,7 +95,7 @@ void main() {
       final release = await verifier.verify(
         await updateEnvelope({
           'url': feed
-              .resolve('QubeCord-Flutter-Preview-0.1.1.2-win-x64-Setup.exe')
+              .resolve('Berilyon-Flutter-Preview-0.1.1.2-win-x64-Setup.exe')
               .toString(),
         }),
         updateNow,

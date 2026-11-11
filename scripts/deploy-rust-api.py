@@ -64,8 +64,8 @@ def main():
     stamp = str(time.time_ns())
     release = root / '.runtime/rust-api/releases' / stamp
     release.mkdir(parents=True, mode=0o700)
-    shutil.copy2(binary, release / 'qubecord-api')
-    (release / 'qubecord-api').chmod(0o700)
+    shutil.copy2(binary, release / 'berilyon-api')
+    (release / 'berilyon-api').chmod(0o700)
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     (release / 'sha256.txt').write_text(digest + '\n')
     backup = root / '.runtime/backups' / ('before-rust-' + stamp + '.dump')
@@ -79,16 +79,16 @@ def main():
     backup.chmod(0o600)
     if backup.stat().st_size < 100:
         raise RuntimeError('Database backup is incomplete')
-    override = Path.home() / '.config/systemd/user/qubecord-next-api.service.d/rust.conf'
+    override = Path.home() / '.config/systemd/user/berilyon-next-api.service.d/rust.conf'
     override.parent.mkdir(parents=True, exist_ok=True)
     previous = override.read_bytes() if override.exists() else None
     if previous is not None:
         (release / 'previous-override.conf').write_bytes(previous)
     unit = f'''[Service]
 ExecStart=
-ExecStart="{release / 'qubecord-api'}"
-Environment="QUBECORD_ENV_FILE={root / '.env'}"
-Environment="QUBECORD_ROOT={root}"
+ExecStart="{release / 'berilyon-api'}"
+Environment="BERILYON_ENV_FILE={root / '.env'}"
+Environment="BERILYON_ROOT={root}"
 Environment="RUST_PORT=3106"
 Environment="RUST_WORKERS=1"
 TimeoutStopSec=30
@@ -96,7 +96,7 @@ TimeoutStopSec=30
     override.write_text(unit)
     try:
         run('systemctl', '--user', 'daemon-reload')
-        run('systemctl', '--user', 'restart', 'qubecord-next-api')
+        run('systemctl', '--user', 'restart', 'berilyon-next-api')
         for attempt in range(20):
             try:
                 value = health('http://127.0.0.1:3106')
@@ -111,7 +111,7 @@ TimeoutStopSec=30
         else:
             override.write_bytes(previous)
         run('systemctl', '--user', 'daemon-reload')
-        run('systemctl', '--user', 'restart', 'qubecord-next-api')
+        run('systemctl', '--user', 'restart', 'berilyon-next-api')
         raise
     (release / 'deployment.json').write_text(json.dumps({
         'sha256': digest, 'backup': str(backup), 'runtime': value['runtime'],

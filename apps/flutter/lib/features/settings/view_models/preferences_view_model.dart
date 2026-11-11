@@ -36,7 +36,7 @@ class PreferencesViewModel extends ChangeNotifier {
   );
 
   String exportTheme() => const JsonEncoder.withIndent('  ').convert({
-    'format': 'qubecord-theme',
+    'format': 'berilyon-theme',
     'version': 1,
     'preferences': value.toJson()
       ..remove('noiseSuppression')
@@ -47,13 +47,13 @@ class PreferencesViewModel extends ChangeNotifier {
   });
 
   /// Applies a theme file; returns false (and changes nothing) when the file
-  /// is not a QubeCord theme.
+  /// is not a Berilyon theme.
   Future<bool> importTheme(String raw) async {
     try {
       if (raw.length > 256 * 1024) return false;
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic> ||
-          decoded['format'] != 'qubecord-theme' ||
+          decoded['format'] != 'berilyon-theme' ||
           decoded['version'] != 1 ||
           decoded['preferences'] is! Map<String, dynamic> ||
           (decoded['preferences'] as Map<String, dynamic>)['version'] != 1) {

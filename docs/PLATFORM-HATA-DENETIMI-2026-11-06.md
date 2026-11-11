@@ -1,4 +1,4 @@
-# Discord şikâyetleri üzerinden QubeCord denetimi — 6 Kasım 2026
+# Discord şikâyetleri üzerinden Berilyon denetimi — 6 Kasım 2026
 
 Kapsam: bu bağımsız Flutter istemcisi (`next`). Discord'a özgü Electron ve
 sürücü hataları bu projede aynı şekilde varsayılamaz. Otomatik Flutter testleri
@@ -55,7 +55,7 @@ Build numarası `0.1.1+31` olarak artırıldı.
 
 ## Yayın doğrulaması
 
-[GitHub Actions yayın akışı](https://github.com/bywoxysh/qubecord/actions/runs/42137251040)
+[GitHub Actions yayın akışı](https://github.com/bywoxysh/berilyon/actions/runs/42137251040)
 web, Windows ve publish işlerini başarıyla tamamladı. Canlı web `version.json`
 yanıtında build `31` doğrulandı. Genel HTTPS güncelleme kanalındaki manifestin
 Ed25519 imzası, indirilen Windows paketinin boyutu (25.844.682 bayt) ve SHA-256

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import 'home_cards.dart';
 
 /// The desktop workspace keeps one palette across home, conversations and dialogs.
 /// Typography, avatar shape, message layout and other appearance choices survive.
-ThemeData berliyonWorkspaceTheme(BuildContext context) {
+ThemeData berilyonWorkspaceTheme(BuildContext context) {
   final base = Theme.of(context);
-  final style = QubeStyle.of(context).copyWith(
+  final style = BerilyonStyle.of(context).copyWith(
     appBg: homeBackground,
     panel: const Color(0xff20152f),
     panelAlt: const Color(0xff2e1d3d),
@@ -54,7 +54,7 @@ ThemeData berliyonWorkspaceTheme(BuildContext context) {
       displayColor: Colors.white,
     ),
     extensions: [
-      ...base.extensions.values.where((extension) => extension is! QubeStyle),
+      ...base.extensions.values.where((extension) => extension is! BerilyonStyle),
       style,
     ],
     dialogTheme: DialogThemeData(backgroundColor: style.panel, shape: shape),

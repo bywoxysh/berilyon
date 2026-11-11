@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:qubecord_flutter/data/services/updates/signed_update_manifest.dart';
+import 'package:berilyon_flutter/data/services/updates/signed_update_manifest.dart';
 
 /// Interoperability probe for a synthetic Node-signed release. Does not download.
 Future<void> main(List<String> args) async {

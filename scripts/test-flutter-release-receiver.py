@@ -15,7 +15,7 @@ class ArchiveValidation(unittest.TestCase):
     def validate(self, extra=None, web_build='4'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            installer = 'QubeCord-Flutter-Preview-0.1.1.4-win-x64-Setup.exe'
+            installer = 'Berilyon-Flutter-Preview-0.1.1.4-win-x64-Setup.exe'
             content = b'MZsynthetic-validator-fixture-only'
             files = {
                 'release.json': json.dumps({'version': '0.1.1', 'build': 4, 'commit': 'a' * 40}),

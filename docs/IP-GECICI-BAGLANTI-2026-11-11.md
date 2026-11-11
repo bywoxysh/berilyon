@@ -2,7 +2,7 @@
 
 `qubezone.com` alan adının süresi dolduğu için Windows açılışındaki adres
 keşfi başarısız oluyor. Yeni istemci önce
-`https://78.186.241.146/qubecord-client/next/service.json` adresini kullanır;
+`https://78.186.241.146/berilyon-client/next/service.json` adresini kullanır;
 alan adı ikinci kaynaktır. Her kaynak 6 saniye, en fazla 2048 bayt, HTTPS ve
 yönlendirme yasağıyla sınırlandırılır. Çerez veya medya anahtarı gönderilmez.
 Dönen API/LiveKit adresleri mevcut izin denetiminden geçmeye devam eder.
@@ -16,7 +16,7 @@ boyut, süre, sürüm ve aynı origin indirme kontrolleri korunur.
 
 Sunucunun 80 ve 443 portları dışarıdan erişilebilir olmalı. Tek seferlik:
 
-    sudo bash /home/qubezone/QubeCord/ip-discovery/scripts/install-ip-discovery.sh
+    sudo bash /home/qubezone/Berilyon/scripts/install-ip-discovery.sh
 
 Betik root'a ait ayrı Certbot ortamı kurar, IP sertifikası alır, IP'ye özel
 nginx vhost ekler ve nginx yapılandırmasını doğruladıktan sonra reload eder.

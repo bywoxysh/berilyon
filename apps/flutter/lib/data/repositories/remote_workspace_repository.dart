@@ -14,7 +14,7 @@ import '../models/chat_message.dart';
 import '../models/pending_message.dart';
 import '../models/relationship.dart';
 import '../models/user_presence.dart';
-import '../services/qubecord_api_service.dart';
+import '../services/berilyon_api_service.dart';
 import 'workspace_repository.dart';
 
 class RemoteWorkspaceRepository extends WorkspaceRepository {
@@ -34,7 +34,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }) : _now = now ?? DateTime.now,
        _lastActivity = (now ?? DateTime.now)();
 
-  final QubeCordApiService _api;
+  final BerilyonApiService _api;
   final UserFilesService files;
   final UserClipboardService clipboard;
   final Future<String> Function(Uint8List) normalizeProfileImage;

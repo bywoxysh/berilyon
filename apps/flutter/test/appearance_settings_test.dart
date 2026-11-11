@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/repositories/preferences_repository.dart';
-import 'package:qubecord_flutter/features/appearance/views/appearance_settings.dart';
-import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
-import 'package:qubecord_flutter/ui/core/theme/qube_style.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/repositories/preferences_repository.dart';
+import 'package:berilyon_flutter/features/appearance/views/appearance_settings.dart';
+import 'package:berilyon_flutter/features/settings/view_models/preferences_view_model.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/ui/core/theme/berilyon_style.dart';
 
 import 'support/fake_preferences.dart';
 
@@ -72,7 +72,7 @@ void main() {
   });
 
   test('a preset that does not match light/dark mode falls back safely', () {
-    final dark = QubeStyle.from(
+    final dark = BerilyonStyle.from(
       const AppPreferences(theme: AppThemePreference.dark, presetId: 'light'),
       Brightness.light,
     );
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(model.value.presetId, 'rose');
     expect(model.value.theme, AppThemePreference.dark);
-    final style = QubeStyle.of(tester.element(find.byType(AppearanceSettings)));
+    final style = BerilyonStyle.of(tester.element(find.byType(AppearanceSettings)));
     expect(style.accent, const Color(0xfff472b6));
     expect(jsonDecode(storage.stored!)['presetId'], 'rose');
   });

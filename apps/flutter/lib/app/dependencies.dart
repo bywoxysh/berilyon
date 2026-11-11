@@ -21,7 +21,7 @@ import '../features/settings/view_models/preferences_view_model.dart';
 import '../data/repositories/remote_session_repository.dart';
 import '../data/repositories/remote_workspace_repository.dart';
 import '../data/repositories/remote_calls_repository.dart';
-import '../data/services/qubecord_api_service.dart';
+import '../data/services/berilyon_api_service.dart';
 import '../data/services/profile_image_service.dart';
 import '../data/services/media/livekit_media_service.dart';
 import '../data/services/media/livekit_devices_service.dart';
@@ -60,7 +60,7 @@ class AppDependencies {
       config.origin,
       createSessionStore(config.origin.origin),
     );
-    api = QubeCordApiService(createTransport(config, cookie));
+    api = BerilyonApiService(createTransport(config, cookie));
     session = RemoteSessionRepository(api, cookie);
     auth = AuthViewModel(session);
     preferencesRepository = PreferencesRepository(
@@ -89,7 +89,7 @@ class AppDependencies {
   }
   final ServiceConfig config;
   late final SessionCookie cookie;
-  late final QubeCordApiService api;
+  late final BerilyonApiService api;
   late final RemoteSessionRepository session;
   late final AuthViewModel auth;
   late final PreferencesRepository preferencesRepository;
@@ -218,8 +218,8 @@ class WorkspaceScope {
 }
 
 Future<ServiceConfig> resolveServiceConfig() async {
-  const configured = String.fromEnvironment('QUBECORD_API_ORIGIN');
-  const allowLocal = bool.fromEnvironment('QUBECORD_ALLOW_LOCAL');
+  const configured = String.fromEnvironment('BERILYON_API_ORIGIN');
+  const allowLocal = bool.fromEnvironment('BERILYON_ALLOW_LOCAL');
   if (configured.isNotEmpty) {
     return ServiceConfig(configured, allowLocal: kDebugMode || allowLocal);
   }

@@ -1,4 +1,4 @@
-# QubeCord 0.1.1+32 — sürüm notları
+# Berilyon 0.1.1+32 — sürüm notları
 
 Yayın tarihi: **6 Kasım 2026**. Kanal: **Preview**. Platformlar: Web ve Windows x64.
 
@@ -6,7 +6,7 @@ Bu notlar, build 31 ve build 32 ile yayımlanan değişiklikleri birlikte özetl
 
 ## İndir
 
-[Windows x64 kurulum dosyası — QubeCord 0.1.1+32](https://qubezone.com/qubecord-client/flutter-updates/preview/windows-x64/QubeCord-Flutter-Preview-0.1.1.32-win-x64-Setup.exe)
+[Windows x64 kurulum dosyası — Berilyon 0.1.1+32](https://qubezone.com/berilyon-client/flutter-updates/preview/windows-x64/Berilyon-Flutter-Preview-0.1.1.32-win-x64-Setup.exe)
 
 - Dosya boyutu: 25.845.889 bayt.
 - SHA-256: `4783c4732c1cd95dca218deeee0c94c4ae36af15a28522a49bff014045f3282e`.
@@ -18,7 +18,7 @@ Bu notlar, build 31 ve build 32 ile yayımlanan değişiklikleri birlikte özetl
 - Önceki görüşmeden geç gelen işlem sonuçlarının yeni görüşmenin hata ve kilit durumunu değiştirmesi engellendi.
 - Web ekran paylaşımında ses isteme etkinleştirildi. Ses aktarımı tarayıcının, seçilen kaynağın ve kullanıcının verdiği iznin desteğine bağlıdır. Bu değişiklik yerel Windows sistem sesi paylaşımını etkinleştirmez.
 
-Kaynak: [cc7a202](https://github.com/bywoxysh/qubecord/commit/cc7a20210f65438109730103f9d0be2892971911).
+Kaynak: [cc7a202](https://github.com/bywoxysh/berilyon/commit/cc7a20210f65438109730103f9d0be2892971911).
 
 ## Çevrimiçi durum yoklaması iyileştirildi — build 32
 
@@ -29,7 +29,7 @@ Kaynak: [cc7a202](https://github.com/bywoxysh/qubecord/commit/cc7a20210f65438109
 
 Bu değişiklikler için CPU, RAM veya oyun FPS kazanımı henüz ölçülmedi.
 
-Kaynak: [ec414ca](https://github.com/bywoxysh/qubecord/commit/ec414caa368c66d206266ac763072fdd8063c556).
+Kaynak: [ec414ca](https://github.com/bywoxysh/berilyon/commit/ec414caa368c66d206266ac763072fdd8063c556).
 
 ## Doğrulama ve yayın
 
@@ -39,7 +39,7 @@ Kaynak: [ec414ca](https://github.com/bywoxysh/qubecord/commit/ec414caa368c66d206
 - Build 31 için canlı web sürümü, imzalı güncelleme manifesti ve Windows paketinin boyut/SHA-256 kontrolleri ayrıca belgelendi.
 - Gerçek Windows cihazında kurulum, ses/video aktarımı ve uzun görüşme kabul testleri bu otomatik kontrollerin kapsamında değildir.
 
-Yayın kayıtları: [Build 31](https://github.com/bywoxysh/qubecord/actions/runs/42137251040), [Build 32](https://github.com/bywoxysh/qubecord/actions/runs/42139334267).
+Yayın kayıtları: [Build 31](https://github.com/bywoxysh/berilyon/actions/runs/42137251040), [Build 32](https://github.com/bywoxysh/berilyon/actions/runs/42139334267).
 
 ## Bu sürüme dahil olmayan çalışmalar
 

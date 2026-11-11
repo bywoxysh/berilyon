@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/media_device.dart';
-import 'package:qubecord_flutter/data/services/media/system_device_resolver.dart';
+import 'package:berilyon_flutter/data/models/media_device.dart';
+import 'package:berilyon_flutter/data/services/media/system_device_resolver.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const resolver = SystemDeviceResolver();
-  const channel = MethodChannel('qubecord/window');
+  const channel = MethodChannel('berilyon/window');
   const devices = [
     MediaDeviceInfo(
       'first-mic',

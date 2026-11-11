@@ -53,4 +53,4 @@ class VoiceWorklet extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('qubecord-voice', VoiceWorklet);
+registerProcessor('berilyon-voice', VoiceWorklet);
