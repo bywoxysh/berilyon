@@ -483,8 +483,15 @@ pub async fn delete(
     .ok_or(Error::new(404, "message_unavailable"))?;
     let cid: Uuid = row.get("conversation_id");
     let role = member(&mut tx, cid, id.person).await?;
-    if row.get::<Uuid, _>("author_id") != id.person && role != "owner" {
-        return Err(Error::new(403, "author_required"));
+    if row.get::<Uuid, _>("author_id") != id.person {
+        let kind: String =
+            sqlx::query_scalar("select kind from berilyon_conversations where id=$1")
+                .bind(cid)
+                .fetch_one(&mut *tx)
+                .await?;
+        if role != "owner" || kind != "group" {
+            return Err(Error::new(403, "author_required"));
+        }
     }
     sqlx::query("delete from berilyon_messages where id=$1")
         .bind(mid)

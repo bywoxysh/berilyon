@@ -382,3 +382,220 @@ async fn media_cleanup_releases_database_and_survives_cancellation() {
         std::panic::resume_unwind(panic);
     }
 }
+
+// Security regression: DM creation must not grant moderation over the peer.
+#[tokio::test]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
+async fn dm_owner_cannot_delete_peer_message() {
+    let f = Fixture::new().await;
+    let result = std::panic::AssertUnwindSafe(async {
+        let direct = f
+            .call(
+                "POST",
+                "/v1/conversations",
+                &f.ta,
+                Some(json!({"kind":"direct","memberIds":[f.b]})),
+                200,
+            )
+            .await;
+        let cid = direct["conversation"]["id"].as_str().unwrap();
+        assert_eq!(direct["conversation"]["ownerId"], f.a.to_string());
+        let sent = f
+            .call(
+                "POST",
+                &format!("/v1/conversations/{cid}/messages"),
+                &f.tb,
+                Some(json!({"clientId":Uuid::new_v4(),"text":"Peer message must survive"})),
+                200,
+            )
+            .await;
+        let mid = sent["message"]["id"].as_str().unwrap();
+        let before: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+            .fetch_one(&f.app.db)
+            .await
+            .unwrap();
+        f.call(
+            "POST",
+            &format!("/v1/messages/{mid}/delete"),
+            &f.ta,
+            Some(json!({})),
+            403,
+        )
+        .await;
+        let after: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+            .fetch_one(&f.app.db)
+            .await
+            .unwrap();
+        assert_eq!(before, after, "Rejected deletion must not create an event");
+        let history = f
+            .call(
+                "GET",
+                &format!("/v1/conversations/{cid}/messages"),
+                &f.tb,
+                None,
+                200,
+            )
+            .await;
+        assert_eq!(history["items"][0]["id"], mid);
+        assert_eq!(history["items"][0]["text"], "Peer message must survive");
+    })
+    .catch_unwind()
+    .await;
+    f.cleanup().await;
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
+async fn message_edit_delete_authorization_regression() {
+    let f = Fixture::new().await;
+    let result = std::panic::AssertUnwindSafe(async {
+        for kind in ["direct", "group"] {
+            let conversation = f
+                .call(
+                    "POST",
+                    "/v1/conversations",
+                    &f.ta,
+                    Some(json!({"kind":kind,"name":"Authorization regression","memberIds":[f.b]})),
+                    200,
+                )
+                .await;
+            let cid = conversation["conversation"]["id"].as_str().unwrap();
+            // Both participants can edit/delete their own messages; neither can edit a peer.
+            for (author, peer) in [(&f.ta, &f.tb), (&f.tb, &f.ta)] {
+                let sent = f
+                    .call(
+                        "POST",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        author,
+                        Some(json!({"clientId":Uuid::new_v4(),"text":"Original"})),
+                        200,
+                    )
+                    .await;
+                let mid = sent["message"]["id"].as_str().unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/edit"),
+                    peer,
+                    Some(json!({"text":"Unauthorized edit"})),
+                    403,
+                )
+                .await;
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/edit"),
+                    &f.tc,
+                    Some(json!({"text":"Outsider edit"})),
+                    404,
+                )
+                .await;
+                let edited = f
+                    .call(
+                        "POST",
+                        &format!("/v1/messages/{mid}/edit"),
+                        author,
+                        Some(json!({"text":"Author edit"})),
+                        200,
+                    )
+                    .await;
+                assert_eq!(edited["message"]["text"], "Author edit");
+                let before: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+                    .fetch_one(&f.app.db)
+                    .await
+                    .unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    &f.tc,
+                    Some(json!({})),
+                    404,
+                )
+                .await;
+                // A normal member cannot delete the owner's message, in either conversation kind.
+                if author == &f.ta {
+                    f.call(
+                        "POST",
+                        &format!("/v1/messages/{mid}/delete"),
+                        peer,
+                        Some(json!({})),
+                        403,
+                    )
+                    .await;
+                }
+                let after: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+                    .fetch_one(&f.app.db)
+                    .await
+                    .unwrap();
+                assert_eq!(before, after);
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    author,
+                    Some(json!({})),
+                    200,
+                )
+                .await;
+                let history = f
+                    .call(
+                        "GET",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        author,
+                        None,
+                        200,
+                    )
+                    .await;
+                assert!(
+                    history["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|m| m["id"] != mid)
+                );
+            }
+            if kind == "group" {
+                let sent = f
+                    .call(
+                        "POST",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        &f.tb,
+                        Some(json!({"clientId":Uuid::new_v4(),"text":"Group moderation"})),
+                        200,
+                    )
+                    .await;
+                let mid = sent["message"]["id"].as_str().unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    &f.ta,
+                    Some(json!({})),
+                    200,
+                )
+                .await;
+                let history = f
+                    .call(
+                        "GET",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        &f.tb,
+                        None,
+                        200,
+                    )
+                    .await;
+                assert!(
+                    history["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|m| m["id"] != mid)
+                );
+            }
+        }
+    })
+    .catch_unwind()
+    .await;
+    f.cleanup().await;
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}
