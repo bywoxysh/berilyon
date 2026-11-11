@@ -101,6 +101,8 @@ def main():
                 '--version', metadata['version'], '--build', str(metadata['build']),
                 '--base-url', config['feed'].rsplit('/', 1)[0] + '/', '--output', str(manifest)], check=True)
             PUBLIC.mkdir(parents=True, exist_ok=True)
+            for directory in [PUBLIC, *list(PUBLIC.parents)[:3]]:
+                directory.chmod(0o755)
             destination = PUBLIC / installer.name
             if destination.exists():
                 raise ValueError('Installer already exists; releases are immutable.')

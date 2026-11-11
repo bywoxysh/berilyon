@@ -4,7 +4,8 @@ on:
     branches: [rename/berilyon]
     paths:
       - 'apps/flutter/**'
-      - 'scripts/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/windows/**'
       - '.github/workflows/windows-berilyon.yml'
 permissions:
   contents: read
