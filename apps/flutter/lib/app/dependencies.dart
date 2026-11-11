@@ -1,12 +1,11 @@
 import '../data/models/user_presence.dart';
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
 
 import '../core/config/service_config.dart';
+import '../core/config/service_discovery.dart';
 import '../core/platform/files_factory.dart';
 import '../core/network/transport_factory.dart';
 import '../core/session/session_cookie.dart';
@@ -231,36 +230,5 @@ Future<ServiceConfig> resolveServiceConfig() async {
       approvedPreview: true,
     );
   }
-  final client = http.Client();
-  try {
-    final request = http.Request(
-      'GET',
-      Uri.parse('https://qubezone.com/qubecord-client/next/service.json'),
-    )..followRedirects = false;
-    final text = await (() async {
-      final response = await client.send(request);
-      if (response.statusCode != 200) {
-        throw const FormatException('Service discovery failed');
-      }
-      final bytes = <int>[];
-      await for (final data in response.stream) {
-        if (bytes.length + data.length > 2048) {
-          throw const FormatException('Service configuration too large');
-        }
-        bytes.addAll(data);
-      }
-      return utf8.decode(bytes);
-    })().timeout(const Duration(seconds: 10));
-    final j = jsonDecode(text) as Map<String, dynamic>;
-    if (j['schemaVersion'] != 1) {
-      throw const FormatException('Unsupported service configuration');
-    }
-    return ServiceConfig(
-      j['appUrl'] as String,
-      allowLocal: false,
-      approvedPreview: j['testPreview'] == true,
-    );
-  } finally {
-    client.close();
-  }
+  return discoverServiceConfig();
 }

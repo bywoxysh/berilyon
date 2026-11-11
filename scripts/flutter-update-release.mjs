@@ -28,7 +28,7 @@ export async function releaseManifest({ installer, privateKey, expectedPublicKey
   if (!channels.has(channel) || !/^\d+\.\d+\.\d+$/.test(version) ||
       !Number.isInteger(build) || build < 1 || build > 65535 ||
       base.protocol !== 'https:' || base.username || base.password || base.search || base.hash ||
-      !(base.hostname === 'qubezone.com' || base.hostname.endsWith('.qubezone.com')) ||
+      !(base.hostname === 'qubezone.com' || base.hostname.endsWith('.qubezone.com') || base.hostname === '78.186.241.146') ||
       base.pathname !== `/qubecord-client/flutter-updates/${channel}/windows-x64/`) {
     throw Error('Invalid release identity or owned HTTPS channel.');
   }

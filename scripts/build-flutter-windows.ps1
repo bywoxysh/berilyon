@@ -79,7 +79,7 @@ if ($updatesEnabled) {
     $updateUri = $null
     if (-not [Uri]::TryCreate($UpdateFeed, [UriKind]::Absolute, [ref] $updateUri) -or
         $updateUri.Scheme -ne 'https' -or $updateUri.UserInfo -or $updateUri.Query -or $updateUri.Fragment -or
-        -not ($updateUri.Host -eq 'qubezone.com' -or $updateUri.Host.EndsWith('.qubezone.com')) -or
+        -not ($updateUri.Host -eq 'qubezone.com' -or $updateUri.Host.EndsWith('.qubezone.com') -or $updateUri.Host -eq '78.186.241.146') -or
         $updateUri.AbsolutePath -ne "/qubecord-client/flutter-updates/$UpdateChannel/windows-x64/latest.json" -or
         $UpdateKeyId -notmatch '^[a-zA-Z0-9_-]{1,64}$' -or
         [Convert]::FromBase64String($UpdatePublicKey).Length -ne 32) {

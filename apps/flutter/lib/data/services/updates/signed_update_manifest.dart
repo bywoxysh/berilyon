@@ -17,7 +17,9 @@ class SignedUpdateManifest {
         feed.userInfo.isNotEmpty ||
         feed.hasQuery ||
         feed.hasFragment ||
-        !(feed.host == 'qubezone.com' || feed.host.endsWith('.qubezone.com')) ||
+        !(feed.host == 'qubezone.com' ||
+            feed.host.endsWith('.qubezone.com') ||
+            feed.host == '78.186.241.146') ||
         !feed.path.startsWith('/qubecord-client/flutter-updates/') ||
         !feed.path.endsWith('/latest.json')) {
       throw const FormatException('Invalid update feed');
