@@ -41,5 +41,7 @@ IP HTTPS için root nginx kurulumu gerekir. GitHub depo adının dış servis ü
 `berilyon` yapılması mevcut GitHub araçlarının desteklemediği bir yönetim işlemidir;
 bu değişiklik henüz yapılmadı. Yayın workflow'unun kullandığı Actions secret adı da
 `BERILYON_DEPLOY_CONFIG` olarak hazırlanmıştır; GitHub üzerinde önceki deploy
-ayarının aynı değeriyle bu yeni secret'ın oluşturulması gerekir. Kaynak içindeki yeni depo bağlantıları bu ada hazırdır.
+ayarının aynı değeriyle bu yeni secret'ın oluşturulması gerekir. Bu dış işlem
+tamamlanana kadar workflow eski secret'a açık bir uyumluluk fallback'i içerir;
+mevcut yayın hattı yalnız ad değişti diye kesilmez. Kaynak içindeki yeni depo bağlantıları bu ada hazırdır.
 Eski commitler, imzalı eski paketler ve tarihsel yedekler yeniden yazılmaz.

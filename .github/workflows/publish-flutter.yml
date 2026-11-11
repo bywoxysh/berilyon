@@ -117,7 +117,8 @@ jobs:
           PY
       - name: Publish through restricted SSH receiver
         env:
-          DEPLOY_CONFIG: ${{ secrets.BERILYON_DEPLOY_CONFIG }}
+          # Compatibility fallback until the repository secret is renamed.
+          DEPLOY_CONFIG: ${{ secrets.BERILYON_DEPLOY_CONFIG || secrets.QUBECORD_DEPLOY_CONFIG }}
         run: |
           python3 - <<'PYCODE'
           import json, os, pathlib, re, subprocess
