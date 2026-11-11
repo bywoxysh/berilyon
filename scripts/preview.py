@@ -92,6 +92,17 @@ http {{
     proxy_buffering off;
     proxy_request_buffering off;
     location = / {{ return 302 /flutter/; }}
+    location = /berilyon-client/next/service.json {{
+      alias {PUBLIC}/service.json;
+      default_type application/json;
+      add_header Cache-Control "no-store" always;
+      add_header X-Content-Type-Options "nosniff" always;
+    }}
+    location /berilyon-client/flutter-updates/preview/windows-x64/ {{
+      alias /var/www/html/berilyon-client/flutter-updates/preview/windows-x64/;
+      autoindex off;
+      add_header X-Content-Type-Options "nosniff" always;
+    }}
     location ~ ^/(home|friends|groups|chat/[^/]+|group/[^/]+|invite/[^/]+)$ {{
       return 302 "/flutter/#$uri";
     }}

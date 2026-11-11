@@ -5,6 +5,7 @@ on:
     paths:
       - 'apps/flutter/**'
       - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/send-flutter-release.py'
       - 'scripts/windows/**'
       - '.github/workflows/windows-berilyon.yml'
 permissions:
@@ -18,7 +19,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         shell: pwsh
@@ -35,17 +36,14 @@ jobs:
           cache: false
       - run: choco install innosetup --yes --no-progress
       - run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
-      - name: Publish private recovery installer
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Build matching web bundle
         run: |
-          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.47/*-Setup.exe')
-          if ($installer.Count -ne 1) { throw 'Expected one recovery installer.' }
-          $checksums = 'dist-release/flutter/windows/preview/0.1.1.47/SHA256SUMS.txt'
-          $notes = Join-Path $env:RUNNER_TEMP 'ip-recovery.md'
-          @'
-          Berilyon isim geçişi ve Windows bağlantı düzeltmesi 0.1.1+47: adres keşfi önce HTTPS IP üzerinden yapılır; alan adı yedek olarak korunur. TLS ve imzalı güncelleme doğrulaması açıktır. Sunucudaki IP HTTPS kurulumu tamamlandıktan sonra çalışır. Mevcut Flutter Preview üzerine kurulur; çalışan görüşme altyapısı korunur.
-          '@ | Set-Content -LiteralPath $notes -Encoding utf8
-          gh release create 'berilyon-0.1.1-47' $installer[0].FullName $checksums --target (git rev-parse HEAD) --title 'Berilyon Windows IP bağlantı düzeltmesi — 0.1.1+47' --notes-file $notes --prerelease --latest=false
-          if ($LASTEXITCODE -ne 0) { throw 'Recovery release failed.' }
+          Push-Location apps/flutter
+          try {
+            flutter build web --release --no-pub --base-href /flutter/
+            if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
+          } finally { Pop-Location }
+      - name: Publish signed installer through restricted receiver
+        env:
+          DEPLOY_CONFIG: ${{ secrets.BERILYON_DEPLOY_CONFIG || secrets.QUBECORD_DEPLOY_CONFIG }}
+        run: python scripts/send-flutter-release.py

@@ -68,7 +68,23 @@ void main() {
     });
   }
 
-  test('fails closed when both discovery sources fail', () async {
+  test('uses HTTPS recovery source when IP and domain fail', () async {
+    final seen = <String>[];
+    final client = MockClient((request) async {
+      seen.add(request.url.toString());
+      expect(request.followRedirects, isFalse);
+      expect(request.headers.containsKey('cookie'), isFalse);
+      expect(request.headers.containsKey('authorization'), isFalse);
+      if (seen.length < 3) throw http.ClientException('Address unavailable');
+      return http.Response(discovery(), 200);
+    });
+    addTearDown(client.close);
+    final config = await discoverServiceConfig(client: client);
+    expect(config.origin.host, 'working.trycloudflare.com');
+    expect(seen, serviceDiscoveryUrls);
+  });
+
+  test('fails closed when all discovery sources fail', () async {
     final client = MockClient(
       (_) async => http.Response(discovery('http://evil.test'), 200),
     );

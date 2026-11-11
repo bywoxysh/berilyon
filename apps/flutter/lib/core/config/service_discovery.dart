@@ -9,6 +9,8 @@ import 'service_config.dart';
 const serviceDiscoveryUrls = [
   'https://78.186.241.146/berilyon-client/next/service.json',
   'https://qubezone.com/berilyon-client/next/service.json',
+  // Temporary recovery source while the IP certificate installation is pending.
+  'https://neither-material-isolation-pros.trycloudflare.com/berilyon-client/next/service.json',
 ];
 
 Future<ServiceConfig> discoverServiceConfig({
