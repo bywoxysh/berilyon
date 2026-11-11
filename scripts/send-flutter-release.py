@@ -47,8 +47,26 @@ def main():
                     bundle.write(path, 'web/' + path.relative_to(web).as_posix())
         key, known = work / 'deploy-key', work / 'known-hosts'
         try:
-            key.write_text(config['privateKey'])
-            known.write_text(config['knownHosts'])
+            key.write_text(config['privateKey'], encoding='utf-8', newline='\n')
+            known.write_text(config['knownHosts'], encoding='utf-8', newline='\n')
+            if os.name == 'nt':
+                # chmod/umask do not remove inherited OWNER RIGHTS on Windows.
+                # Build a fresh protected DACL granting only the current SID.
+                acl = '''$ErrorActionPreference = 'Stop'
+$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$acl = [System.Security.AccessControl.FileSecurity]::new()
+$acl.SetOwner($sid)
+$acl.SetAccessRuleProtection($true, $false)
+$rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
+    $sid, [System.Security.AccessControl.FileSystemRights]::FullControl,
+    [System.Security.AccessControl.AccessControlType]::Allow)
+$acl.AddAccessRule($rule)
+Set-Acl -LiteralPath $env:BERILYON_TEMP_DEPLOY_KEY -AclObject $acl
+'''
+                subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', acl],
+                    env={**os.environ, 'BERILYON_TEMP_DEPLOY_KEY': str(key)}, check=True)
+            else:
+                key.chmod(0o600)
             with archive.open('rb') as data:
                 subprocess.run(['ssh', '-T', '-i', str(key), '-p', str(port),
                     '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
