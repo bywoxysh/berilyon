@@ -54,6 +54,11 @@ server {
         add_header Cache-Control "no-store" always;
         try_files \$uri \$uri/ =404;
     }
+    location = /qubecord-client/flutter-updates/preview/windows-x64/latest.json {
+        alias $webroot/qubecord-client/flutter-updates/preview/windows-x64/latest-ip.json;
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+    }
     location /qubecord-client/flutter-updates/ {
         add_header Cache-Control "no-store" always;
         try_files \$uri =404;

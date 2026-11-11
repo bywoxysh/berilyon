@@ -41,9 +41,10 @@ Dinamik dış IP değişirse sertifika, istemcideki IP ve kanal birlikte güncel
 
 ## Güncelleme manifesti
 
-Mevcut canlı kanalın manifesti hâlâ alan adlı indirme URL'si içerir. Bu dosya
-IP istemcisi için kullanılmamalı. Kurtarma paketi public dizine kopyalandığında
-`scripts/flutter-update-release.mjs` ile aynı mevcut özel imza anahtarı kullanılarak
-IP base URL'li manifest üretilmeli ve manifest yenileme servisinin kullandığı
-aktif `scripts/windows/update-preview.json` ile imzalama betiği de güncellenmeli.
-Özel anahtar veya oturum verileri yayın paketine konmamalı.
+`scripts/refresh-ip-manifest.py` mevcut yayımlanmış paketi aynı imza anahtarıyla
+IP indirme URL'si üzerinden imzalar. Ayrı `latest-ip.json` dosyası üretilir;
+nginx yalnız IP vhost'unda standart `latest.json` yolunu bu dosyaya eşler.
+Alan adına ait mevcut manifest ve yenileme servisi değiştirilmez. Ayrı kullanıcı
+servisi/zamanlayıcısı IP manifestini günlük yeniler; yayımlanmış paket hash'i
+metadata ile eşleşmeden manifest yazılmaz. Kurtarma +46 paketi ilk geçişte
+manuel kurulur; önceki +40 paketine geri dönülmez.
