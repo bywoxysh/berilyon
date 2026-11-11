@@ -1,7 +1,7 @@
 name: Windows IP recovery
 on:
   pull_request:
-    branches: [main]
+    branches: [build/windows-berliyon-home-42]
     paths:
       - 'apps/flutter/**'
       - 'scripts/**'
