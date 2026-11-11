@@ -29,6 +29,22 @@ if [[ -f "$legacy_nginx" ]]; then
   legacy_nginx_backup="$retired/legacy-ip-$(date -u +%Y%m%dT%H%M%SZ).conf"
   mv -- "$legacy_nginx" "$legacy_nginx_backup"
 fi
+default_site=/etc/nginx/sites-available/default
+default_site_backup=''
+if [[ -f "$default_site" ]]; then
+  default_site_backup="$retired/default-site-$(date -u +%Y%m%dT%H%M%SZ).conf"
+  cp -p -- "$default_site" "$default_site_backup"
+  # IP-address TLS clients omit DNS SNI. The IP certificate must be the
+  # default for 443; retain the existing site's HTTP/default routing.
+  /usr/bin/python3 - "$default_site" <<'PYDEFAULT'
+from pathlib import Path
+import re,sys
+p=Path(sys.argv[1])
+s=p.read_text()
+s=re.sub(r'(?m)^([ \t]*listen[ \t]+(?:\[::\]:)?443[^;\n]*?)\bdefault_server\b',r'\1',s)
+p.write_text(s)
+PYDEFAULT
+fi
 backup=''
 if [[ -f "$config" ]]; then
   backup="${config}.backup-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -44,8 +60,8 @@ server {
     location / { return 301 https://$ip\$request_uri; }
 }
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
     server_name $ip;
     ssl_certificate $certroot/live/berilyon-ip/fullchain.pem;
     ssl_certificate_key $certroot/live/berilyon-ip/privkey.pem;
@@ -81,6 +97,7 @@ chmod 644 "${config}.new"
 mv -- "${config}.new" "$config"
 if ! /usr/sbin/nginx -t; then
   if [[ -n "$backup" ]]; then cp -p -- "$backup" "$config"; else mv -- "$config" "${config}.failed"; fi
+  if [[ -n "$default_site_backup" ]]; then cp -p -- "$default_site_backup" "$default_site"; fi
   if [[ -n "$legacy_nginx_backup" ]]; then mv -- "$legacy_nginx_backup" "$legacy_nginx"; fi
   echo 'nginx kontrolü başarısız; önceki yapılandırma korundu.' >&2
   exit 1
