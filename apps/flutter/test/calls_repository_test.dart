@@ -15,17 +15,149 @@ void main() {
   late FakeTransport transport;
   late FakeMedia media;
   late RemoteCallsRepository calls;
+  late int mediaCreated;
   setUp(() {
-    transport = FakeTransport();
+    transport = FakeTransport(callState: 'active');
     media = FakeMedia();
+    mediaCreated = 0;
     calls = RemoteCallsRepository(
       BerilyonApiService(transport),
-      () => media,
+      () {
+        mediaCreated++;
+        return media;
+      },
       me: 'me',
       onUnauthorized: () {},
     );
   });
   tearDown(() => calls.dispose());
+
+  test(
+    'outgoing direct call waits without media or microphone until answered',
+    () async {
+      transport.callState = 'ringing';
+      await calls.start(Conversation.fromJson(conversationJson()));
+      expect(calls.phase, 'ringing');
+      expect(calls.active!.state, 'ringing');
+      expect(mediaCreated, 0);
+      expect(calls.microphone, isFalse);
+      expect(calls.participants, isEmpty);
+      expect(transport.posts.map((p) => p.path), [
+        '/v1/conversations/c1/calls',
+      ]);
+      await calls.toggleMicrophone();
+      await calls.toggleCamera();
+      expect(mediaCreated, 0);
+    },
+  );
+
+  test(
+    'recipient acceptance connects once even with repeated active events',
+    () async {
+      transport.callState = 'ringing';
+      media.waitForConnect = true;
+      await calls.start(Conversation.fromJson(conversationJson()));
+      void accepted() => calls.receive({
+        'type': 'call.updated',
+        'data': {'call': callJson('active')},
+      });
+      accepted();
+      await settle();
+      expect(calls.phase, 'joining');
+      accepted();
+      await settle();
+      expect(mediaCreated, 1);
+      expect(
+        transport.posts.where((p) => p.path.endsWith('/media')),
+        hasLength(1),
+      );
+      media.join.complete();
+      await settle();
+      expect(calls.phase, 'connected');
+      await calls.leave();
+    },
+  );
+
+  test(
+    'active event before create response skips stale ringing and connects',
+    () async {
+      final response = Completer<Map<String, dynamic>>();
+      transport.onPost = (path, body) {
+        if (path.endsWith('/calls')) return response.future;
+        return {
+          'endpoint': 'wss://media.qubezone.com',
+          'token': 'test',
+          'expiresIn': 300,
+        };
+      };
+      final starting = calls.start(Conversation.fromJson(conversationJson()));
+      expect(calls.phase, 'calling');
+      calls.receive({
+        'type': 'call.updated',
+        'data': {'call': callJson('active')},
+      });
+      response.complete({'call': callJson()});
+      await starting;
+      expect(calls.phase, 'connected');
+      expect(mediaCreated, 1);
+      await calls.leave();
+    },
+  );
+
+  test('cancelled ringing cannot join on a late acceptance event', () async {
+    transport.callState = 'ringing';
+    await calls.start(Conversation.fromJson(conversationJson()));
+    await calls.leave();
+    calls.receive({
+      'type': 'call.updated',
+      'data': {'call': callJson('active')},
+    });
+    await settle();
+    expect(calls.phase, 'idle');
+    expect(mediaCreated, 0);
+    expect(transport.posts.any((p) => p.path.endsWith('/leave')), isTrue);
+  });
+
+  test('rejected outgoing call returns idle without acquiring media', () async {
+    transport.callState = 'ringing';
+    await calls.start(Conversation.fromJson(conversationJson()));
+    calls.receive({
+      'type': 'call.updated',
+      'data': {'call': callJson('ended')},
+    });
+    await settle();
+    expect(calls.phase, 'idle');
+    expect(calls.active, isNull);
+    expect(mediaCreated, 0);
+  });
+
+  testWidgets('unanswered call expires after sixty seconds without media', (
+    tester,
+  ) async {
+    transport.callState = 'ringing';
+    await calls.start(Conversation.fromJson(conversationJson()));
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pump();
+    expect(calls.phase, 'idle');
+    expect(mediaCreated, 0);
+    expect(transport.posts.any((p) => p.path.endsWith('/leave')), isTrue);
+  });
+
+  test(
+    'recovery joins an answered outgoing call after a missed websocket event',
+    () async {
+      transport.callState = 'ringing';
+      await calls.start(Conversation.fromJson(conversationJson()));
+      transport.onGet = (_) => {
+        'calls': [callJson('active')],
+      };
+      await calls.recover();
+      await settle();
+      expect(calls.phase, 'connected');
+      expect(mediaCreated, 1);
+      await calls.leave();
+    },
+  );
 
   test(
     'a successful participant adjustment is saved for the next session',
@@ -225,7 +357,7 @@ void main() {
       if (path.endsWith('/media')) {
         throw StateError('private token must not be shown');
       }
-      return {'call': callJson()};
+      return {'call': callJson('active')};
     };
     await calls.start(Conversation.fromJson(conversationJson()));
     expect(calls.phase, 'idle');

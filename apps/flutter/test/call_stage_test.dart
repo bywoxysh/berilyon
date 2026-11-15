@@ -35,6 +35,63 @@ class _BoostMedia extends FakeMedia {
 
 void main() {
   registerCallTests();
+  for (final size in [const Size(1000, 800), const Size(390, 844)]) {
+    testWidgets(
+      'outgoing call at $size shows waiting and cancel before any stage',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final transport = FakeTransport();
+        final media = FakeMedia()
+          ..people = [_p('me', local: true), _p('other')];
+        final calls = RemoteCallsRepository(
+          BerilyonApiService(transport),
+          () => media,
+          me: 'me',
+          onUnauthorized: () {},
+        );
+        final model = CallViewModel(calls);
+        addTearDown(model.dispose);
+        addTearDown(calls.dispose);
+        await calls.start(Conversation.fromJson(conversationJson()));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  CallView(
+                    model: model,
+                    people: const {},
+                    openConversationId: 'c1',
+                    stage: true,
+                  ),
+                  const Expanded(child: SizedBox()),
+                  CallView(
+                    model: model,
+                    people: const {},
+                    openConversationId: 'c1',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Aranıyor…'), findsOneWidget);
+        expect(find.text('Aramayı iptal et'), findsOneWidget);
+        expect(find.text('Sen'), findsNothing);
+        expect(find.byTooltip('Mikrofonu aç'), findsNothing);
+        expect(find.text('Görüşmedesin'), findsNothing);
+        expect(media.connected, isFalse);
+        await tester.tap(find.text('Aramayı iptal et'));
+        await tester.pumpAndSettle();
+        expect(calls.phase, 'idle');
+        expect(find.text('Aranıyor…'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets(
     'participant list adjusts each friend locally and hides own volume',
     (tester) async {
@@ -44,7 +101,7 @@ void main() {
       final media = _BoostMedia()
         ..people = [_p('me', local: true), _p('alice'), _p('bob')];
       final calls = RemoteCallsRepository(
-        BerilyonApiService(FakeTransport()),
+        BerilyonApiService(FakeTransport(callState: 'active')),
         () => media,
         me: 'me',
         onUnauthorized: () {},
@@ -106,7 +163,7 @@ void main() {
       final media = FakeMedia()
         ..people = [_p('me', local: true), _p('other', speaking: true)];
       final calls = RemoteCallsRepository(
-        BerilyonApiService(FakeTransport()),
+        BerilyonApiService(FakeTransport(callState: 'active')),
         () => media,
         me: 'me',
         onUnauthorized: () {},
@@ -157,7 +214,7 @@ void main() {
   ) async {
     final media = FakeMedia()..people = [_p('me', local: true)];
     final calls = RemoteCallsRepository(
-      BerilyonApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport(callState: 'active')),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -202,7 +259,7 @@ void registerCallTests() {
   ) async {
     final media = FakeMedia()..people = [_p('me', local: true)];
     final calls = RemoteCallsRepository(
-      BerilyonApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport(callState: 'active')),
       () => media,
       me: 'me',
       onUnauthorized: () {},
@@ -256,7 +313,7 @@ void registerCallTests() {
         ),
       ];
     final calls = RemoteCallsRepository(
-      BerilyonApiService(FakeTransport()),
+      BerilyonApiService(FakeTransport(callState: 'active')),
       () => media,
       me: 'me',
       onUnauthorized: () {},

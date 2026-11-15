@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/models/chat_message.dart';
+import '../../../../ui/core/emoji_text.dart';
 
 /// A deliberately small, text-only Markdown dialect. HTML, images and remote
 /// content are never interpreted. Code is literal, including mention tokens.
@@ -162,8 +163,10 @@ class MessageText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final span = TextSpan(
-      children: messageSpans(text, style, accent: accent, mentions: mentions),
+    final span = withEmojiFont(
+      TextSpan(
+        children: messageSpans(text, style, accent: accent, mentions: mentions),
+      ),
     );
     return Semantics(
       container: true,

@@ -86,6 +86,11 @@ class SoundSettings extends StatelessWidget {
             enabled: value.incomingCalls,
           ),
           (
+            cue: NotificationCue.outgoingCall,
+            label: 'Giden arama',
+            enabled: value.outgoingCalls,
+          ),
+          (
             cue: NotificationCue.callJoined,
             label: 'Görüşmeye bağlanma ve ayrılma',
             enabled: value.callEvents,
@@ -106,6 +111,9 @@ class SoundSettings extends StatelessWidget {
                           ),
                           NotificationCue.incomingCall => value.copyWith(
                             incomingCalls: enabled,
+                          ),
+                          NotificationCue.outgoingCall => value.copyWith(
+                            outgoingCalls: enabled,
                           ),
                           _ => value.copyWith(callEvents: enabled),
                         }),

@@ -12,10 +12,12 @@ API henüz yayımlanmadı. Önceki teknik düzeltmeler bu çalışma ağacında 
 - `@` yazılınca yalnız mevcut sohbet üyeleri önerilir. Ad veya hesap etiketiyle
   filtrelenir. Yukarı/aşağı okla seçilir; Enter/Tab öneriyi ekler, Escape kapatır.
   Metne `@username#1234` eklenir. Öneri açıkken ilk Enter mesaj göndermez.
-- **Kalın**, **İtalik**, **Satır içi kod**, **Kod bloğu** düğmeleri seçili metni
-  biçimlendirir. Seçim yoksa değiştirilebilen örnek metin/kod seçilir.
-  Ctrl/Cmd+B ve Ctrl/Cmd+I kısayolları vardır. Aynı seçime tekrar basmak
-  kalın/italik/satır içi kod işaretlerini kaldırır.
+- Yazma alanının üstünde biçimlendirme araç çubuğu gösterilmez. Ctrl/Cmd+B ve
+  Ctrl/Cmd+I seçili metni biçimlendirir; seçim yoksa örnek metin seçilir.
+  Aynı seçime tekrar basmak kalın/italik işaretlerini kaldırır. Kod biçimi
+  doğrudan ters tırnaklarla yazılabilir.
+- **Mesaj yaz** yalnız boş ve odaklanmamış alanda ipucu olarak görünür;
+  alana tıklanınca hemen gizlenir. Ekran okuyucu etiketi korunur.
 - Enter gönderir; Shift+Enter imleçte yeni satır ekler. Dosya yüklenirken
   gönderim kilidi fiziksel klavye, ekran klavyesi ve düğmede korunur.
 - Desteklenen gösterim: `**kalın**`, `*italik*`, `_italik_`, `***kalın italik***`,

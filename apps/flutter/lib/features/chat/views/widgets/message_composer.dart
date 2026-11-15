@@ -270,34 +270,6 @@ class _MessageComposerState extends State<MessageComposer> {
                 ),
               ),
             ),
-          Wrap(
-            children: [
-              IconButton(
-                tooltip: 'Kalın (Ctrl/Cmd+B)',
-                onPressed: () => _format('**'),
-                icon: const Icon(Icons.format_bold),
-                visualDensity: VisualDensity.compact,
-              ),
-              IconButton(
-                tooltip: 'İtalik (Ctrl/Cmd+I)',
-                onPressed: () => _format('*'),
-                icon: const Icon(Icons.format_italic),
-                visualDensity: VisualDensity.compact,
-              ),
-              IconButton(
-                tooltip: 'Satır içi kod',
-                onPressed: () => _format('`'),
-                icon: const Icon(Icons.code),
-                visualDensity: VisualDensity.compact,
-              ),
-              IconButton(
-                tooltip: 'Kod bloğu',
-                onPressed: () => _format('```', block: true),
-                icon: const Icon(Icons.data_object),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -314,33 +286,38 @@ class _MessageComposerState extends State<MessageComposer> {
               Expanded(
                 child: Focus(
                   onKeyEvent: _key,
-                  child: TextField(
-                    controller: widget.controller,
-                    focusNode: widget.focusNode,
-                    minLines: 1,
-                    maxLines: 5,
-                    maxLength: 4000,
-                    inputFormatters: [
-                      TextInputFormatter.withFunction(
-                        (old, next) =>
-                            next.composing.isValid &&
-                                    !next.composing.isCollapsed ||
-                                next.text.runes.length <= 4000
-                            ? next
-                            : old,
+                  child: Semantics(
+                    label: 'Mesaj yaz',
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: widget.focusNode,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: 4000,
+                      inputFormatters: [
+                        TextInputFormatter.withFunction(
+                          (old, next) =>
+                              next.composing.isValid &&
+                                      !next.composing.isCollapsed ||
+                                  next.text.runes.length <= 4000
+                              ? next
+                              : old,
+                        ),
+                      ],
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) {
+                        final composing = widget.controller.value.composing;
+                        if (!widget.uploading &&
+                            !(composing.isValid && !composing.isCollapsed)) {
+                          widget.onSend();
+                        }
+                      },
+                      decoration: InputDecoration(
+                        hint: widget.focusNode.hasFocus
+                            ? null
+                            : const ExcludeSemantics(child: Text('Mesaj yaz')),
+                        counterText: '',
                       ),
-                    ],
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) {
-                      final composing = widget.controller.value.composing;
-                      if (!widget.uploading &&
-                          !(composing.isValid && !composing.isCollapsed)) {
-                        widget.onSend();
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      labelText: 'Mesaj yaz',
-                      counterText: '',
                     ),
                   ),
                 ),

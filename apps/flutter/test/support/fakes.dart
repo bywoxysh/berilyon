@@ -52,6 +52,8 @@ Map<String, dynamic> callJson([String state = 'ringing']) => {
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
 class FakeTransport implements ApiTransport {
+  FakeTransport({this.callState = 'ringing'});
+  String callState;
   FutureOr<Map<String, dynamic>> Function(String path)? onGet;
   FutureOr<Map<String, dynamic>> Function(
     String path,
@@ -93,7 +95,7 @@ class FakeTransport implements ApiTransport {
         'expiresIn': 300,
       };
     }
-    if (path.endsWith('/calls')) return {'call': callJson()};
+    if (path.endsWith('/calls')) return {'call': callJson(callState)};
     if (path.endsWith('/accept')) return {'call': callJson('active')};
     return {};
   }

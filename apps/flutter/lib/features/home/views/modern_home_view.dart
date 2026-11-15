@@ -183,8 +183,14 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                                       child: Column(
                                         children: [
                                           Expanded(child: widget.detailPanel!),
+                                          _joinGroupButton(),
                                           Padding(
-                                            padding: const EdgeInsets.all(10),
+                                            padding: const EdgeInsets.fromLTRB(
+                                              10,
+                                              0,
+                                              10,
+                                              10,
+                                            ),
                                             child: _account(),
                                           ),
                                         ],
@@ -690,27 +696,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: widget.onInvite,
-                icon: const Icon(Icons.link_rounded, size: 16),
-                label: const Text(
-                  'Davet koduyla katıl',
-                  style: TextStyle(fontSize: 12),
-                ),
-                style: TextButton.styleFrom(
-                  backgroundColor: homePanel,
-                  foregroundColor: const Color(0xffd6b0ff),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _joinGroupButton(),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: _account(),
@@ -719,6 +705,28 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       ),
     );
   }
+
+  Widget _joinGroupButton() => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+    child: SizedBox(
+      width: double.infinity,
+      child: TextButton.icon(
+        onPressed: widget.onInvite,
+        icon: const Icon(Icons.link_rounded, size: 16),
+        label: const Text(
+          'Davet koduyla katıl',
+          style: TextStyle(fontSize: 12),
+        ),
+        style: TextButton.styleFrom(
+          backgroundColor: homePanel,
+          foregroundColor: const Color(0xffd6b0ff),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _sideEmpty(String message) => Padding(
     padding: const EdgeInsets.all(12),

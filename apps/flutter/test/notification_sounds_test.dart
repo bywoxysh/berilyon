@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:berilyon_flutter/data/models/app_preferences.dart';
 import 'package:berilyon_flutter/data/models/sound_preferences.dart';
 import 'package:berilyon_flutter/data/repositories/notification_sounds.dart';
@@ -9,6 +10,7 @@ import 'support/fake_preferences.dart';
 import 'support/fake_notification_audio.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late PreferencesRepository preferences;
   late FakeAudio audio;
   late NotificationSounds sounds;
@@ -21,6 +23,88 @@ void main() {
     sounds.dispose();
     preferences.dispose();
   });
+
+  test(
+    'caller hears ringback until answer or cancellation, never a premature join cue',
+    () {
+      void ring() => sounds.updateCall(
+        outgoingId: 'call',
+        connected: false,
+        deafened: false,
+      );
+      ring();
+      ring();
+      expect(audio.ringCues, [NotificationCue.outgoingCall]);
+      expect(audio.played, isEmpty);
+      sounds.updateCall(connected: false, deafened: false);
+      expect(audio.stops, 1);
+      expect(audio.played, isEmpty);
+      ring();
+      sounds.updateCall(connected: true, deafened: false);
+      expect(audio.stops, 2);
+      expect(audio.played, [NotificationCue.callJoined]);
+      sounds.updateCall(connected: false, deafened: false);
+      expect(audio.played.last, NotificationCue.callLeft);
+    },
+  );
+
+  test(
+    'ring direction switches, outgoing category and mute settings are respected',
+    () async {
+      void ring() => sounds.updateCall(
+        outgoingId: 'call',
+        connected: false,
+        deafened: false,
+      );
+      ring();
+      sounds.updateCall(incomingId: 'other', connected: false, deafened: false);
+      expect(audio.ringCues, [
+        NotificationCue.outgoingCall,
+        NotificationCue.incomingCall,
+      ]);
+      await preferences.update(
+        preferences.value.copyWith(
+          sounds: const SoundPreferences(outgoingCalls: false),
+        ),
+      );
+      ring();
+      expect(audio.stops, 1);
+      expect(
+        SoundPreferences.fromJson(
+          preferences.value.sounds.toJson(),
+        ).outgoingCalls,
+        isFalse,
+      );
+      await preferences.update(const AppPreferences());
+      expect(audio.ringCues.last, NotificationCue.outgoingCall);
+      sounds.setDoNotDisturb(true);
+      expect(audio.stops, 2);
+      sounds.setDoNotDisturb(false);
+      expect(audio.ringCues.last, NotificationCue.outgoingCall);
+      sounds.updateCall(outgoingId: 'call', connected: false, deafened: true);
+      expect(audio.stops, 3);
+      expect(
+        SoundPreferences.fromJson({'enabled': true}).outgoingCalls,
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'every notification tone and cue has a bundled PCM wave asset',
+    () async {
+      for (final tone in NotificationTone.values) {
+        for (final cue in NotificationCue.values) {
+          final bytes = await rootBundle.load(
+            'assets/audio/notifications/${tone.name}-${cue.name}.wav',
+          );
+          expect(String.fromCharCodes(bytes.buffer.asUint8List(0, 4)), 'RIFF');
+          expect(String.fromCharCodes(bytes.buffer.asUint8List(8, 4)), 'WAVE');
+          expect(bytes.lengthInBytes, greaterThan(44));
+        }
+      }
+    },
+  );
 
   test('do not disturb suppresses messages and incoming ringing', () {
     sounds.setDoNotDisturb(true);

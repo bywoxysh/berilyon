@@ -57,7 +57,7 @@ void main() {
         addTearDown(tester.view.reset);
         final media = FakeMedia();
         final calls = RemoteCallsRepository(
-          BerilyonApiService(FakeTransport()),
+          BerilyonApiService(FakeTransport(callState: 'active')),
           () => media,
           me: 'me',
           onUnauthorized: () {},

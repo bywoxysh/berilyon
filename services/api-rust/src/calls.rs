@@ -146,6 +146,10 @@ pub async fn accept(
     {
         return Err(Error::new(409, "call_ended"));
     }
+    if row.get::<String, _>("state") == "ringing" && row.get::<Uuid, _>("initiator_id") == id.person
+    {
+        return Err(Error::new(409, "call_waiting_for_answer"));
+    }
     sqlx::query("insert into berilyon_call_participants(call_id,person_id,state,media_identity) values($1,$2,'accepted',$3) on conflict(call_id,person_id) do update set media_identity=case when berilyon_call_participants.state='accepted' then berilyon_call_participants.media_identity else excluded.media_identity end,state='accepted',last_seen=now()").bind(call).bind(id.person).bind(media_identity(&id)).execute(&mut *tx).await?;
     sqlx::query("update berilyon_calls set state='active',expires_at=null where id=$1")
         .bind(call)
@@ -254,6 +258,9 @@ pub async fn media(
     let identity:Option<String>=sqlx::query_scalar("update berilyon_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted' returning media_identity")
         .bind(call).bind(id.person).fetch_optional(&mut *tx).await?;
     let identity = identity.ok_or(Error::new(403, "call_not_accepted"))?;
+    if row.get::<String, _>("state") != "active" {
+        return Err(Error::new(409, "call_waiting_for_answer"));
+    }
     tx.commit().await?;
     let now = chrono::Utc::now().timestamp();
     let token=encode(&Header::default(),&json!({"iss":lk.key,"sub":identity,"nbf":now,"exp":now+300,"video":{"room":format!("berilyon_{call}"),"roomJoin":true,"canPublish":true,"canSubscribe":true,"canPublishData":true}}),&EncodingKey::from_secret(lk.secret.as_bytes())).map_err(|_|Error::new(500,"service_error"))?;

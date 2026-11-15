@@ -1,7 +1,7 @@
 name: berilyon_flutter
 description: Berilyon cross-platform client, Flutter migration preview.
 publish_to: none
-version: 0.1.1+49
+version: 0.1.1+50
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -35,12 +35,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: BerilyonEmoji
+      fonts:
+        - asset: assets/fonts/Noto-COLRv1.ttf
     - family: BerilyonSans
       fonts:
         - asset: assets/fonts/DejaVuSans.ttf
         - asset: assets/fonts/DejaVuSans-Bold.ttf
           weight: 700
   assets:
+    - assets/emoji/
+    - assets/fonts/LICENSE-NotoEmoji.txt
     - assets/branding/
     - assets/branding/berilyon-logo.png
     - assets/branding/berilyon-fox-logo.png

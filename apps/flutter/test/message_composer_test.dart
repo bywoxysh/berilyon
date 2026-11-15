@@ -233,16 +233,27 @@ void main() {
   );
 
   testWidgets(
-    'composer fits a narrow screen and code toolbar edits the draft',
+    'compact composer hides the prompt on focus and has no formatting toolbar',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final p = await pump(tester, onSend: () {});
-      await tester.tap(find.byTooltip('Kod bloğu'));
+      final semantics = tester.ensureSemantics();
+      p.focus.unfocus();
       await tester.pump();
-      expect(p.input.text, '```\nkod\n```');
+      expect(find.text('Mesaj yaz'), findsOneWidget);
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(find.text('Mesaj yaz'), findsNothing);
+      expect(p.input.text, isEmpty);
+      expect(find.bySemanticsLabel('Mesaj yaz'), findsOneWidget);
+      expect(find.byIcon(Icons.format_bold), findsNothing);
+      expect(find.byIcon(Icons.format_italic), findsNothing);
+      expect(find.byIcon(Icons.code), findsNothing);
+      expect(find.byIcon(Icons.data_object), findsNothing);
       expect(tester.takeException(), isNull);
+      semantics.dispose();
     },
   );
 }

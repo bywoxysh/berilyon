@@ -29,3 +29,13 @@ Valkey, HTTP, WebSocket and LiveKit contracts remain compatible. The legacy
 packages/api tree and base systemd unit are rollback sources only. Apply API
 fixes to Rust and run its isolated integration test. Private runtime database
 backups, credentials and executables must never be committed.
+
+## Windows baseline — 2026-11-15 user decision
+
+The desktop client supports Windows 11 and newer (minimum build 22000).
+Keep the complete offline Unicode emoji palette and its bundled font/license.
+See docs/features/EMOJI_PICKER.md for provenance, regeneration and checks.
+
+For direct calls, wait for the recipient's acceptance before creating media
+or issuing a media token. Keep group voice-room joining behavior separate.
+See docs/features/CALL_LIFECYCLE.md for the state flow and verification.

@@ -7,6 +7,7 @@ import '../../../ui/core/avatar.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/draft_edit.dart';
+import '../../../ui/core/emoji_text.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 import '../../calls/view_models/call_view_model.dart';
 import '../../groups/views/group_header.dart';
@@ -39,7 +40,7 @@ class ChatView extends StatefulWidget {
 }
 
 class _ChatViewState extends State<ChatView> {
-  final _draft = TextEditingController(), _scroll = ScrollController();
+  final _draft = EmojiTextEditingController(), _scroll = ScrollController();
   final _draftFocus = FocusNode();
   ChatMessage? _reply;
   @override
@@ -147,7 +148,7 @@ class _ChatViewState extends State<ChatView> {
   }
 
   Future<void> _edit(ChatMessage m) async {
-    final input = TextEditingController(text: m.text);
+    final input = EmojiTextEditingController(text: m.text);
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(

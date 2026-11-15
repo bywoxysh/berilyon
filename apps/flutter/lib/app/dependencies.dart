@@ -175,6 +175,10 @@ class WorkspaceScope {
       unawaited(calls.updateAudioPreferences(_preferences.value));
   void _callSoundsChanged() => _sounds.updateCall(
     incomingId: calls.incoming?.id,
+    outgoingId:
+        calls.phase == 'ringing' && calls.active?.initiatorId == calls.me
+        ? calls.active?.id
+        : null,
     connected: calls.phase == 'connected',
     deafened: calls.deafened,
   );

@@ -4,6 +4,7 @@ import 'package:berilyon_flutter/data/services/notification_audio.dart';
 class FakeAudio implements NotificationAudio {
   final played = <NotificationCue>[];
   final rings = <({NotificationTone tone, double volume})>[];
+  final ringCues = <NotificationCue>[];
   int stops = 0;
   bool closed = false, fail = false;
   @override
@@ -17,8 +18,13 @@ class FakeAudio implements NotificationAudio {
   }
 
   @override
-  Future<void> ring(NotificationTone tone, double volume) async {
+  Future<void> ring(
+    NotificationTone tone,
+    double volume, {
+    NotificationCue cue = NotificationCue.incomingCall,
+  }) async {
     rings.add((tone: tone, volume: volume));
+    ringCues.add(cue);
   }
 
   @override

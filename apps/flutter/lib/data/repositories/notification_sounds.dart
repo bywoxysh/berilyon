@@ -12,9 +12,10 @@ class NotificationSounds {
 
   final PreferencesRepository _preferences;
   final NotificationAudio _audio;
-  String? _incomingId;
+  String? _incomingId, _outgoingId;
   bool _connected = false, _deafened = false, _closed = false;
   SoundPreferences? _ringSettings;
+  NotificationCue? _ringCue;
   SoundPreferences get settings => _preferences.value.sounds;
 
   bool _doNotDisturb = false;
@@ -28,12 +29,14 @@ class NotificationSounds {
 
   void updateCall({
     String? incomingId,
+    String? outgoingId,
     required bool connected,
     required bool deafened,
   }) {
     if (_closed) return;
     final wasConnected = _connected;
     _incomingId = incomingId;
+    _outgoingId = outgoingId;
     _connected = connected;
     _deafened = deafened;
     _settingsChanged();
@@ -53,17 +56,23 @@ class NotificationSounds {
 
   void _settingsChanged() {
     if (_closed) return;
+    final cue = _incomingId != null
+        ? NotificationCue.incomingCall
+        : _outgoingId != null
+        ? NotificationCue.outgoingCall
+        : null;
     final next =
-        !_deafened &&
-            !_doNotDisturb &&
-            _incomingId != null &&
-            settings.allows(NotificationCue.incomingCall)
+        !_deafened && !_doNotDisturb && cue != null && settings.allows(cue)
         ? settings
         : null;
-    if (_ringSettings == next) return;
+    final nextCue = next == null ? null : cue;
+    if (_ringSettings == next && _ringCue == nextCue) return;
     _ringSettings = next;
+    _ringCue = nextCue;
     unawaited(
-      (next == null ? _audio.stop() : _audio.ring(next.tone, next.volume))
+      (next == null
+              ? _audio.stop()
+              : _audio.ring(next.tone, next.volume, cue: nextCue!))
           .catchError((Object _) {}),
     );
   }
@@ -80,6 +89,7 @@ class NotificationSounds {
 
   void reset() {
     _incomingId = null;
+    _outgoingId = null;
     _doNotDisturb = false;
     _connected = false;
     _deafened = false;

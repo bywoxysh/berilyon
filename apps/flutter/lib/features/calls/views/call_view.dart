@@ -121,6 +121,7 @@ class _CallViewState extends State<CallView> {
   }
 
   String get _phaseText => switch (widget.model.phase) {
+    'calling' => 'Arama başlatılıyor…',
     'joining' => 'Bağlanıyor…',
     'ringing' => 'Aranıyor…',
     _ => 'Görüşmedesin',
@@ -153,6 +154,42 @@ class _CallViewState extends State<CallView> {
       ),
     );
   }
+
+  Widget _outgoingCard(BerilyonStyle style) => Material(
+    color: style.panel,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Icon(Icons.phone_forwarded_outlined),
+          Semantics(
+            liveRegion: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_phaseText),
+                if (widget.model.phase == 'ringing')
+                  const Text('Karşı tarafın yanıtı bekleniyor.'),
+              ],
+            ),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: callRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: widget.model.leave,
+            icon: const Icon(Icons.call_end),
+            label: const Text('Aramayı iptal et'),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _dock(BerilyonStyle style) {
     final model = widget.model;
@@ -419,15 +456,18 @@ class _CallViewState extends State<CallView> {
     builder: (context, _) {
       final model = widget.model;
       final style = BerilyonStyle.of(context);
+      final outgoing = model.phase == 'calling' || model.phase == 'ringing';
       if (widget.stage) {
         final open = widget.openConversationId;
         final inStage =
+            !outgoing &&
             model.phase != 'idle' &&
             open != null &&
             model.active?.conversationId == open;
         return inStage ? _stage(style) : const SizedBox.shrink();
       }
       if (model.incoming case final Call call) return _incomingCard(call);
+      if (outgoing) return _outgoingCard(style);
       if (model.phase == 'idle') {
         return model.error == null
             ? const SizedBox.shrink()

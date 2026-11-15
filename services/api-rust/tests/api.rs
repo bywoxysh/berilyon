@@ -208,8 +208,12 @@ async fn api_contract_and_realtime() {
  f.call("POST","/v1/invites/join",&f.tc,Some(json!({"token":invite["token"]})),200).await;
  let call=f.call("POST",&format!("/v1/conversations/{dcid}/calls"),&f.ta,Some(json!({})),200).await;let callid=call["call"]["id"].as_str().unwrap();assert_eq!(call["call"]["state"],"ringing");
  f.call("POST",&format!("/v1/calls/{callid}/media"),&f.tb,Some(json!({})),403).await;
+ let denied=f.call("POST",&format!("/v1/calls/{callid}/media"),&f.ta,Some(json!({})),409).await;assert_eq!(denied["error"]["code"],"call_waiting_for_answer");
+ let denied=f.call("POST",&format!("/v1/calls/{callid}/accept"),&f.ta,Some(json!({})),409).await;assert_eq!(denied["error"]["code"],"call_waiting_for_answer");
+ let pending=f.call("GET",&format!("/v1/conversations/{dcid}/call"),&f.ta,None,200).await;assert_eq!(pending["call"]["state"],"ringing");
  f.call("POST",&format!("/v1/calls/{callid}/accept"),&f.tc,Some(json!({})),404).await;
  f.call("POST",&format!("/v1/calls/{callid}/accept"),&f.tb,Some(json!({})),200).await;
+ f.call("POST",&format!("/v1/calls/{callid}/media"),&f.ta,Some(json!({})),200).await;
  f.call("POST",&format!("/v1/calls/{callid}/heartbeat"),&f.tb,Some(json!({})),200).await;
  let media=f.call("POST",&format!("/v1/calls/{callid}/media"),&f.tb,Some(json!({})),200).await;
  let jwt=media["token"].as_str().unwrap();let mut validation=jsonwebtoken::Validation::default();validation.set_audience(&["unused"]);validation.validate_aud=false;
