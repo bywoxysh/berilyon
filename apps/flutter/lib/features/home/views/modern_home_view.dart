@@ -817,10 +817,33 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   Widget _account() {
     final call = widget.call;
     final canControl = call?.active != null && call?.phase == 'connected';
+    final inCall = call?.active != null;
     return HomeProfilePanel(
       person: widget.me,
       onProfile: widget.onProfile,
       status: _statusMenu(),
+      showControlsAlways: inCall,
+      settingsAction: Tooltip(
+        message: 'Ayarlar',
+        child: IconButton.filled(
+          onPressed: widget.onSettings,
+          icon: const Icon(
+            Icons.settings_outlined,
+            size: 19,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor: const Color(0xcc291438),
+            foregroundColor: const Color(0xffe2cef1),
+            fixedSize: const Size(32, 32),
+            minimumSize: const Size(32, 32),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+      ),
       controls: [
         _accountButton(
           'Mikrofon',
@@ -845,13 +868,6 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               ? Icons.headset_off_outlined
               : Icons.headphones_outlined,
           onTap: canControl ? call!.toggleDeafened : widget.onVoiceSettings,
-        ),
-        _accountButton(
-          'Ayarlar',
-          tooltip: 'Ayarlar',
-          icon: Icons.settings_outlined,
-          onTap: widget.onSettings,
-          accent: true,
         ),
       ],
     );

@@ -7,51 +7,65 @@ import 'home_cards.dart';
 /// Typography, avatar shape, message layout and other appearance choices survive.
 ThemeData berilyonWorkspaceTheme(BuildContext context) {
   final base = Theme.of(context);
-  final style = BerilyonStyle.of(context).copyWith(
-    appBg: homeBackground,
-    panel: const Color(0xff20152f),
-    panelAlt: const Color(0xff2e1d3d),
-    chatBg: const Color(0xff181023),
-    text: Colors.white,
-    text2: homeMuted,
-    accent: homeAccent,
-    border: homeBorder,
-    light: false,
-  );
-  final colors = base.colorScheme.copyWith(
-    brightness: Brightness.dark,
-    primary: homeAccent,
-    onPrimary: Colors.white,
-    primaryContainer: const Color(0xff4b1b73),
-    onPrimaryContainer: Colors.white,
-    surface: style.panel,
-    onSurface: Colors.white,
-    onSurfaceVariant: homeMuted,
-    surfaceContainerHighest: style.panelAlt,
-    surfaceContainerHigh: style.panelAlt,
-    surfaceContainer: style.panel,
-    surfaceContainerLow: style.chatBg,
-    surfaceContainerLowest: homeBackground,
-    outline: homeBorder,
-  );
+  final current = BerilyonStyle.of(context);
+  final isLight = base.brightness == Brightness.light || current.light;
+  final activeAccent = current.accent;
+
+  final style = isLight
+      ? current.copyWith(accent: activeAccent)
+      : current.copyWith(
+          appBg: homeBackground,
+          panel: const Color(0xff20152f),
+          panelAlt: const Color(0xff2e1d3d),
+          chatBg: const Color(0xff181023),
+          text: Colors.white,
+          text2: homeMuted,
+          accent: activeAccent,
+          border: homeBorder,
+          light: false,
+        );
+
+  final colors = isLight
+      ? base.colorScheme.copyWith(
+          brightness: Brightness.light,
+          primary: activeAccent,
+          surface: style.panel,
+          outline: style.border,
+        )
+      : base.colorScheme.copyWith(
+          brightness: Brightness.dark,
+          primary: activeAccent,
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xff4b1b73),
+          onPrimaryContainer: Colors.white,
+          surface: style.panel,
+          onSurface: Colors.white,
+          onSurfaceVariant: homeMuted,
+          surfaceContainerHighest: style.panelAlt,
+          surfaceContainerHigh: style.panelAlt,
+          surfaceContainer: style.panel,
+          surfaceContainerLow: style.chatBg,
+          surfaceContainerLowest: homeBackground,
+          outline: homeBorder,
+        );
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   return base.copyWith(
     colorScheme: colors,
-    scaffoldBackgroundColor: homeBackground,
+    scaffoldBackgroundColor: style.appBg,
     canvasColor: style.panel,
-    iconTheme: base.iconTheme.copyWith(color: homeMuted),
-    primaryIconTheme: base.primaryIconTheme.copyWith(color: Colors.white),
+    iconTheme: base.iconTheme.copyWith(color: style.text2),
+    primaryIconTheme: base.primaryIconTheme.copyWith(color: colors.onPrimary),
     iconButtonTheme: IconButtonThemeData(
       style:
           base.iconButtonTheme.style?.copyWith(
-            foregroundColor: const WidgetStatePropertyAll(homeMuted),
+            foregroundColor: WidgetStatePropertyAll(style.text2),
           ) ??
-          IconButton.styleFrom(foregroundColor: homeMuted),
+          IconButton.styleFrom(foregroundColor: style.text2),
     ),
-    dividerColor: homeBorder,
+    dividerColor: style.border,
     textTheme: base.textTheme.apply(
-      bodyColor: Colors.white,
-      displayColor: Colors.white,
+      bodyColor: style.text,
+      displayColor: style.text,
     ),
     extensions: [
       ...base.extensions.values.where((extension) => extension is! BerilyonStyle),
@@ -67,14 +81,14 @@ ThemeData berilyonWorkspaceTheme(BuildContext context) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: homeAccent,
+        backgroundColor: activeAccent,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       fillColor: style.panelAlt,
-      hintStyle: const TextStyle(color: homeMuted),
+      hintStyle: TextStyle(color: style.text2),
     ),
   );
 }

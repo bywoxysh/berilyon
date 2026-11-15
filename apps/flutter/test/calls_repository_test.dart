@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:berilyon_flutter/data/models/stream_quality.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:berilyon_flutter/data/models/conversation.dart';
 import 'package:berilyon_flutter/data/models/call.dart';
@@ -280,8 +281,12 @@ class DelayedCloseMedia extends FakeMedia {
 class ControlledShareMedia extends FakeMedia {
   Completer<void> pending = Completer<void>();
   @override
-  Future<void> setSharing(bool enabled, {String? sourceId}) async {
+  Future<void> setSharing(
+    bool enabled, {
+    String? sourceId,
+    StreamQualityPreset quality = StreamQualityPreset.fhd30,
+  }) async {
     await pending.future;
-    await super.setSharing(enabled, sourceId: sourceId);
+    await super.setSharing(enabled, sourceId: sourceId, quality: quality);
   }
 }

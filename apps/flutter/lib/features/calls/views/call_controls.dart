@@ -15,11 +15,13 @@ class CallControls extends StatefulWidget {
     required this.model,
     this.size = 48,
     this.leave = true,
+    this.includeAudioControls = true,
   });
 
   final CallViewModel model;
   final double size;
   final bool leave;
+  final bool includeAudioControls;
 
   @override
   State<CallControls> createState() => _CallControlsState();
@@ -63,22 +65,24 @@ class _CallControlsState extends State<CallControls> {
         spacing: size >= 48 ? 12 : 6,
         runSpacing: 8,
         children: [
-          CallRoundButton(
-            size: size,
-            icon: model.microphone ? Icons.mic : Icons.mic_off,
-            tooltip: model.microphone ? 'Mikrofonu kapat' : 'Mikrofonu aç',
-            background: model.microphone ? style.panelAlt : callRed,
-            foreground: model.microphone ? style.text : Colors.white,
-            onPressed: model.toggleMicrophone,
-          ),
-          CallRoundButton(
-            size: size,
-            icon: model.deafened ? Icons.headset_off : Icons.headset,
-            tooltip: model.deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat',
-            background: model.deafened ? callRed : style.panelAlt,
-            foreground: model.deafened ? Colors.white : style.text,
-            onPressed: model.toggleDeafened,
-          ),
+          if (widget.includeAudioControls) ...[
+            CallRoundButton(
+              size: size,
+              icon: model.microphone ? Icons.mic : Icons.mic_off,
+              tooltip: model.microphone ? 'Mikrofonu kapat' : 'Mikrofonu aç',
+              background: model.microphone ? style.panelAlt : callRed,
+              foreground: model.microphone ? style.text : Colors.white,
+              onPressed: model.toggleMicrophone,
+            ),
+            CallRoundButton(
+              size: size,
+              icon: model.deafened ? Icons.headset_off : Icons.headset,
+              tooltip: model.deafened ? 'Kulaklığı aç' : 'Kulaklığı kapat',
+              background: model.deafened ? callRed : style.panelAlt,
+              foreground: model.deafened ? Colors.white : style.text,
+              onPressed: model.toggleDeafened,
+            ),
+          ],
           CallRoundButton(
             size: size,
             icon: model.camera ? Icons.videocam : Icons.videocam_off,

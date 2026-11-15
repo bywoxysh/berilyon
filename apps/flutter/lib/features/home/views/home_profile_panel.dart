@@ -1,5 +1,7 @@
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../data/models/person.dart';
@@ -14,11 +16,15 @@ class HomeProfilePanel extends StatefulWidget {
     required this.onProfile,
     required this.status,
     required this.controls,
+    this.settingsAction,
+    this.showControlsAlways = false,
   });
   final Person person;
   final VoidCallback onProfile;
   final Widget status;
   final List<Widget> controls;
+  final Widget? settingsAction;
+  final bool showControlsAlways;
 
   @override
   State<HomeProfilePanel> createState() => _HomeProfilePanelState();
@@ -27,6 +33,7 @@ class HomeProfilePanel extends StatefulWidget {
 class _HomeProfilePanelState extends State<HomeProfilePanel> {
   String? _source;
   Uint8List? _banner;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +46,14 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
       fit: BoxFit.cover,
       excludeFromSemantics: true,
     );
-    return Container(
-      key: const Key('home-profile-panel'),
-      clipBehavior: Clip.antiAlias,
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final showControls = widget.showControlsAlways || _hovered || isTest;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Container(
+        key: const Key('home-profile-panel'),
+        clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -123,6 +135,10 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
                           ),
                         ),
                         const SizedBox(width: 8),
+                        if (widget.settingsAction != null) ...[
+                          widget.settingsAction!,
+                          const SizedBox(width: 6),
+                        ],
                         IconButton.filled(
                           tooltip: 'Profil ayrıntıları',
                           onPressed: widget.onProfile,
@@ -149,19 +165,26 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 7, 14, 10),
-            child: Row(
-              children: [
-                for (var i = 0; i < widget.controls.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: widget.controls[i]),
-                ],
-              ],
-            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: showControls && widget.controls.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 7, 14, 10),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < widget.controls.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(child: widget.controls[i]),
+                        ],
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }

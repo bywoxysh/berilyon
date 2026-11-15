@@ -26,11 +26,15 @@ class CallView extends StatefulWidget {
     required this.model,
     required this.people,
     this.openConversationId,
+    this.onGoToChat,
+    this.hideAudioControlsInDock = false,
     this.stage = false,
   });
   final CallViewModel model;
   final Map<String, Person> people;
   final String? openConversationId;
+  final void Function(String conversationId)? onGoToChat;
+  final bool hideAudioControlsInDock;
   final bool stage;
   @override
   State<CallView> createState() => _CallViewState();
@@ -200,7 +204,26 @@ class _CallViewState extends State<CallView> {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      CallControls(model: model, size: 36, leave: false),
+                      CallControls(
+                        model: model,
+                        size: 36,
+                        leave: false,
+                        includeAudioControls: !widget.hideAudioControlsInDock,
+                      ),
+                      if (model.active?.conversationId != null &&
+                          model.active?.conversationId !=
+                              widget.openConversationId)
+                        FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () {
+                            final cid = model.active?.conversationId;
+                            if (cid != null) widget.onGoToChat?.call(cid);
+                          },
+                          icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                          label: const Text('Sohbete Git'),
+                        ),
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
                           backgroundColor: callRed,
@@ -264,6 +287,56 @@ class _CallViewState extends State<CallView> {
       final screens = all.where((p) => p.screenHandle != null).toList();
       return Column(
         children: [
+          if (screens.length > 1)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.live_tv, size: 14, color: callGreen),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'Yayındakiler:',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    for (final p in screens) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(
+                            _name(p),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: p.id == screen.id
+                                  ? Colors.white
+                                  : Colors.white70,
+                              fontWeight: p.id == screen.id
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                          selected: p.id == screen.id,
+                          onSelected: (_) => setState(() => _screenId = p.id),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: Stack(
               children: [

@@ -76,6 +76,15 @@ class _FriendsPageState extends State<FriendsPage> {
     );
   }
 
+  Future<void> _openChatWith(Person p) async {
+    try {
+      final c = await widget.model.create('direct', [p.id]);
+      widget.onMessage(c);
+    } catch (e) {
+      widget.model.showError(e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final relationships = widget.model.relationships;
@@ -461,7 +470,7 @@ class _FriendsPageState extends State<FriendsPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: InkWell(
-                              onTap: () => widget.onProfile(p),
+                              onTap: () => _openChatWith(p),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -494,16 +503,7 @@ class _FriendsPageState extends State<FriendsPage> {
                               size: 18,
                             ),
                             color: Colors.white.withValues(alpha: 0.65),
-                            onPressed: () async {
-                              try {
-                                final c = await widget.model.create('direct', [
-                                  p.id,
-                                ]);
-                                widget.onMessage(c);
-                              } catch (e) {
-                                widget.model.showError(e);
-                              }
-                            },
+                            onPressed: () => _openChatWith(p),
                           ),
                         ],
                       ),

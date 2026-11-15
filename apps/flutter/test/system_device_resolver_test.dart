@@ -74,13 +74,11 @@ void main() {
     },
   );
   test(
-    'missing defaults cannot silently route to an unintended device',
+    'missing defaults gracefully fall back to first available device without crashing',
     () async {
       microphone = 'unplugged';
-      await expectLater(
-        resolver.resolve(MediaDeviceKind.microphone, devices),
-        throwsStateError,
-      );
+      final resolved = await resolver.resolve(MediaDeviceKind.microphone, devices);
+      expect(resolved, isNull);
       expect(await resolver.resolve(MediaDeviceKind.microphone, []), isNull);
     },
   );

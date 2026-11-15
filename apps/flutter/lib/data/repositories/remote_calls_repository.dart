@@ -5,6 +5,7 @@ import '../models/call.dart';
 import '../models/app_preferences.dart';
 import '../models/conversation.dart';
 import '../models/media_participant.dart';
+import '../models/stream_quality.dart';
 import '../services/berilyon_api_service.dart';
 import '../services/media/media_service.dart';
 import 'calls_repository.dart';
@@ -308,8 +309,12 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   Future<void> toggleCamera() => _toggle((m) => m.setCamera(!m.camera));
   @override
-  Future<void> toggleSharing({String? sourceId}) =>
-      _toggle((m) => m.setSharing(!m.sharing, sourceId: sourceId));
+  Future<void> toggleSharing({
+    String? sourceId,
+    StreamQualityPreset quality = StreamQualityPreset.fhd30,
+  }) => _toggle(
+    (m) => m.setSharing(!m.sharing, sourceId: sourceId, quality: quality),
+  );
   Future<void> _toggle(Future<void> Function(MediaService) action) async {
     final media = _media;
     if (media == null || _toggleBusy || _phase == 'joining') return;

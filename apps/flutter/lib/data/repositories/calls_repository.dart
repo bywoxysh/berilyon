@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/call.dart';
 import '../models/conversation.dart';
 import '../models/media_participant.dart';
+import '../models/stream_quality.dart';
 
 abstract class CallsRepository extends ChangeNotifier {
   Call? get active;
@@ -24,7 +25,10 @@ abstract class CallsRepository extends ChangeNotifier {
   Future<void> toggleMicrophone();
   Future<void> toggleCamera();
   Future<void> toggleDeafened() async {}
-  Future<void> toggleSharing({String? sourceId});
+  Future<void> toggleSharing({
+    String? sourceId,
+    StreamQualityPreset quality = StreamQualityPreset.fhd30,
+  });
   void receive(Map<String, dynamic> event);
   Future<void> recover();
 }
