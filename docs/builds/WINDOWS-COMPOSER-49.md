@@ -9,7 +9,7 @@ Asıl çalışma ağacındaki değişiklikler bu dal hazırlanırken değiştiri
 
 - Hedef: Windows x64, Flutter 3.44.7; PowerShell 7, VS C++ ve Inno Setup 6.
 - Installer: `Berilyon-Flutter-Preview-0.1.1.49-win-x64-Setup.exe`.
-- Portable ZIP, SHA256SUMS, `test-build.json` ve bu notlar artifact'a eklenir.
+- Portable ZIP, SHA256SUMS, `test-build.json` ve bu notlar özel test ön sürümüne eklenir.
 - `test-build.json`, gerçek kaynak commit'ini, Actions run'ını ve installer'ın
   boyut/SHA-256 değerlerini içerir. Derleme tamamlanmadan EXE var sayılmaz.
 - Paket Authenticode imzalı değildir. Bu, mevcut Preview paketleme niteliğidir.
@@ -38,18 +38,25 @@ Windows derlemesi, Windows testleri ve native DSP testi bu workflow'da yeniden
 ## GitHub akışı ve korunanlar
 
 Yeni akış yalnız `build/windows-composer-49` dalında, private depoda çalışır.
-Windows installer/portable ve checksum özel Actions artifact'ı olarak tutulur.
-GitHub token'ı yalnız `contents: read` iznindedir; deployment secret kullanılmaz.
+İlk çalışmada Windows derlemesi ve native DSP testi başarılı oldu; Windows'ta
+344 test geçti, 1 test atlandı. `43754217268` çalışmasının artifact yüklemesi
+GitHub depolama kotası nedeniyle başarısız oldu; bu durum derleme hatası değildir.
+
+Teslim yöntemi bu nedenle özel depodaki ayrı test ön sürümüne çevrildi. Önce
+draft oluşturulur; yüklenen EXE runner'a tekrar indirilip SHA-256 ve boyut
+doğrulanır, ardından prerelease olarak açılır (`latest=false`). `contents: write`
+yalnız paketleme işinde gereklidir; token yalnız teslim adımına ortam değişkeni
+olarak verilir. Deployment secret kullanılmaz.
 Mevcut Rust doğrulama akışı da Rust kaynak değişikliği nedeniyle çalışabilir;
 yalnız test ve release derlemesi yapar, API dağıtmaz.
 
 Bu dalı push etmek main/rename dalındaki mevcut yayın akışlarının dal koşulunu
 karşılamaz. Bu test workflow'u web/API/DB dağıtmaz, canlı installer veya imzalı
-update manifestini değiştirmez; GitHub Release oluşturmaz. Main ve
+update manifestini değiştirmez; yalnız ayrı bir private test prerelease oluşturur. Main ve
 `rename/berilyon` referansları ile PR #21 korunur. Dal otomatik merge edilmez.
-Yeni kaynakları GitHub'a yükleme için önceki kullanıcı no-push kuralı nedeniyle
-ayrıca açık onay alınmalıdır.
+Yeni kaynakların yalnız `build/windows-composer-49` dalına push edilmesi
+15 Kasım 2026 tarihinde kullanıcı tarafından açıkça onaylandı.
 
-Derleme artifact'ının saklama süresi yedi gündür. Depo Actions kotası veya
-Windows runner erişimi derleme sırasında ayrıca engel olabilir; başarısız
-artifact yüklemesi başarı gibi raporlanmamalıdır.
+İlk Actions artifact'ı depolama kotasına takıldığı için indirilebilir paket
+oluşmuş sayılmadı. Test ön sürümü private depoda kalır; son kullanıcı Windows
+kurulum ve fiziksel cihaz kabulü ayrıca gereklidir.

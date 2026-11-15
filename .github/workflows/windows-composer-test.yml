@@ -18,6 +18,8 @@ jobs:
     if: github.repository == 'bywoxysh/berilyon' && github.event.repository.private == true && github.ref == 'refs/heads/build/windows-composer-49'
     runs-on: windows-2022
     timeout-minutes: 60
+    permissions:
+      contents: write
     defaults:
       run:
         shell: pwsh
@@ -86,11 +88,37 @@ jobs:
           "SHA256: $digest" >> $env:GITHUB_STEP_SUMMARY
           'Test package only. Replies and member mentions require the matching API with migration 006.' >> $env:GITHUB_STEP_SUMMARY
 
-      - name: Upload private test installer and portable package
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: Berilyon-Windows-0.1.1-49-test-${{ github.run_id }}
-          path: dist-release/flutter/windows/preview/0.1.1.49/*
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
+      # Actions artifact storage is full. Keep the package in an immutable,
+      # private prerelease, leaving the live preview release/feed untouched.
+      - name: Deliver installer through a verified private test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TEST_COMMIT: ${{ github.sha }}
+          TEST_TAG: test-berilyon-messaging-0.1.1-49-${{ github.run_id }}
+        run: |
+          $output = 'dist-release/flutter/windows/preview/0.1.1.49'
+          $assets = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -ne 5) { throw 'Expected installer, portable, checksums, receipt and test notes.' }
+          $receipt = Get-Content -LiteralPath (Join-Path $output 'test-build.json') -Raw | ConvertFrom-Json
+          if ($receipt.commit -ne $env:TEST_COMMIT -or $receipt.version -ne '0.1.1+49') {
+            throw 'Test build source receipt mismatch.'
+          }
+          gh release create $env:TEST_TAG @assets --target $env:TEST_COMMIT --title 'Berilyon mesajlaşma testi — 0.1.1+49' --notes-file 'docs/builds/WINDOWS-COMPOSER-49.md' --draft --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Private draft test release upload failed.' }
+          $verify = Join-Path $env:RUNNER_TEMP 'verify-windows49-download'
+          New-Item -ItemType Directory -Path $verify | Out-Null
+          gh release download $env:TEST_TAG --pattern $receipt.installer --dir $verify
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot download uploaded test installer for verification.' }
+          $downloaded = Join-Path $verify $receipt.installer
+          $digest = (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($digest -ne $receipt.sha256 -or (Get-Item -LiteralPath $downloaded).Length -ne $receipt.bytes) {
+            throw 'Downloaded test installer failed integrity verification.'
+          }
+          gh release edit $env:TEST_TAG --draft=false --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot finalize verified private test prerelease.' }
+          $url = gh release view $env:TEST_TAG --json url --jq .url
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read test download URL.' }
+          "Private test download: $url" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Verified test installer SHA256: $digest"
+          Write-Host "Private test download: $url"
