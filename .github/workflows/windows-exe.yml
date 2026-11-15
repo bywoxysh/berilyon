@@ -3,7 +3,14 @@ name: Windows EXE
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, 'fix/*', 'build/*']
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-exe.yml'
+  pull_request:
+    branches: [main, master, rename/berilyon]
     paths:
       - 'apps/flutter/**'
       - 'scripts/build-flutter-windows.ps1'
