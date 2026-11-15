@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 
 class HomeProfilePanel extends StatefulWidget {
   const HomeProfilePanel({
@@ -25,15 +25,13 @@ class HomeProfilePanel extends StatefulWidget {
 }
 
 class _HomeProfilePanelState extends State<HomeProfilePanel> {
-  String? _source;
-  Uint8List? _banner;
-
   @override
-  Widget build(BuildContext context) {
-    if (_source != widget.person.banner) {
-      _source = widget.person.banner;
-      _banner = decodeBannerImage(_source);
-    }
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: widget.person.banner,
+    banner: true,
+    builder: (context, banner) => _build(context, banner),
+  );
+  Widget _build(BuildContext context, Uint8List? banner) {
     final fallback = Image.asset(
       'assets/branding/profile-banner.jpg',
       fit: BoxFit.cover,
@@ -63,11 +61,11 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: _banner == null
+                    child: banner == null
                         ? fallback
                         : BoundedMemoryImage(
                             key: const Key('home-user-banner'),
-                            bytes: _banner!,
+                            bytes: banner,
                             fit: BoxFit.cover,
                             cacheWidth: 700,
                             fallback: fallback,

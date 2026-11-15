@@ -1,9 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 
 const _months = [
   'Oca',
@@ -71,8 +72,12 @@ class ProfileCard extends StatelessWidget {
   static const avatarSize = 128.0;
 
   @override
-  Widget build(BuildContext context) {
-    final bannerBytes = decodeBannerImage(person.banner);
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: person.banner,
+    banner: true,
+    builder: (context, bannerBytes) => _build(context, bannerBytes),
+  );
+  Widget _build(BuildContext context, Uint8List? bannerBytes) {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(40),
@@ -151,7 +156,7 @@ class ProfileCard extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context, List<int>? bannerBytes) {
+  Widget _header(BuildContext context, Uint8List? bannerBytes) {
     final editable = onEditAvatar != null;
     return SizedBox(
       height: bannerHeight + avatarSize / 2 + 26,
@@ -168,7 +173,7 @@ class ProfileCard extends StatelessWidget {
               children: [
                 if (bannerBytes != null)
                   BoundedMemoryImage(
-                    bytes: decodeBannerImage(person.banner)!,
+                    bytes: bannerBytes,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,

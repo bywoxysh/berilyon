@@ -53,12 +53,12 @@ class WorkspaceViewModel extends ChangeNotifier {
     _changed();
   }
 
-  Future<bool> sendDraft(String text) async {
+  Future<bool> sendDraft(String text, {MessageReply? reply}) async {
     if (_sending || _uploading) return false;
     _sending = true;
     final attachments = List<Attachment>.of(_draftAttachments);
     try {
-      final accepted = await _repository.send(text, attachments);
+      final accepted = await _repository.send(text, attachments, reply: reply);
       if (_alive && accepted) {
         _draftAttachments.removeWhere(
           (a) => attachments.any((b) => a.id == b.id),

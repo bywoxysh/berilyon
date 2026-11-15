@@ -118,7 +118,34 @@ async fn boundary(State(app): State<App>, req: Request, next: middleware::Next) 
             _ => {}
         }
     }
+    let image_links = req
+        .headers()
+        .get("x-berilyon-images")
+        .and_then(|h| h.to_str().ok())
+        == Some("links");
     let mut response = next.run(req).await;
+    if image_links
+        && response
+            .headers()
+            .get("content-type")
+            .and_then(|h| h.to_str().ok())
+            .is_some_and(|h| h.starts_with("application/json"))
+    {
+        let (mut parts, body) = response.into_parts();
+        match axum::body::to_bytes(body, usize::MAX).await {
+            Ok(bytes) => {
+                if let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                    images::link_profiles(&mut value);
+                    parts.headers.remove("content-length");
+                    response =
+                        Response::from_parts(parts, axum::body::Body::from(value.to_string()));
+                } else {
+                    response = Response::from_parts(parts, axum::body::Body::from(bytes));
+                }
+            }
+            Err(_) => return error::Error::new(503, "service_error").into_response(),
+        }
+    }
     if response.status().is_client_error()
         && !response
             .headers()
@@ -143,12 +170,27 @@ async fn boundary(State(app): State<App>, req: Request, next: middleware::Next) 
         .insert("x-berilyon-runtime", HeaderValue::from_static("rust"));
     response
 }
-async fn ready(State(app): State<App>) -> error::Result<Json<serde_json::Value>> {
+async fn ready(
+    State(app): State<App>,
+) -> error::Result<(axum::http::StatusCode, Json<serde_json::Value>)> {
     sqlx::query("select 1").execute(&app.db).await?;
     let mut cache = app.cache.clone();
     let _: String = redis::cmd("PING").query_async(&mut cache).await?;
-    Ok(Json(
-        json!({"status":"ok","database":"ready","realtime":"ready","runtime":"rust","media":if app.config.livekit.is_some(){"configured"}else{"not_configured"}}),
+    // Report the actual pub/sub subscription state rather than assuming it
+    // matches the cache ping. Hub goes offline when the subscription drops
+    // and self-heals with a fixed reconnect; callers can distinguish between
+    // "API ready" and "event delivery ready" via the realtime field.
+    let online = app.realtime.is_online();
+    let pubsub_status = if online { "ready" } else { "reconnecting" };
+    Ok((
+        if online {
+            axum::http::StatusCode::OK
+        } else {
+            axum::http::StatusCode::SERVICE_UNAVAILABLE
+        },
+        Json(
+            json!({"status":if online {"ok"} else {"degraded"},"database":"ready","cache":"ready","realtime":pubsub_status,"runtime":"rust","media":if app.config.livekit.is_some(){"configured"}else{"not_configured"}}),
+        ),
     ))
 }
 pub fn router(app: App) -> Router {
@@ -161,7 +203,11 @@ pub fn router(app: App) -> Router {
         )
         .allow_credentials(true)
         .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
-        .allow_headers([axum::http::header::CONTENT_TYPE]);
+        .allow_headers([
+            axum::http::header::CONTENT_TYPE,
+            axum::http::HeaderName::from_static("x-berilyon-images"),
+            axum::http::HeaderName::from_static("x-berilyon-media"),
+        ]);
     Router::new()
  .route("/health/live",get(||async{Json(json!({"service":"berilyon-next","status":"ok","apiVersion":1,"runtime":"rust"}))}))
  .route("/health/ready",get(ready))
@@ -176,6 +222,8 @@ pub fn router(app: App) -> Router {
  .route("/v1/conversations/{id}/invites",post(product::invite))
  .route("/v1/invites/join",post(product::join))
  .route("/v1/people",get(people::search))
+ .route("/v1/people/{id}/images/{kind}",get(images::person_image))
+ .route("/v1/conversations/{id}/images/{kind}",get(images::conversation_image))
  .route("/v1/conversations/{id}/members/remove",post(chat::remove_member))
  .route("/v1/messages/{id}/edit",post(chat::edit))
  .route("/v1/messages/{id}/delete",post(chat::delete))

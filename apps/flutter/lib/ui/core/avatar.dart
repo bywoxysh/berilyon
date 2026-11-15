@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/app_preferences.dart';
 import '../../data/models/person.dart';
 import 'bounded_memory_image.dart';
-import 'data_image.dart';
+import 'profile_image_bytes.dart';
 import 'theme/berilyon_style.dart';
 import 'person_context_menu.dart';
 
@@ -32,17 +32,14 @@ class Avatar extends StatefulWidget {
 }
 
 class _AvatarState extends State<Avatar> {
-  String? _encoded;
-  Uint8List? _bytes;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: widget.person?.avatar,
+    banner: false,
+    builder: (context, bytes) => _build(context, bytes),
+  );
+  Widget _build(BuildContext context, Uint8List? bytes) {
     final name = widget.person?.name ?? widget.label ?? '?';
-    final image = widget.person?.avatar;
-    if (image != _encoded) {
-      _encoded = image;
-      _bytes = null;
-      _bytes = decodeDataImage(image);
-    }
     final initial = Center(
       child: Text(
         name.isEmpty ? '?' : name.characters.first.toUpperCase(),
@@ -68,10 +65,10 @@ class _AvatarState extends State<Avatar> {
             color: Theme.of(context).colorScheme.primaryContainer,
             child: SizedBox.square(
               dimension: widget.size,
-              child: _bytes == null
+              child: bytes == null
                   ? initial
                   : BoundedMemoryImage(
-                      bytes: _bytes!,
+                      bytes: bytes,
                       width: widget.size,
                       height: widget.size,
                       fit: BoxFit.cover,

@@ -143,6 +143,105 @@ Future<CallViewModel> _pumpGroupChat(
 }
 
 void main() {
+  testWidgets(
+    'replying to another author carries the target through pending and ACK',
+    (tester) async {
+      final ack = Completer<Map<String, dynamic>>();
+      Map<String, dynamic>? sent;
+      await _pumpGroupChat(
+        tester,
+        messages: [
+          {
+            ...messageJson(
+              id: 'original',
+              conversationId: 'g1',
+              text: 'Özgün mesaj',
+            ),
+            'authorId': 'other',
+          },
+        ],
+        sendMessage: (body) {
+          sent = body;
+          return ack.future;
+        },
+      );
+      await tester.tap(find.byTooltip('Mesaj işlemleri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Düzenle'), findsNothing);
+      expect(find.text('Sil'), findsNothing);
+      await tester.tap(find.text('Yanıtla'));
+      await tester.pumpAndSettle();
+      expect(find.text('other kişisine yanıt'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '**Yanıt**');
+      await tester.tap(find.byTooltip('Gönder'));
+      await tester.pump();
+      expect(sent!['replyToId'], 'original');
+      final pending = tester
+          .widgetList<MessageBubble>(find.byType(MessageBubble))
+          .firstWhere((w) => w.sending);
+      expect(pending.message.replyToId, 'original');
+      expect(pending.message.reply!.text, 'Özgün mesaj');
+      expect(find.byTooltip('Yanıtlamayı iptal et'), findsNothing);
+      ack.complete({
+        'message': {
+          ...messageJson(
+            id: 'reply',
+            conversationId: 'g1',
+            clientId: sent!['clientId'] as String,
+            text: '**Yanıt**',
+            position: '2',
+          ),
+          'replyToId': 'original',
+          'reply': {
+            'id': 'original',
+            'authorId': 'other',
+            'text': 'Özgün mesaj',
+          },
+        },
+      });
+      await tester.pump();
+      expect(
+        tester
+            .widgetList<MessageBubble>(find.byType(MessageBubble))
+            .firstWhere((w) => w.message.id == 'reply')
+            .message
+            .replyToId,
+        'original',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('cancel reply keeps draft text and sends without a target', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    await _pumpGroupChat(
+      tester,
+      messages: [messageJson(conversationId: 'g1')],
+      sendMessage: (body) async {
+        sent = body;
+        return {
+          'message': messageJson(
+            conversationId: 'g1',
+            clientId: body['clientId'] as String,
+            text: body['text'] as String,
+          ),
+        };
+      },
+    );
+    await tester.tap(find.byTooltip('Mesaj işlemleri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yanıtla'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Metni koru');
+    await tester.tap(find.byTooltip('Yanıtlamayı iptal et'));
+    await tester.tap(find.byTooltip('Gönder'));
+    await tester.pump();
+    expect(sent!['text'], 'Metni koru');
+    expect(sent!.containsKey('replyToId'), isFalse);
+  });
+
   for (final group in [false, true]) {
     for (final style in MessageStyle.values) {
       testWidgets(

@@ -145,6 +145,125 @@ pub fn validate(v: &str, max: usize, side: u16) -> Result<()> {
     }
     Ok(())
 }
+/// Opt-in image links preserve the inline v1 contract for older clients.
+pub fn link_profiles(value: &mut serde_json::Value) {
+    use serde_json::Value;
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                link_profiles(item);
+            }
+        }
+        Value::Object(object) => {
+            let base = object
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| s.parse::<uuid::Uuid>().is_ok())
+                .and_then(|id| {
+                    if object.contains_key("handle") {
+                        Some(format!("/v1/people/{id}"))
+                    } else if object.contains_key("memberIds") && object.contains_key("kind") {
+                        Some(format!("/v1/conversations/{id}"))
+                    } else {
+                        None
+                    }
+                });
+            if let Some(base) = base {
+                let revision = object
+                    .get("profileRevision")
+                    .and_then(Value::as_str)
+                    .unwrap_or("1")
+                    .to_owned();
+                for key in ["avatar", "icon", "banner"] {
+                    if object
+                        .get(key)
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| s.starts_with("data:image/"))
+                    {
+                        object.insert(
+                            key.into(),
+                            Value::String(format!("{base}/images/{key}?revision={revision}")),
+                        );
+                    }
+                }
+            }
+            for item in object.values_mut() {
+                link_profiles(item);
+            }
+        }
+        _ => {}
+    }
+}
+pub fn linked_event(raw: &str) -> String {
+    let Ok(mut value) = serde_json::from_str(raw) else {
+        return raw.to_owned();
+    };
+    link_profiles(&mut value);
+    value.to_string()
+}
+fn response(data: Option<String>) -> Result<axum::response::Response> {
+    use axum::response::IntoResponse;
+    let data = data.ok_or(Error::new(404, "image_unavailable"))?;
+    let (head, encoded) = data
+        .split_once(";base64,")
+        .ok_or(Error::new(404, "image_unavailable"))?;
+    let mime = head
+        .strip_prefix("data:")
+        .filter(|s| ["image/png", "image/jpeg", "image/webp", "image/gif"].contains(s))
+        .ok_or(Error::new(404, "image_unavailable"))?;
+    if encoded.len() > 4 * BANNER.div_ceil(3) {
+        return Err(Error::new(413, "profile_image_too_large"));
+    }
+    let bytes = STANDARD
+        .decode(encoded)
+        .map_err(|_| Error::new(404, "image_unavailable"))?;
+    Ok((
+        [
+            ("content-type", mime),
+            ("cache-control", "private, no-store"),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+pub async fn person_image(
+    axum::extract::State(app): axum::extract::State<crate::App>,
+    axum::Extension(_id): axum::Extension<crate::auth::Identity>,
+    axum::extract::Path((person, kind)): axum::extract::Path<(uuid::Uuid, String)>,
+) -> Result<axum::response::Response> {
+    // Authenticated people search already exposes these same profile fields.
+    let column = match kind.as_str() {
+        "avatar" => "avatar",
+        "banner" => "banner",
+        _ => return Err(Error::new(404, "image_unavailable")),
+    };
+    let query = format!("select {column} from berilyon_people where id=$1");
+    let image: Option<Option<String>> = sqlx::query_scalar(&query)
+        .bind(person)
+        .fetch_optional(&app.db)
+        .await?;
+    response(image.flatten())
+}
+pub async fn conversation_image(
+    axum::extract::State(app): axum::extract::State<crate::App>,
+    axum::Extension(id): axum::Extension<crate::auth::Identity>,
+    axum::extract::Path((conversation, kind)): axum::extract::Path<(uuid::Uuid, String)>,
+) -> Result<axum::response::Response> {
+    let column = match kind.as_str() {
+        "icon" => "icon",
+        "banner" => "banner",
+        _ => return Err(Error::new(404, "image_unavailable")),
+    };
+    let mut db = app.db.acquire().await?;
+    crate::chat::member(&mut db, conversation, id.person).await?;
+    let query = format!("select {column} from berilyon_conversations where id=$1");
+    let image: Option<Option<String>> = sqlx::query_scalar(&query)
+        .bind(conversation)
+        .fetch_optional(&mut *db)
+        .await?;
+    response(image.flatten())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

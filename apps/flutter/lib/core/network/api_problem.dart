@@ -21,6 +21,9 @@ String readableProblem(Object error) {
       'authentication_required' => 'Oturumun sona erdi. Yeniden giriş yap.',
       'user_tag_taken' => 'Bu arkadaş etiketi kullanılıyor.',
       'rate_limited' => 'Çok sık işlem yaptın. Biraz bekleyip yeniden dene.',
+      'reply_unavailable' =>
+        'Yanıtlamak istediğin mesaj silinmiş veya bu sohbette değil.',
+      'message_deleted' => 'Bu mesaj silinmiş; yeniden gönderilmedi.',
       'conversation_unavailable' => 'Bu sohbete erişilemiyor.',
       'call_ended' => 'Görüşme sona ermiş.',
       'file_too_large' => 'Dosya en fazla 10 MB olabilir.',

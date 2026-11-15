@@ -3,7 +3,7 @@ import '../../../data/models/person.dart';
 import '../../../data/models/conversation.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 import '../../chat/view_models/workspace_view_model.dart';
 import '../../home/views/home_cards.dart';
@@ -163,15 +163,19 @@ class GroupsPage extends StatelessWidget {
                                 ColoredBox(
                                   color: BerilyonStyle.of(context).panelAlt,
                                 ),
-                                if (decodeBannerImage(g.banner)
-                                    case final banner?)
-                                  BoundedMemoryImage(
-                                    bytes: banner,
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    fallback: const SizedBox.shrink(),
-                                  ),
+                                ProfileImageBytes(
+                                  value: g.banner,
+                                  banner: true,
+                                  builder: (context, banner) => banner == null
+                                      ? const SizedBox.shrink()
+                                      : BoundedMemoryImage(
+                                          bytes: banner,
+                                          fit: BoxFit.cover,
+                                          width: double.infinity,
+                                          height: double.infinity,
+                                          fallback: const SizedBox.shrink(),
+                                        ),
+                                ),
                                 Positioned(
                                   left: 12,
                                   bottom: 8,

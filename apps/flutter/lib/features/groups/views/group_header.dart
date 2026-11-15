@@ -1,9 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/app_preferences.dart';
 import '../../../data/models/conversation.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 
@@ -26,9 +27,13 @@ class GroupProfileCard extends StatelessWidget {
   static const _avatar = 84.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: group.banner,
+    banner: true,
+    builder: (context, banner) => _build(context, banner),
+  );
+  Widget _build(BuildContext context, Uint8List? banner) {
     final style = BerilyonStyle.of(context);
-    final banner = decodeBannerImage(group.banner);
     final about = group.description.trim();
     final subtitle = about.isEmpty
         ? '${group.members.length} üye'

@@ -22,7 +22,9 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add('${call.method}:${call.arguments}');
-          return null;
+          return call.method == 'enable'
+              ? {'attached': true, 'ready': false}
+              : null;
         });
     addTearDown(
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -15,6 +15,7 @@ import 'noise/voice_capture_options.dart';
 import 'noise/microphone_control.dart';
 import 'livekit_devices_service.dart';
 import 'participant_volume.dart';
+import 'participant_identity.dart';
 
 class LiveKitMediaService extends MediaService {
   LiveKitMediaService(
@@ -55,14 +56,23 @@ class LiveKitMediaService extends MediaService {
   final _owned = <LocalTrack>{};
   bool _deafened = false;
   late final _volumes = ParticipantVolumes(
-    () => {
-      for (final p in _room?.remoteParticipants.values ?? <RemoteParticipant>[])
-        p.identity: [
-          for (final pub in p.audioTrackPublications)
-            if (pub.source == TrackSource.microphone &&
-                pub.track is RemoteAudioTrack)
-              pub.track!,
-        ],
+    () {
+      final result = <String, List<RemoteAudioTrack>>{};
+      for (final person
+          in _room?.remoteParticipants.values ?? <RemoteParticipant>[]) {
+        final tracks = result.putIfAbsent(
+          mediaPersonId(person.identity),
+          () => [],
+        );
+        for (final pub in person.audioTrackPublications) {
+          final track = pub.track;
+          if (pub.source == TrackSource.microphone &&
+              track is RemoteAudioTrack) {
+            tracks.add(track);
+          }
+        }
+      }
+      return result;
     },
     maximumVolume: maximumRemoteVoiceVolume,
     initialValues: initialParticipantVolumes,
@@ -81,7 +91,9 @@ class LiveKitMediaService extends MediaService {
     final room = _room;
     if (_closed ||
         room == null ||
-        !room.remoteParticipants.values.any((p) => p.identity == id)) {
+        !room.remoteParticipants.values.any(
+          (p) => mediaPersonId(p.identity) == id,
+        )) {
       return;
     }
     await _volumes.set(id, volume);
@@ -112,7 +124,7 @@ class LiveKitMediaService extends MediaService {
         ...room.remoteParticipants.values,
       ].map(
         (p) => MediaParticipant(
-          id: p.identity,
+          id: mediaPersonId(p.identity),
           local: p is LocalParticipant,
           speaking: p.isSpeaking,
           microphone: p.isMicrophoneEnabled(),

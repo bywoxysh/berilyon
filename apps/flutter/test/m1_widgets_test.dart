@@ -33,13 +33,16 @@ void main() {
     expect(selected.composing, TextRange.empty);
   });
   test(
-    'emoji enforces the API UTF-16 length limit without mutating the draft',
+    'emoji uses the API scalar limit while keeping UTF-16 caret offsets',
     () {
       final value = TextEditingValue(
         text: 'a' * 3999,
         selection: const TextSelection.collapsed(offset: 3999),
       );
-      expect(insertDraftText(value, '😀'), isNull);
+      final full = insertDraftText(value, '😀')!;
+      expect(full.text.runes.length, 4000);
+      expect(full.selection.baseOffset, 4001);
+      expect(insertDraftText(full, 'a'), isNull);
       expect(value.text.length, 3999);
       expect(insertDraftText(value, 'a')!.text.length, 4000);
     },

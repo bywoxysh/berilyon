@@ -93,7 +93,7 @@ pub async fn profile(
     let avatar = image(&v, "avatar", images::AVATAR, 1024)?;
     let banner = image(&v, "banner", images::BANNER, 1200)?;
     let mut tx = app.db.begin().await?;
-    let result=sqlx::query("update berilyon_people set name=$2,bio=$3,color=$4,avatar=case when $5 then $6 else avatar end,banner=case when $7 then $8 else banner end,username=coalesce($9,username),discriminator=coalesce($10,discriminator) where id=$1")
+    let result=sqlx::query("update berilyon_people set profile_revision=profile_revision+1,name=$2,bio=$3,color=$4,avatar=case when $5 then $6 else avatar end,banner=case when $7 then $8 else banner end,username=coalesce($9,username),discriminator=coalesce($10,discriminator) where id=$1")
  .bind(id.person).bind(name).bind(bio).bind(color).bind(v.get("avatar").is_some()).bind(avatar).bind(v.get("banner").is_some()).bind(banner).bind(username).bind(tag).execute(&mut *tx).await;
     if let Err(e) = result {
         if e.as_database_error().is_some_and(|e| {
@@ -104,7 +104,7 @@ pub async fn profile(
         }
         return Err(e.into());
     }
-    let (value,):(Value,)=sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from berilyon_people where id=$1").bind(id.person).fetch_one(&mut *tx).await?;
+    let (value,):(Value,)=sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color,'profileRevision',profile_revision::text)) from berilyon_people where id=$1").bind(id.person).fetch_one(&mut *tx).await?;
     let peers:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from berilyon_members where conversation_id in(select conversation_id from berilyon_members where person_id=$1) union select sender_id from berilyon_relationships where recipient_id=$1 union select recipient_id from berilyon_relationships where sender_id=$1").bind(id.person).fetch_all(&mut *tx).await?;
     record(&mut tx, &peers, "person.updated", json!({"person":value})).await?;
     tx.commit().await?;
@@ -125,7 +125,7 @@ pub async fn group_profile(
     if member(&mut tx, cid, id.person).await? != "owner" {
         return Err(Error::new(403, "owner_required"));
     }
-    let changed=sqlx::query("update berilyon_conversations set name=$2,description=$3,icon=case when $4 then $5 else icon end,banner=case when $6 then $7 else banner end where id=$1 and kind='group'").bind(cid).bind(name).bind(description).bind(v.get("icon").is_some()).bind(icon).bind(v.get("banner").is_some()).bind(banner).execute(&mut *tx).await?;
+    let changed=sqlx::query("update berilyon_conversations set profile_revision=profile_revision+1,name=$2,description=$3,icon=case when $4 then $5 else icon end,banner=case when $6 then $7 else banner end where id=$1 and kind='group'").bind(cid).bind(name).bind(description).bind(v.get("icon").is_some()).bind(icon).bind(v.get("banner").is_some()).bind(banner).execute(&mut *tx).await?;
     if changed.rows_affected() == 0 {
         return Err(Error::new(400, "group_required"));
     }

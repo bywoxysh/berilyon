@@ -43,6 +43,8 @@ async fn existing_accounts_messages_and_files_survive_brand_migration() {
         assert_eq!(hash, "unchanged-hash");
         let message: String = sqlx::query_scalar("select text from berilyon_messages").fetch_one(&db).await.unwrap();
         assert_eq!(message, "Preserved message");
+        let receipts:i64=sqlx::query_scalar("select count(*) from berilyon_message_sends where not deleted and length(request_hash)=64").fetch_one(&db).await.unwrap();
+        assert_eq!(receipts,1,"existing messages must receive durable retry receipts");
         let bytes: Vec<u8> = sqlx::query_scalar("select bytes from berilyon_files").fetch_one(&db).await.unwrap();
         assert_eq!(bytes, b"unchanged-bytes");
         // The renamed trigger must use the renamed table inside its SQL body.
@@ -51,7 +53,7 @@ async fn existing_accounts_messages_and_files_survive_brand_migration() {
         assert_eq!(tag.len(), 4);
         let old_objects: i64 = sqlx::query_scalar("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=current_schema() and left(c.relname,3)='qc_'").fetch_one(&db).await.unwrap();
         assert_eq!(old_objects, 0);
-        assert_eq!(berilyon_api::database::check(&db).await.unwrap(), 4);
+        assert_eq!(berilyon_api::database::check(&db).await.unwrap(), 6);
     }).catch_unwind().await;
     db.close().await;
     sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
