@@ -294,6 +294,28 @@ try {
         } finally {
             Set-Item Function:Get-VisualStudioInstances -Value $singleInstanceQuery
         }
+        $oldGenerator = $env:CMAKE_GENERATOR
+        $oldInstance = $env:CMAKE_GENERATOR_INSTANCE
+        try {
+            foreach ($version in @('16.11.1.0', '17.14.1.0', '18.0.1.0')) {
+                $global:FakeVs.installationVersion = $version
+                Set-CMakeVisualStudio -InstallationPath $global:FakeVs.installationPath
+                $expectedGenerator = switch (([Version]$version).Major) {
+                    16 { 'Visual Studio 16 2019' }; 17 { 'Visual Studio 17 2022' }; 18 { 'Visual Studio 18 2026' }
+                }
+                Assert-True ($env:CMAKE_GENERATOR -eq $expectedGenerator) 'CMake generator does not match Flutter-selected Visual Studio.'
+                Assert-True ($env:CMAKE_GENERATOR_INSTANCE -eq $global:FakeVs.installationPath) 'CMake instance not set together with generator.'
+            }
+            $before = $env:CMAKE_GENERATOR
+            Assert-Throws { Set-CMakeVisualStudio -InstallationPath 'other IDE' } 'secimi degisti'
+            Assert-True ($env:CMAKE_GENERATOR -eq $before) 'Mismatched IDE changed generator environment.'
+            $global:FakeVs.installationVersion = '19.0.1.0'
+            Assert-Throws { Set-CMakeVisualStudio -InstallationPath $global:FakeVs.installationPath } 'Desteklenmeyen'
+            Assert-True ($env:CMAKE_GENERATOR -eq $before) 'Unknown VS version changed generator environment.'
+        } finally {
+            $env:CMAKE_GENERATOR = $oldGenerator
+            $env:CMAKE_GENERATOR_INSTANCE = $oldInstance
+        }
     } finally {
         [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
     }
@@ -301,4 +323,4 @@ try {
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations; matching CMake generator/instance pair and invalid selection preservation.'

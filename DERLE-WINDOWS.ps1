@@ -159,6 +159,21 @@ function Get-ReadyVisualStudio {
     return $preferred
 }
 
+function Set-CMakeVisualStudio {
+    param([string] $InstallationPath)
+    $instance = Get-FlutterVisualStudio
+    if (-not $instance -or $instance.installationPath -ne $InstallationPath) {
+        throw 'Flutter Visual Studio secimi degisti. DERLE-WINDOWS.cmd dosyasini tekrar acin.'
+    }
+    $major = ([Version]$instance.installationVersion).Major
+    $generators = @{16 = 'Visual Studio 16 2019'; 17 = 'Visual Studio 17 2022'; 18 = 'Visual Studio 18 2026'}
+    if (-not $generators.ContainsKey($major)) { throw "Desteklenmeyen Visual Studio ana surumu: $major" }
+    # CMake applies the INSTANCE environment default only when GENERATOR is
+    # also set, even though Flutter passes an explicit matching -G argument.
+    $env:CMAKE_GENERATOR = $generators[$major]
+    $env:CMAKE_GENERATOR_INSTANCE = $InstallationPath
+}
+
 function Write-VisualStudioStatus {
     param($Instance)
     Write-Host 'Visual Studio 2022 kurulum tanilamasi:'
@@ -315,7 +330,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: ATL-dosya-3'
+    Write-Host 'Yerel baslatici: CMake-secim-4'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
@@ -325,7 +340,7 @@ function Start-LocalBuild {
     $visualStudio = Ensure-VisualStudio
     # Flutter chooses the generator version; CMake must use the same verified
     # instance rather than picking a different IDE without ATL.
-    $env:CMAKE_GENERATOR_INSTANCE = $visualStudio
+    Set-CMakeVisualStudio -InstallationPath $visualStudio
     $env:Path = (Join-Path $visualStudio 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin') + ';' + $env:Path
     $tools = Join-Path $env:LOCALAPPDATA 'BerilyonBuildTools'
     New-Item -ItemType Directory -Path $tools -Force | Out-Null
