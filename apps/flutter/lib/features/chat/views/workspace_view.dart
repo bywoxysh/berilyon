@@ -173,7 +173,8 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
   Future<void> _route() async {
     if (!mounted) return;
     final parts = widget.path.split('/');
-    if (parts.length == 3 && ['chat', 'group'].contains(parts[1])) {
+    if (parts.length == 3 &&
+        ['chat', 'group', 'conversation'].contains(parts[1])) {
       await _scope.workspace.select(parts[2]);
     } else if (parts.length == 3 &&
         parts[1] == 'invite' &&
@@ -197,6 +198,17 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
 
   void _open(Conversation c) =>
       context.go('/${c.kind == 'group' ? 'group' : 'chat'}/${c.id}');
+
+  void _goToConversation(String id) {
+    final c = _scope.workspace.conversations
+        .where((c) => c.id == id)
+        .firstOrNull;
+    if (c != null) {
+      _open(c);
+    } else {
+      context.go('/chat/$id');
+    }
+  }
   Future<void> _newConversation() async {
     final query = TextEditingController();
     final search = _scope.createPeopleSearch();
@@ -597,7 +609,9 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       final width = MediaQuery.sizeOf(context).width;
       final mobile = width < 760;
       final chat =
-          widget.path.startsWith('/chat/') || widget.path.startsWith('/group/');
+          widget.path.startsWith('/chat/') ||
+          widget.path.startsWith('/group/') ||
+          widget.path.startsWith('/conversation/');
       final people = {
         for (final c in vm.conversations)
           for (final p in c.members) p.id: p,
@@ -703,7 +717,8 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                             widget.path.startsWith('/group/')
                       ? HomeDestination.groups
                       : widget.path == '/chats' ||
-                            widget.path.startsWith('/chat/')
+                            widget.path.startsWith('/chat/') ||
+                            widget.path.startsWith('/conversation/')
                       ? HomeDestination.chats
                       : HomeDestination.home,
                   content: widget.path == '/home' ? null : content,
@@ -747,7 +762,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 model: _scope.call,
                 people: people,
                 openConversationId: chat ? vm.selected?.id : null,
-                onGoToChat: (id) => context.go('/conversation/$id'),
+                onGoToChat: _goToConversation,
                 hideAudioControlsInDock: true,
               ),
             ],
@@ -994,7 +1009,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                 model: _scope.call,
                 people: people,
                 openConversationId: chat ? vm.selected?.id : null,
-                onGoToChat: (id) => context.go('/conversation/$id'),
+                onGoToChat: _goToConversation,
                 hideAudioControlsInDock: true,
               ),
             ],

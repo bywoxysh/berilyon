@@ -75,7 +75,7 @@ class _BerilyonAppState extends State<BerilyonApp> {
           final from = state.uri.queryParameters['from'];
           if (from != null &&
               RegExp(
-                r'^/(home|chats|friends|groups|(?:chat|group)/[a-f0-9-]{36}|invite/[a-f0-9]{48})$',
+                r'^/(home|chats|friends|groups|(?:chat|group|conversation)/[a-f0-9-]{36}|invite/[a-f0-9]{48})$',
               ).hasMatch(from)) {
             return from;
           }
@@ -103,6 +103,7 @@ class _BerilyonAppState extends State<BerilyonApp> {
               '/groups',
               '/chat/:id',
               '/group/:id',
+              '/conversation/:id',
               '/invite/:token',
             ])
               GoRoute(path: path, builder: (_, _) => const SizedBox.shrink()),

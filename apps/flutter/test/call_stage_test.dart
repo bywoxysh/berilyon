@@ -307,4 +307,45 @@ void registerCallTests() {
     expect(find.byType(CallStreamViewer), findsNothing);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets(
+    'call dock exposes onGoToChat and routes properly',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final media = _BoostMedia()..people = [_p('me', local: true)];
+      final calls = RemoteCallsRepository(
+        BerilyonApiService(FakeTransport()),
+        () => media,
+        me: 'me',
+        onUnauthorized: () {},
+      );
+      final model = CallViewModel(calls);
+      addTearDown(model.dispose);
+      addTearDown(calls.dispose);
+      await calls.start(Conversation.fromJson(conversationJson()));
+      String? navigatedId;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CallView(
+              model: model,
+              people: const {},
+              openConversationId: null,
+              onGoToChat: (id) => navigatedId = id,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final chatBtn = find.text('Sohbete Git');
+      expect(chatBtn, findsOneWidget);
+      await tester.tap(chatBtn);
+      await tester.pumpAndSettle();
+      expect(navigatedId, 'c1');
+      await calls.leave();
+      await tester.pumpAndSettle();
+    },
+  );
 }
