@@ -5,18 +5,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/media/encoded_image_size.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/data/models/conversation.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/repositories/workspace_repository.dart';
-import 'package:qubecord_flutter/features/groups/view_models/group_settings_view_model.dart';
-import 'package:qubecord_flutter/features/groups/views/group_header.dart';
-import 'package:qubecord_flutter/features/groups/views/group_members_panel.dart';
-import 'package:qubecord_flutter/features/profile/views/image_editor_dialog.dart';
-import 'package:qubecord_flutter/features/profile/view_models/profile_view_model.dart';
-import 'package:qubecord_flutter/ui/core/group_avatar.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/core/media/encoded_image_size.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/data/models/conversation.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/repositories/workspace_repository.dart';
+import 'package:berilyon_flutter/features/groups/view_models/group_settings_view_model.dart';
+import 'package:berilyon_flutter/features/groups/views/group_header.dart';
+import 'package:berilyon_flutter/features/groups/views/group_members_panel.dart';
+import 'package:berilyon_flutter/features/profile/views/image_editor_dialog.dart';
+import 'package:berilyon_flutter/features/profile/view_models/profile_view_model.dart';
+import 'package:berilyon_flutter/ui/core/group_avatar.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 Person _person(String id, String name) => Person(
   id: id,

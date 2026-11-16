@@ -1,12 +1,12 @@
-# QubeCord Güncelleme ve Dağıtım Mekanizması
+# Berilyon Güncelleme ve Dağıtım Mekanizması
 
-Bu belge, QubeCord üzerinde paylaşılan bir güncellemenin Web ve Windows masaüstü kullanıcılarına nasıl ulaştığını, güncelleme yaşam döngüsünü ve güvenlik kontrollerini açıklar.
+Bu belge, Berilyon üzerinde paylaşılan bir güncellemenin Web ve Windows masaüstü kullanıcılarına nasıl ulaştığını, güncelleme yaşam döngüsünü ve güvenlik kontrollerini açıklar.
 
 ---
 
 ## 🚀 Genel Bakış: Bir Güncelleme Paylaşıldığında Ne Olur?
 
-QubeCord, Web ve Windows için tek bir kod tabanından (`apps/flutter`) beslenen hibrit bir dağıtım yapısına sahiptir. Yapılan bir güncellemenin kullanıcılara yansıması istemci türüne göre farklılık gösterir:
+Berilyon, Web ve Windows için tek bir kod tabanından (`apps/flutter`) beslenen hibrit bir dağıtım yapısına sahiptir. Yapılan bir güncellemenin kullanıcılara yansıması istemci türüne göre farklılık gösterir:
 
 | İstemci Türü | Güncelleme Alma Şekli | Kullanıcı Etkisi | Görüşme Koruması |
 | :--- | :--- | :--- | :--- |
@@ -49,7 +49,7 @@ Windows masaüstü sürümünde yerleşik bir otomatik güncelleme motoru (`Upda
 
 ## ⚙️ 3. Backend (API ve Medya) Değişiklikleri
 
-* Sunucu katmanında (`qubecord-next-api`, `LiveKit`) yapılan güncellemeler, ilgili systemd servisi yeniden başlatıldığı anda (`systemctl --user restart qubecord-next-api`) devreye girer.
+* Sunucu katmanında (`berilyon-next-api`, `LiveKit`) yapılan güncellemeler, ilgili systemd servisi yeniden başlatıldığı anda (`systemctl --user restart berilyon-next-api`) devreye girer.
 * İstemcilerin yeni bir sürüm indirmesine gerek kalmadan sunucu taraflı kurallar ve veri modelleri anında tüm kullanıcılar için güncellenir.
 * Sözleşme kırıcı (breaking change) değişikliklerde eski istemcilerin kopmaması için API versiyonlama (`/v1/`) kurallarına dikkat edilmelidir.
 
@@ -59,9 +59,9 @@ Windows masaüstü sürümünde yerleşik bir otomatik güncelleme motoru (`Upda
 
 Kurulum (.exe) dosyalarının adlarının terminal, dosya yöneticisi ve indirme bağlantılarında çok uzun ve hantal olmasını engellemek amacıyla isimlendirme formatı sadeleştirilmiştir:
 
-* **Eski Uzun Format:** `QubeCord-Flutter-Preview-0.1.1.7-win-x64-Setup.exe`
-* **Yeni Kompakt Format:** `QubeCord-P.0.1.1.X-w64x.exe` (veya `QubeCord-P-0.1.1.X-w64x.exe`)
-  * `QubeCord`: Uygulama adı
+* **Eski Uzun Format:** `Berilyon-Flutter-Preview-0.1.1.7-win-x64-Setup.exe`
+* **Yeni Kompakt Format:** `Berilyon-P.0.1.1.X-w64x.exe` (veya `Berilyon-P-0.1.1.X-w64x.exe`)
+  * `Berilyon`: Uygulama adı
   * `P`: Kanal kısaltması (`P` = Preview, `B` = Beta, `S` = Stable)
   * `0.1.1.X`: Sürüm ve build numarası
   * `w64x`: 64-bit Windows mimarisi
@@ -77,7 +77,7 @@ Kaynak kodda yapılan bir değişikliğin kullanıcılara ulaşabilmesi için ya
 ### Web İstemcisini Yayınlamak
 Yerel veya sunucu ortamında derleyip yayına almak için:
 ```bash
-cd /home/qubezone/QubeCord/next
+cd /home/qubezone/Berilyon
 bash scripts/build-flutter-web.sh
 python3 scripts/deploy-flutter-web.py
 ```

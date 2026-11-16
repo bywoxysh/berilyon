@@ -95,7 +95,7 @@ bool FlutterWindow::OnCreate() {
 
   tray_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(),
-      "qubecord/tray",
+      "berilyon/tray",
       &flutter::StandardMethodCodec::GetInstance());
 
   tray_channel_->SetMethodCallHandler(
@@ -121,7 +121,7 @@ bool FlutterWindow::OnCreate() {
 
   window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(),
-      "qubecord/window",
+      "berilyon/window",
       &flutter::StandardMethodCodec::GetInstance());
 
   window_channel_->SetMethodCallHandler(
@@ -245,7 +245,7 @@ bool FlutterWindow::AddTrayIcon() {
   tray_icon_.uCallbackMessage = kTrayMessage;
   tray_icon_.hIcon = LoadIconW(GetModuleHandleW(nullptr),
                               MAKEINTRESOURCEW(IDI_APP_ICON));
-  wcscpy_s(tray_icon_.szTip, L"QubeCord");
+  wcscpy_s(tray_icon_.szTip, L"Berilyon");
   tray_icon_added_ = Shell_NotifyIconW(NIM_ADD, &tray_icon_) != FALSE;
   if (tray_icon_added_) {
     tray_icon_.uVersion = NOTIFYICON_VERSION_4;
@@ -280,7 +280,7 @@ void FlutterWindow::ShowTrayMenu() {
   }
 
   // Header matching Discord styling
-  AppendMenuW(menu, MF_STRING | MF_DISABLED | MF_GRAYED, 0, L"QubeCord");
+  AppendMenuW(menu, MF_STRING | MF_DISABLED | MF_GRAYED, 0, L"Berilyon");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
   AppendMenuW(menu, (is_muted_ ? MF_CHECKED : MF_UNCHECKED) | MF_STRING, kTrayMute, L"Sustur");
@@ -290,8 +290,8 @@ void FlutterWindow::ShowTrayMenu() {
   AppendMenuW(menu, MF_STRING, kTrayCheckUpdates, L"G\u00fcncellemeleri Denetle...");
   AppendMenuW(menu, MF_STRING, kTrayThanks, L"Te\u015fekk\u00fcrler");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, kTrayOpen, L"QubeCord'u a\u00e7");
-  AppendMenuW(menu, MF_STRING, kTrayExit, L"QubeCord'dan \u00c7\u0131k");
+  AppendMenuW(menu, MF_STRING, kTrayOpen, L"Berilyon'u a\u00e7");
+  AppendMenuW(menu, MF_STRING, kTrayExit, L"Berilyon'dan \u00c7\u0131k");
   SetMenuDefaultItem(menu, kTrayOpen, FALSE);
 
   POINT cursor{};

@@ -21,6 +21,12 @@ class _DeviceSettingsState extends State<DeviceSettings> {
   }
 
   @override
+  void dispose() {
+    widget.model.stopMicTest();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.model,
     builder: (context, _) {
@@ -40,9 +46,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Windows ve webde RNNoise ile klavye, tıklama ve ortam seslerini cihazında azaltır. Diğer platformlarda standart filtre kullanılır.',
                     ),
                     value: preferences.value.noiseSuppression,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(noiseSuppression: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(noiseSuppression: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          noiseSuppression: value,
+                          echoCancellation: preferences.value.echoCancellation,
+                          autoGainControl: preferences.value.autoGainControl,
+                        );
+                      }
+                    },
                   ),
                   SwitchListTile(
                     title: const Text('Yankı engelleme'),
@@ -50,9 +65,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Hoparlörden çıkan sesin mikrofona geri dönmesini azaltır. Karşı taraf kendi sesini geri duyuyorsa aç.',
                     ),
                     value: preferences.value.echoCancellation,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(echoCancellation: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(echoCancellation: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          echoCancellation: value,
+                          noiseSuppression: preferences.value.noiseSuppression,
+                          autoGainControl: preferences.value.autoGainControl,
+                        );
+                      }
+                    },
                   ),
                   SwitchListTile(
                     title: const Text('Otomatik mikrofon kazancı'),
@@ -60,9 +84,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Kısık mikrofonu yükseltir; klavye ve fare seslerini de artırabilir.',
                     ),
                     value: preferences.value.autoGainControl,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(autoGainControl: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(autoGainControl: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          autoGainControl: value,
+                          echoCancellation: preferences.value.echoCancellation,
+                          noiseSuppression: preferences.value.noiseSuppression,
+                        );
+                      }
+                    },
                   ),
                   const Text(
                     'Değişiklikler görüşme sırasında da uygulanır; mikrofon kısa süreli yeniden başlatılır. Gürültü ve yankı azaltmanın etkisi aygıta ve platforma bağlıdır.',
@@ -161,8 +194,20 @@ class _DeviceSettingsState extends State<DeviceSettings> {
               ),
           ],
           onChanged: supported && !model.busy && devices.isNotEmpty
-              ? (id) {
-                  if (id != null) model.select(kind, id);
+              ? (id) async {
+                  if (id != null) {
+                    await model.select(kind, id);
+                    if (model.isTestingMic) {
+                      await model.restartMicTest(
+                        echoCancellation:
+                            widget.preferences?.value.echoCancellation,
+                        noiseSuppression:
+                            widget.preferences?.value.noiseSuppression,
+                        autoGainControl:
+                            widget.preferences?.value.autoGainControl,
+                      );
+                    }
+                  }
                 }
               : null,
         ),
@@ -170,6 +215,101 @@ class _DeviceSettingsState extends State<DeviceSettings> {
           const Text(
             'Bu platformda çıkış/giriş seçimi sistem veya tarayıcı ayarlarından yapılır.',
           ),
+        if (kind == MediaDeviceKind.microphone) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.mic_external_on, size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Mikrofon Testi',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: model.devices(MediaDeviceKind.microphone).isEmpty
+                          ? null
+                          : () => model.toggleMicTest(
+                              echoCancellation: widget.preferences?.value.echoCancellation ?? true,
+                              noiseSuppression: widget.preferences?.value.noiseSuppression ?? true,
+                              autoGainControl: widget.preferences?.value.autoGainControl ?? true,
+                            ),
+                      icon: Icon(
+                        model.isTestingMic ? Icons.stop : Icons.play_arrow,
+                        size: 16,
+                      ),
+                      label: Text(
+                        model.isTestingMic
+                            ? 'Testi Durdur'
+                            : 'Mikrofonu Test Et',
+                      ),
+                    ),
+                  ],
+                ),
+                if (model.isTestingMic) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Text(
+                        'Giriş seviyesi:',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: model.micLevel,
+                            minHeight: 8,
+                            backgroundColor: Colors.white12,
+                            color: model.micLevel > 0.8
+                                ? Colors.redAccent
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${(model.micLevel * 100).toInt()}%',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Kendi sesimi kulaklığa ver (Loopback)',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: model.playbackLoopback,
+                    onChanged: model.setPlaybackLoopback,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

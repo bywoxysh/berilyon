@@ -8,10 +8,10 @@ TrackProcessor<AudioProcessorOptions>? create({bool autoGainControl = false}) =>
     supported ? WindowsVoiceFilter() : null;
 
 class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
-  static const _channel = MethodChannel('qubecord/voice_filter');
+  static const _channel = MethodChannel('berilyon/voice_filter');
   String? _trackId;
   @override
-  String get name => 'QubeCord RNNoise';
+  String get name => 'Berilyon RNNoise';
   @override
   MediaStreamTrack? get processedTrack => null; // In-place capture processing.
   @override

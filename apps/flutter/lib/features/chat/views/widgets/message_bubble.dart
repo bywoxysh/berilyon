@@ -9,7 +9,7 @@ import '../../../../data/models/app_preferences.dart';
 import '../../../../data/models/chat_message.dart';
 import '../../../../data/models/person.dart';
 import '../../../../ui/core/avatar.dart';
-import '../../../../ui/core/theme/qube_style.dart';
+import '../../../../ui/core/theme/berilyon_style.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -38,7 +38,7 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final kind = style.messageStyle;
     final compact = kind == MessageStyle.compact;
     return Semantics(
@@ -112,7 +112,7 @@ class MessageBubble extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, QubeStyle style, MessageStyle kind) {
+  Widget _content(BuildContext context, BerilyonStyle style, MessageStyle kind) {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -143,7 +143,7 @@ class MessageBubble extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context, QubeStyle style) {
+  Widget _header(BuildContext context, BerilyonStyle style) {
     final time = _timeText(style.showTimes);
     return Wrap(
       spacing: 8,
@@ -176,7 +176,7 @@ class MessageBubble extends StatelessWidget {
     return edited ? '$clock · düzenlendi' : clock;
   }
 
-  Widget _text(QubeStyle style) => Semantics(
+  Widget _text(BerilyonStyle style) => Semantics(
     container: true,
     label: message.text,
     child: ExcludeSemantics(

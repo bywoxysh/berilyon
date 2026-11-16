@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/features/profile/views/user_banner_header.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/features/profile/views/user_banner_header.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 import 'support/fakes.dart';
 

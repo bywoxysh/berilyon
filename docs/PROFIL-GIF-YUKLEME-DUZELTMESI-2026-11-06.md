@@ -54,7 +54,7 @@ uygulamayın. Yama çakışırsa mevcut API değişikliklerini inceleyin. Proxy
 API regresyon testini API kaynaklarının bulunduğu host üzerinde çalıştırın:
 
 ```bash
-QUBECORD_API_ROOT=/path/to/active/root \
+BERILYON_API_ROOT=/path/to/active/root \
   /path/to/node --env-file=/path/to/active/root/.env \
   --import /path/to/active/root/packages/api/node_modules/tsx/dist/loader.mjs \
   scripts/check-profile-image-api.mts

@@ -1,4 +1,4 @@
-QubeCord Rust API — third-party dependency notices
+Berilyon Rust API — third-party dependency notices
 Cargo.lock pins the dependency versions. This inventory includes build/test dependencies.
 
 ========================================================================

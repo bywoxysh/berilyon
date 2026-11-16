@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
-import 'package:qubecord_flutter/data/services/media/noise/microphone_control.dart';
+import 'package:berilyon_flutter/data/services/media/noise/microphone_control.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/services/media/noise/voice_filter_native.dart';
+import 'package:berilyon_flutter/data/services/media/noise/voice_filter_native.dart';
 
 class _Track extends Fake implements MediaStreamTrack {
   _Track(this.id);
@@ -16,7 +16,7 @@ class _Room extends Fake implements Room {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('qubecord/voice_filter');
+  const channel = MethodChannel('berilyon/voice_filter');
   test('restart releases old ownership and destroy is idempotent', () async {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

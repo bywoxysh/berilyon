@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / '.runtime'
 UNIT = Path.home() / '.config/systemd/user'
-PUBLIC = Path('/var/www/html/qubecord-client/next')
+PUBLIC = Path('/var/www/html/berilyon-client/next')
 
 def atomic(path, text, mode=0o600):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -23,6 +23,7 @@ def atomic(path, text, mode=0o600):
 
 def configure(url):
     PUBLIC.mkdir(parents=True, exist_ok=True)
+    PUBLIC.parent.chmod(0o755)
     PUBLIC.chmod(0o755)
     env = ROOT / '.env'
     value = env.read_text()
@@ -31,7 +32,7 @@ def configure(url):
         value, count = re.subn(r'^'+key+r'=.*$', key+'='+item, value, flags=re.M)
         if not count: value += '\n'+key+'='+item+'\n'
     atomic(env, value)
-    subprocess.run(['systemctl','--user','restart','qubecord-next-api'],check=True)
+    subprocess.run(['systemctl','--user','restart','berilyon-next-api'],check=True)
     atomic(PUBLIC/'service.json', json.dumps({'schemaVersion':1,'appUrl':url,'testPreview':True})+'\n',0o644)
     # The stable entry page follows discovery when the preview tunnel changes.
     if (RUN/'flutter-web-current/index.html').is_file():
@@ -43,12 +44,12 @@ def entry_page(url):
     return f'''<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="0;url={safe}/flutter/">
-<title>QubeCord</title></head><body>
-<p><a href="{safe}/flutter/">QubeCord uygulamasını aç</a></p>
+<title>Berilyon</title></head><body>
+<p><a href="{safe}/flutter/">Berilyon uygulamasını aç</a></p>
 <p>Web ve masaüstü ortak Flutter arayüzünü kullanır.</p></body></html>'''
 
 def tunnel():
-    binary = ROOT.parent/'.tools/cloudflared'
+    binary = ROOT/'.tools/cloudflared'
     child = subprocess.Popen([str(binary),'tunnel','--url','http://127.0.0.1:5182','--http-host-header','localhost','--no-autoupdate'],stderr=subprocess.STDOUT,stdout=subprocess.PIPE,text=True)
     def stop(_sig,_frame): child.terminate()
     signal.signal(signal.SIGTERM,stop)
@@ -74,8 +75,8 @@ http {{
   default_type application/octet-stream;
   client_body_temp_path {RUN}/nginx-body 1 2;
   proxy_temp_path {RUN}/nginx-proxy 1 2;
-  map $http_upgrade $qc_connection {{ default upgrade; '' close; }}
-  map $http_cf_connecting_ip $qc_address {{ default $http_cf_connecting_ip; '' $remote_addr; }}
+  map $http_upgrade $berilyon_connection {{ default upgrade; '' close; }}
+  map $http_cf_connecting_ip $berilyon_address {{ default $http_cf_connecting_ip; '' $remote_addr; }}
   server {{
     listen 127.0.0.1:5182;
     server_name localhost;
@@ -83,14 +84,25 @@ http {{
     client_max_body_size 16m;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $qc_connection;
-    proxy_set_header X-Forwarded-For $qc_address;
+    proxy_set_header Connection $berilyon_connection;
+    proxy_set_header X-Forwarded-For $berilyon_address;
     proxy_set_header X-Forwarded-Proto https;
     proxy_set_header Host $host;
     proxy_read_timeout 90s;
     proxy_buffering off;
     proxy_request_buffering off;
     location = / {{ return 302 /flutter/; }}
+    location = /berilyon-client/next/service.json {{
+      alias {PUBLIC}/service.json;
+      default_type application/json;
+      add_header Cache-Control "no-store" always;
+      add_header X-Content-Type-Options "nosniff" always;
+    }}
+    location /berilyon-client/flutter-updates/preview/windows-x64/ {{
+      alias /var/www/html/berilyon-client/flutter-updates/preview/windows-x64/;
+      autoindex off;
+      add_header X-Content-Type-Options "nosniff" always;
+    }}
     location ~ ^/(home|friends|groups|chat/[^/]+|group/[^/]+|invite/[^/]+)$ {{
       return 302 "/flutter/#$uri";
     }}
@@ -135,9 +147,9 @@ def install():
       'tunnel':f'/usr/bin/python3 {Path(__file__).resolve()} tunnel',
     }
     for name,command in units.items():
-        atomic(UNIT/f'qubecord-next-{name}.service',f'''[Unit]
-Description=QubeCord independent beta {name}
-After=qubecord-next-api.service
+        atomic(UNIT/f'berilyon-next-{name}.service',f'''[Unit]
+Description=Berilyon independent beta {name}
+After=berilyon-next-api.service
 [Service]
 Type=simple
 WorkingDirectory={ROOT}
@@ -151,7 +163,7 @@ LimitNOFILE=65536
 WantedBy=default.target
 ''')
     subprocess.run(['systemctl','--user','daemon-reload'],check=True)
-    subprocess.run(['systemctl','--user','enable','--now','qubecord-next-web','qubecord-next-tunnel'],check=True)
+    subprocess.run(['systemctl','--user','enable','--now','berilyon-next-web','berilyon-next-tunnel'],check=True)
     print('Independent preview services enabled. The approved HTTPS URL is in .runtime/public-url.txt.')
 
 if __name__=='__main__':

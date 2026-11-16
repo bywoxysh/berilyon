@@ -70,7 +70,7 @@ try:
     envfile = work/'test.env'
     envfile.write_text(f'DATABASE_URL=postgresql://{os.environ["USER"]}@127.0.0.1:{dbport}/postgres\nVALKEY_URL=redis://127.0.0.1:{cacheport}/\nPUBLIC_ORIGIN=https://qubezone.com\nAUTH_MODE=password\n')
     os.chmod(envfile, 0o600)
-    env = {**os.environ, 'QUBECORD_ENV_FILE': str(envfile), 'QUBECORD_CAPACITY_ISOLATED': '1', 'CAPACITY_USERS': str(a.users), 'CAPACITY_SECONDS': str(a.seconds), 'CAPACITY_REPORT': str(work/'report.json'), 'CAPACITY_API_BINARY': str(ROOT/'services/api-rust/target/release/qubecord-api'), 'CAPACITY_API_PORT': str(apiport), 'CAPACITY_PROXY_PORT': str(proxyport)}
+    env = {**os.environ, 'BERILYON_ENV_FILE': str(envfile), 'BERILYON_CAPACITY_ISOLATED': '1', 'CAPACITY_USERS': str(a.users), 'CAPACITY_SECONDS': str(a.seconds), 'CAPACITY_REPORT': str(work/'report.json'), 'CAPACITY_API_BINARY': str(ROOT/'services/api-rust/target/release/berilyon-api'), 'CAPACITY_API_PORT': str(apiport), 'CAPACITY_PROXY_PORT': str(proxyport)}
     # Deliberately never read the production .env or its services.
     subprocess.run([cargo, 'build', '--locked', '--release', '--manifest-path', manifest], cwd=ROOT, env=env, check=True)
     subprocess.run([cargo, 'test', '--locked', '--release', '--manifest-path', manifest, '--lib', '--test', 'api', '--', '--include-ignored'], cwd=ROOT, env=env, check=True)

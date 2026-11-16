@@ -72,7 +72,7 @@ class ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bannerBytes = decodeDataImage(person.banner);
+    final bannerBytes = decodeBannerImage(person.banner);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(40),
@@ -168,7 +168,7 @@ class ProfileCard extends StatelessWidget {
               children: [
                 if (bannerBytes != null)
                   BoundedMemoryImage(
-                    bytes: decodeDataImage(person.banner)!,
+                    bytes: decodeBannerImage(person.banner)!,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,

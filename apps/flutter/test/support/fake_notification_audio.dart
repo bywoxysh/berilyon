@@ -1,5 +1,5 @@
-import 'package:qubecord_flutter/data/models/sound_preferences.dart';
-import 'package:qubecord_flutter/data/services/notification_audio.dart';
+import 'package:berilyon_flutter/data/models/sound_preferences.dart';
+import 'package:berilyon_flutter/data/services/notification_audio.dart';
 
 class FakeAudio implements NotificationAudio {
   final played = <NotificationCue>[];

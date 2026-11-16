@@ -1,6 +1,6 @@
 // No audio leaves the device here. Only the processed MediaStreamTrack is
 // returned to LiveKit; the original microphone track remains SDK-owned.
-window.qubecordVoiceFilter = {
+window.berilyonVoiceFilter = {
   async create(track, autoGainControl) {
     if (!window.AudioWorkletNode) throw new Error('AudioWorklet unavailable.');
     // Reapplying constraints can reset omitted flags to browser defaults.
@@ -24,7 +24,7 @@ window.qubecordVoiceFilter = {
     try {
       await context.audioWorklet.addModule(new URL('audio/voice-worklet.js', document.baseURI));
       source = context.createMediaStreamSource(new MediaStream([track]));
-      node = new AudioWorkletNode(context, 'qubecord-voice', {
+      node = new AudioWorkletNode(context, 'berilyon-voice', {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
         channelCount: 1, channelCountMode: 'explicit',
       });

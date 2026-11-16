@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:qubecord_flutter/data/services/updates/update_service_io.dart';
-import 'package:qubecord_flutter/data/services/updates/update_service.dart';
+import 'package:berilyon_flutter/data/services/updates/update_service_io.dart';
+import 'package:berilyon_flutter/data/services/updates/update_service.dart';
 
 import 'support/update_fixture.dart';
 
@@ -22,7 +22,7 @@ class MemoryWatermark implements UpdateWatermark {
 void main() {
   late Directory cache;
   setUp(() async {
-    cache = await Directory.systemTemp.createTemp('qc-update-test-');
+    cache = await Directory.systemTemp.createTemp('berilyon-update-test-');
   });
   tearDown(() async {
     await cache.delete(recursive: true);

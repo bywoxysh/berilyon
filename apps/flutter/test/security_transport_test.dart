@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:qubecord_flutter/core/config/service_config.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/core/network/http_transport.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/models/call.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+import 'package:berilyon_flutter/core/config/service_config.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/core/network/http_transport.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/models/call.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
 
 import 'support/fakes.dart';
 
@@ -78,9 +78,9 @@ void main() {
       final store = MemorySessionStore();
       final c = SessionCookie(Uri.parse('https://qubezone.com'), store);
       await c.capture(
-        'qc_session=$token; Path=/; Secure; HttpOnly; Max-Age=3600',
+        'berilyon_session=$token; Path=/; Secure; HttpOnly; Max-Age=3600',
       );
-      expect(c.header, 'qc_session=$token');
+      expect(c.header, 'berilyon_session=$token');
       final restored = SessionCookie(c.origin, store);
       await restored.restore();
       expect(restored.header, c.header);
@@ -91,7 +91,7 @@ void main() {
       await external.restore();
       expect(external.header, isNull);
       expect(await store.read(), isNull);
-      await c.capture('qc_session=; Path=/; Max-Age=0');
+      await c.capture('berilyon_session=; Path=/; Max-Age=0');
       expect(c.header, isNull);
     });
     test(
@@ -100,10 +100,10 @@ void main() {
         final store = MemorySessionStore();
         final c = SessionCookie(Uri.parse('https://qubezone.com'), store);
         for (final raw in [
-          'qc_session=$token; Domain=evil.test; Path=/; Max-Age=3600',
-          'qc_session=$token; Path=/other; Max-Age=3600',
-          'qc_session=bad; Max-Age=3600',
-          'qc_session=$token; Max-Age=-1',
+          'berilyon_session=$token; Domain=evil.test; Path=/; Max-Age=3600',
+          'berilyon_session=$token; Path=/other; Max-Age=3600',
+          'berilyon_session=bad; Max-Age=3600',
+          'berilyon_session=$token; Max-Age=-1',
         ]) {
           await c.capture(raw);
           expect(c.header, isNull);
@@ -126,7 +126,7 @@ void main() {
         Uri.parse('http://127.0.0.1'),
         MemorySessionStore(),
       );
-      await c.capture('qc_session=$token; Secure; Max-Age=3600');
+      await c.capture('berilyon_session=$token; Secure; Max-Age=3600');
       expect(c.header, isNull);
     });
   });
@@ -137,12 +137,12 @@ void main() {
         final config = ServiceConfig('https://qubezone.com');
         final cookie = SessionCookie(config.origin, MemorySessionStore());
         final token = List.filled(64, 'b').join();
-        await cookie.capture('qc_session=$token; Secure; Max-Age=600');
+        await cookie.capture('berilyon_session=$token; Secure; Max-Age=600');
         final t = HttpTransport(
           config,
           MockClient((r) async {
             expect(r.headers['Origin'], 'https://qubezone.com');
-            expect(r.headers['Cookie'], 'qc_session=$token');
+            expect(r.headers['Cookie'], 'berilyon_session=$token');
             expect(r.followRedirects, isFalse);
             expect(jsonDecode(r.body), {
               'handle': 'ad#0001',
@@ -227,7 +227,7 @@ void main() {
             'before': '9007199254740992',
           };
         };
-      final api = QubeCordApiService(fake);
+      final api = BerilyonApiService(fake);
       expect((await api.people('ad#0001')).single.discriminator, '0001');
       final page = await api.messages('c1', before: '9007199254740993');
       expect(page.items.single.position, '9007199254740993');

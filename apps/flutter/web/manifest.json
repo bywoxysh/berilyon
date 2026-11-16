@@ -1,16 +1,16 @@
 {
-  "name": "QubeCord",
-  "short_name": "QubeCord",
+  "name": "Berilyon",
+  "short_name": "Berilyon",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#140b33",
   "theme_color": "#7c3aed",
-  "description": "QubeCord — sohbet, ses ve ekran paylaşımı.",
+  "description": "Berilyon — sohbet, ses ve ekran paylaşımı.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icons/qubecord-1024.png",
+      "src": "icons/berilyon-1024.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"

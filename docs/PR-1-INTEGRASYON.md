@@ -3,7 +3,7 @@
 Kaynak: `ui/giris-ekrani-tek-kart`, `2d238ac9595b504290fd05e5b6897987f2a842f7`.
 Hedef sürüm: `0.1.1+5`.
 
-Yeni tek kart giriş tasarımı, QubeStyle tema/yerleşim/sayfalama tercihleri,
+Yeni tek kart giriş tasarımı, BerilyonStyle tema/yerleşim/sayfalama tercihleri,
 profil görsel düzenleyicisi, GIF kırpma ve grup profil/üye panelleri alındı.
 Main ile çakışan arayüz dosyalarında yeni tasarım korunarak entegrasyon yapıldı.
 
@@ -11,7 +11,7 @@ Main ile çakışan arayüz dosyalarında yeni tasarım korunarak entegrasyon ya
   mikrofon/hoparlör listeleri geri getirilmedi. Bunun için widget testi eklendi.
 - Çalışmayan Google/kayıt ve bildirim sesi düğmeleri etkin özellik olarak sunulmaz.
 - 0.1.1+4 palet/ölçek/kompakt/sağ panel/renk kayıtları yeni modele taşınır.
-- Paket içindeki QubeSans fontu ve sistem erişilebilirlik ölçeği korunur.
+- Paket içindeki BerilyonSans fontu ve sistem erişilebilirlik ölçeği korunur.
 - GIF işlemi view→view model→repository→service sınırına alındı; toplam
   decode işine 32 milyon piksel-kare sınırı eklendi.
 - Grup profil rotası backend ile doğrulandı; açıklama sınırı 500 karakterle eşlendi.

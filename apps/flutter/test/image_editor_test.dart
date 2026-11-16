@@ -5,10 +5,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/media/encoded_image_size.dart';
-import 'package:qubecord_flutter/data/services/profile_image_service.dart';
-import 'package:qubecord_flutter/features/profile/views/image_editor_dialog.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/core/media/encoded_image_size.dart';
+import 'package:berilyon_flutter/data/services/profile_image_service.dart';
+import 'package:berilyon_flutter/features/profile/views/image_editor_dialog.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 Future<Uint8List> _png(int width, int height) async {
   final recorder = ui.PictureRecorder();

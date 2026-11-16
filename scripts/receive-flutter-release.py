@@ -19,8 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / '.runtime'
-PUBLIC = Path('/var/www/html/qubecord-client/flutter-updates/preview/windows-x64')
-KEY = Path.home() / '.local/share/qubecord-signing/preview-2026-10.pem'
+PUBLIC = Path('/var/www/html/berilyon-client/flutter-updates/preview/windows-x64')
+KEY = Path.home() / '.local/share/berilyon-signing/preview-2026-10.pem'
 MAX_BYTES = 800 * 1024 * 1024
 
 
@@ -53,7 +53,7 @@ def validate_archive(archive, target):
     web_version = json.loads((target / 'web/version.json').read_text())
     if web_version['version'] != metadata['version'] or int(web_version['build_number']) != metadata['build']:
         raise ValueError('Web and Windows release versions differ.')
-    name = f"QubeCord-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
+    name = f"Berilyon-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
     installer = target / 'windows' / name
     with installer.open('rb') as binary:
         if binary.read(2) != b'MZ':
@@ -101,20 +101,22 @@ def main():
                 '--version', metadata['version'], '--build', str(metadata['build']),
                 '--base-url', config['feed'].rsplit('/', 1)[0] + '/', '--output', str(manifest)], check=True)
             PUBLIC.mkdir(parents=True, exist_ok=True)
+            for directory in [PUBLIC, *list(PUBLIC.parents)[:3]]:
+                directory.chmod(0o755)
             destination = PUBLIC / installer.name
             if destination.exists():
                 raise ValueError('Installer already exists; releases are immutable.')
             shutil.copy2(installer, destination)
             destination.chmod(0o644)
             # Activate web only after both artifacts and the signature validate.
-            deploy = load_module('qc_deploy', ROOT / 'scripts/deploy-flutter-web.py')
+            deploy = load_module('berilyon_deploy', ROOT / 'scripts/deploy-flutter-web.py')
             try:
                 deploy.main(stage / 'web')
             except Exception:
                 # This file was created by this attempt and is not in the feed yet.
                 destination.unlink()
                 raise
-            preview = load_module('qc_preview', ROOT / 'scripts/preview.py')
+            preview = load_module('berilyon_preview', ROOT / 'scripts/preview.py')
             preview.atomic(PUBLIC / 'latest.json', manifest.read_text(), 0o644)
             preview.atomic(state, json.dumps({**metadata, 'sha256': digest}) + '\n')
             print(f"Published web and signed Windows Preview build {metadata['build']}.")

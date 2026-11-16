@@ -4,7 +4,7 @@ import '../../../data/models/conversation.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/data_image.dart';
 import '../../../ui/core/group_avatar.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../profile/views/image_editor_dialog.dart';
 import '../view_models/group_settings_view_model.dart';
 
@@ -40,7 +40,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final model = widget.model;
     final group = model.group;
     final label = TextStyle(
@@ -56,7 +56,7 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
         child: ListenableBuilder(
           listenable: Listenable.merge([model, _name]),
           builder: (context, _) {
-            final bannerBytes = decodeDataImage(model.banner);
+            final bannerBytes = decodeBannerImage(model.banner);
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(

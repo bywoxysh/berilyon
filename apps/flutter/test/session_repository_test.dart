@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/repositories/remote_session_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/repositories/remote_session_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
 
 import 'support/fakes.dart';
 
@@ -47,7 +47,7 @@ void main() {
       Uri.parse('https://qubezone.com'),
       MemorySessionStore(),
     );
-    session = RemoteSessionRepository(QubeCordApiService(transport), cookie);
+    session = RemoteSessionRepository(BerilyonApiService(transport), cookie);
   });
   tearDown(() => session.dispose());
   test('late restore 401 cannot clear a newer login', () async {
@@ -56,7 +56,7 @@ void main() {
     final restoring = session.restore();
     await settle();
     transport.onPost = (_, _) async => {'person': personJson('newuser')};
-    await cookie.capture('qc_session=${'c' * 64}; Secure; Max-Age=3600');
+    await cookie.capture('berilyon_session=${'c' * 64}; Secure; Max-Age=3600');
     await session.login('newuser', 'test');
     response.completeError(const ApiProblem(401, 'authentication_required'));
     await restoring;
@@ -88,7 +88,7 @@ void main() {
     () async {
       final store = LockedStore();
       final c = SessionCookie(cookie.origin, store);
-      final s = RemoteSessionRepository(QubeCordApiService(transport), c);
+      final s = RemoteSessionRepository(BerilyonApiService(transport), c);
       addTearDown(s.dispose);
       transport.onPost = (_, _) async => {'person': personJson()};
       await s.login('me', 'test');
@@ -104,7 +104,7 @@ void main() {
     () async {
       final store = DeferredStore();
       final c = SessionCookie(cookie.origin, store);
-      final capture = c.capture('qc_session=${'d' * 64}; Secure; Max-Age=3600');
+      final capture = c.capture('berilyon_session=${'d' * 64}; Secure; Max-Age=3600');
       await store.started.future;
       final clear = c.clear();
       store.release.complete();

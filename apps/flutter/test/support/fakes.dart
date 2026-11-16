@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:qubecord_flutter/core/network/api_transport.dart';
-import 'package:qubecord_flutter/core/platform/user_files_service.dart';
-import 'package:qubecord_flutter/data/models/call.dart';
-import 'package:qubecord_flutter/data/models/media_participant.dart';
-import 'package:qubecord_flutter/data/services/media/media_service.dart';
+import 'package:berilyon_flutter/core/network/api_transport.dart';
+import 'package:berilyon_flutter/core/platform/user_files_service.dart';
+import 'package:berilyon_flutter/data/models/call.dart';
+import 'package:berilyon_flutter/data/models/media_participant.dart';
+import 'package:berilyon_flutter/data/models/stream_quality.dart';
+import 'package:berilyon_flutter/data/services/media/media_service.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 Map<String, dynamic> personJson([String id = 'me']) => {
@@ -95,6 +96,16 @@ class FakeTransport implements ApiTransport {
     }
     if (path.endsWith('/calls')) return {'call': callJson()};
     if (path.endsWith('/accept')) return {'call': callJson('active')};
+    if (path.contains('/block')) {
+      return {
+        'relationship': {
+          'id': 'rel-block-1',
+          'from': personJson('me'),
+          'to': personJson('other'),
+          'state': 'blocked',
+        },
+      };
+    }
     return {};
   }
 
@@ -200,7 +211,11 @@ class FakeMedia extends MediaService {
   }
 
   @override
-  Future<void> setSharing(bool enabled, {String? sourceId}) async {
+  Future<void> setSharing(
+    bool enabled, {
+    String? sourceId,
+    StreamQualityPreset quality = StreamQualityPreset.fhd30,
+  }) async {
     sharedSourceId = sourceId;
     sharing = enabled;
     notifyListeners();

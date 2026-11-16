@@ -13,7 +13,7 @@ void Require(bool condition, const char* message) {
 }
 
 int main(int argc, char** argv) {
-  qubecord::VoiceDenoiser filter;
+  berilyon::VoiceDenoiser filter;
   if (argc == 4) {
     const int rate = std::stoi(argv[3]);
     Require(filter.Initialize(rate), "Unsupported sample rate");
@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
   // Resampling must preserve pitch and streaming continuity, not reinterpret
   // a 16/32 kHz microphone as 48 kHz (which changes perceived pitch).
   for (int count : {160, 320}) {
-    qubecord::VoiceResampler up, down;
+    berilyon::VoiceResampler up, down;
     up.Configure(count, 480); down.Configure(480, count);
     std::array<float, 480> input{}, intermediate{}, output{};
     int crossings = 0;

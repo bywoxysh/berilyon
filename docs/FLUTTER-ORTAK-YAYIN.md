@@ -51,7 +51,7 @@ değildir. Ortak yayın workflow/alıcı betiği hazırdır; SSH bağlantısı s
 otomatik GitHub→sunucu dağıtımı etkin değildir. SSH/22 kimlik doğrulaması
 ve kısıtlı anahtar doğrulandı; kalan bağlantı GitHub repository secret kurulumudur. Ayrıntı: FLUTTER-YAYIN-KURULUMU.md.
 
-Sabit `https://qubezone.com/qubecord-client/next/` adresi mevcut HTTPS test
+Sabit `https://qubezone.com/berilyon-client/next/` adresi mevcut HTTPS test
 tünelindeki ortak Flutter arayüzüne yönlendirir. Flutter `/flutter/`
 base href ile derlenir. Web istemcisi HTTP/WS için kendi origin'ini kullanır;
 proxy `/v1/` ve `/health/` isteklerini API'ye, `/media/` isteklerini LiveKit'e

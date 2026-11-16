@@ -33,12 +33,12 @@ $version = $versionMatch.Groups[1].Value
 $buildNumber = $versionMatch.Groups[2].Value
 $buildId = "$version.$buildNumber"
 $channelTitle = (Get-Culture).TextInfo.ToTitleCase($UpdateChannel)
-$packageName = "QubeCord-Flutter-$channelTitle-$buildId-win-x64"
+$packageName = "Berilyon-Flutter-$channelTitle-$buildId-win-x64"
 $output = Join-Path $repo "dist-release/flutter/windows/$UpdateChannel/$buildId"
 $installFolder = switch ($UpdateChannel) {
-    'preview' { 'QubeCordFlutterPreview' }
-    'beta' { 'QubeCordFlutterBeta' }
-    'stable' { 'QubeCordFlutter' }
+    'preview' { 'BerilyonFlutterPreview' }
+    'beta' { 'BerilyonFlutterBeta' }
+    'stable' { 'BerilyonFlutter' }
 }
 $applicationId = switch ($UpdateChannel) {
     'preview' { 'B3AF64BA-721B-4D20-A904-D2CE824BA076' }
@@ -79,8 +79,8 @@ if ($updatesEnabled) {
     $updateUri = $null
     if (-not [Uri]::TryCreate($UpdateFeed, [UriKind]::Absolute, [ref] $updateUri) -or
         $updateUri.Scheme -ne 'https' -or $updateUri.UserInfo -or $updateUri.Query -or $updateUri.Fragment -or
-        -not ($updateUri.Host -eq 'qubezone.com' -or $updateUri.Host.EndsWith('.qubezone.com')) -or
-        $updateUri.AbsolutePath -ne "/qubecord-client/flutter-updates/$UpdateChannel/windows-x64/latest.json" -or
+        -not ($updateUri.Host -eq 'qubezone.com' -or $updateUri.Host.EndsWith('.qubezone.com') -or $updateUri.Host -eq '78.186.241.146') -or
+        $updateUri.AbsolutePath -ne "/berilyon-client/flutter-updates/$UpdateChannel/windows-x64/latest.json" -or
         $UpdateKeyId -notmatch '^[a-zA-Z0-9_-]{1,64}$' -or
         [Convert]::FromBase64String($UpdatePublicKey).Length -ne 32) {
         throw 'A complete owned HTTPS feed, key ID and Ed25519 public key are required.'
@@ -133,7 +133,7 @@ function Invoke-Flutter {
     if ($LASTEXITCODE -ne 0) { throw "Flutter command failed: $($FlutterArgs -join ' ')" }
 }
 
-$staging = Join-Path ([IO.Path]::GetTempPath()) ("qubecord-win-" + [Guid]::NewGuid().ToString('N'))
+$staging = Join-Path ([IO.Path]::GetTempPath()) ("berilyon-win-" + [Guid]::NewGuid().ToString('N'))
 try {
     Push-Location $app
     try {
@@ -142,19 +142,19 @@ try {
         Invoke-Flutter -FlutterArgs @('analyze', '--no-pub')
         Invoke-Flutter -FlutterArgs @('test', '--no-pub')
         $buildArgs = @('build', 'windows', '--release', '--no-pub')
-        $buildArgs += "--dart-define=QUBECORD_BUILD_NAME=$version"
-        $buildArgs += "--dart-define=QUBECORD_BUILD_NUMBER=$buildNumber"
-        $buildArgs += "--dart-define=QUBECORD_UPDATE_CHANNEL=$UpdateChannel"
-        if ($ApiOrigin) { $buildArgs += "--dart-define=QUBECORD_API_ORIGIN=$ApiOrigin" }
+        $buildArgs += "--dart-define=BERILYON_BUILD_NAME=$version"
+        $buildArgs += "--dart-define=BERILYON_BUILD_NUMBER=$buildNumber"
+        $buildArgs += "--dart-define=BERILYON_UPDATE_CHANNEL=$UpdateChannel"
+        if ($ApiOrigin) { $buildArgs += "--dart-define=BERILYON_API_ORIGIN=$ApiOrigin" }
         if ($updatesEnabled) {
-            $buildArgs += "--dart-define=QUBECORD_UPDATE_FEED=$UpdateFeed"
-            $buildArgs += "--dart-define=QUBECORD_UPDATE_PUBLIC_KEY=$UpdatePublicKey"
-            $buildArgs += "--dart-define=QUBECORD_UPDATE_KEY_ID=$UpdateKeyId"
+            $buildArgs += "--dart-define=BERILYON_UPDATE_FEED=$UpdateFeed"
+            $buildArgs += "--dart-define=BERILYON_UPDATE_PUBLIC_KEY=$UpdatePublicKey"
+            $buildArgs += "--dart-define=BERILYON_UPDATE_KEY_ID=$UpdateKeyId"
         }
         Invoke-Flutter -FlutterArgs $buildArgs
         try {
-            & cmake --build build/windows/x64 --config Release --target qubecord_voice_filter_test
-            $testExe = Get-ChildItem -Path build/windows/x64 -Filter "qubecord_voice_filter_test.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            & cmake --build build/windows/x64 --config Release --target berilyon_voice_filter_test
+            $testExe = Get-ChildItem -Path build/windows/x64 -Filter "berilyon_voice_filter_test.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($testExe) {
                 & $testExe.FullName
                 if ($LASTEXITCODE -ne 0) { Write-Warning "Voice filter native test exited with code $LASTEXITCODE" }
@@ -166,7 +166,7 @@ try {
     finally { Pop-Location }
 
     $release = Join-Path $app 'build/windows/x64/runner/Release'
-    foreach ($file in @('qubecord_flutter.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat')) {
+    foreach ($file in @('berilyon_flutter.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat')) {
         if (-not (Test-Path (Join-Path $release $file))) { throw "Incomplete Windows bundle: $file" }
     }
     New-Item -ItemType Directory -Path $staging | Out-Null
@@ -177,7 +177,7 @@ try {
     if (-not $notices) { throw 'Flutter dependency license notices are missing from the bundle.' }
 
     [ordered]@{
-        product = "QubeCord Flutter $channelTitle"
+        product = "Berilyon Flutter $channelTitle"
         version = $version
         build = $buildNumber
         platform = 'windows-x64'

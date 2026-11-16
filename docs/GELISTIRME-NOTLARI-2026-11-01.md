@@ -1,4 +1,4 @@
-# QubeCord — 1 Kasım 2026 geliştirme notları
+# Berilyon — 1 Kasım 2026 geliştirme notları
 
 Ekip için son çalışmaların özeti. Bu belge kaynak koddaki değişiklikleri anlatır;
 kurulum dosyasının yayına çıkması GitHub Actions yayın hattının başarıyla

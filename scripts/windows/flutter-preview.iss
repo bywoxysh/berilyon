@@ -21,15 +21,18 @@
   #error ApplicationId is required
 #endif
 
+#include "legacy-install.iss"
+
 [Setup]
 AppId={#ApplicationId}
-AppName=QubeCord Flutter {#ChannelTitle}
+AppName=Berilyon {#ChannelTitle}
 AppVersion={#AppVersion}
 AppPublisher=QubeZone
 DefaultDirName={localappdata}\Programs\{#InstallFolder}
-DefaultGroupName=QubeCord Flutter {#ChannelTitle}
+DefaultGroupName=Berilyon {#ChannelTitle}
 DisableProgramGroupPage=yes
 DisableDirPage=yes
+UsePreviousAppDir=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
@@ -37,7 +40,7 @@ MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename={#PackageName}-Setup
 SetupIconFile=..\..\apps\flutter\windows\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\qubecord_flutter.exe
+UninstallDisplayIcon={app}\berilyon_flutter.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -52,12 +55,12 @@ Name: "desktopicon"; Description: "Masaüstü kısayolu oluştur"; Flags: unchec
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\QubeCord Flutter {#ChannelTitle}"; Filename: "{app}\qubecord_flutter.exe"
-Name: "{userdesktop}\QubeCord Flutter {#ChannelTitle}"; Filename: "{app}\qubecord_flutter.exe"; Tasks: desktopicon
+Name: "{group}\Berilyon {#ChannelTitle}"; Filename: "{app}\berilyon_flutter.exe"
+Name: "{userdesktop}\Berilyon {#ChannelTitle}"; Filename: "{app}\berilyon_flutter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\qubecord_flutter.exe"; Description: "QubeCord Flutter Preview uygulamasını aç"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\qubecord_flutter.exe"; Flags: nowait; Check: ShouldLaunchSilent
+Filename: "{app}\berilyon_flutter.exe"; Description: "Berilyon Flutter Preview uygulamasını aç"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\berilyon_flutter.exe"; Flags: nowait; Check: ShouldLaunchSilent
 
 [Code]
 function ShouldLaunchSilent(): Boolean;
@@ -68,8 +71,9 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
 begin
+  StopLegacyClient();
   { Never kill the process tree: Setup may be a child of the running client. }
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM berilyon_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := '';
 end;
 
@@ -77,7 +81,8 @@ function InitializeUninstall(): Boolean;
 var
   ResultCode: Integer;
 begin
+  StopLegacyClient();
   { Never kill the process tree: Setup may be a child of the running client. }
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM qubecord_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM berilyon_flutter.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := True;
 end;

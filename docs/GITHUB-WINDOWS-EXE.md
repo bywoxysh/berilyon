@@ -2,7 +2,7 @@
 
 Workflow: `.github/workflows/windows-exe.yml`.
 
-Bu proje kökü (`QubeCord/next`) özel GitHub deposunun kökü olarak yüklenir.
+Bu proje kökü (`Berilyon/next`) özel GitHub deposunun kökü olarak yüklenir.
 Üst dizindeki eski projeler, `.runtime`, `.env`, anahtarlar, `node_modules`
 ve derleme çıktıları yüklenmez. Yalnızca gözden geçirilmiş proje kaynakları
 gönderilir; mevcut `.gitignore` korunur.

@@ -1,4 +1,4 @@
-// QUBECORD_API_ROOT points to the independent API checkout (packages/ is host-only).
+// BERILYON_API_ROOT points to the independent API checkout (packages/ is host-only).
 // Run with its Node, --env-file and tsx loader. Only synthetic accounts and an
 // isolated PostgreSQL schema are used; all test records are removed afterwards.
 import assert from 'node:assert/strict';
@@ -7,15 +7,15 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = process.env.QUBECORD_API_ROOT;
-if (!root) throw new Error('Set QUBECORD_API_ROOT to the independent API checkout.');
+const root = process.env.BERILYON_API_ROOT;
+if (!root) throw new Error('Set BERILYON_API_ROOT to the independent API checkout.');
 const load = (name: string) => import(pathToFileURL(resolve(root, 'packages/api/src', name + '.ts')).href);
 const { database } = await load('database');
 const { readConfig } = await load('config');
 const { newSession } = await load('identity');
 const { createService } = await load('server');
 const config = { ...readConfig(), livekit: null };
-const schema = 'qc_image_test_' + randomUUID().replaceAll('-', '');
+const schema = 'berilyon_image_test_' + randomUUID().replaceAll('-', '');
 const admin = database(config.databaseUrl);
 let sql: any, service: any;
 // A valid single-frame 1x1 GIF. Large fixtures add valid comment extensions.
@@ -39,11 +39,11 @@ try {
   sql = database(config.databaseUrl, schema);
   service = await createService(config, { sql, workers: false, logger: false, cachePrefix: schema + ':' });
   const a = randomUUID(), b = randomUUID();
-  await sql`insert into qc_people(id,handle,name) values(${a},'image_tester_a','Synthetic A'),(${b},'image_tester_b','Synthetic B')`;
+  await sql`insert into berilyon_people(id,handle,name) values(${a},'image_tester_a','Synthetic A'),(${b},'image_tester_b','Synthetic B')`;
   const tokenA = await newSession(sql, a, 1), tokenB = await newSession(sql, b, 1);
   const request = async (path: string, payload?: object, token = tokenA, status = 200, code?: string) => {
     const response = await service.app.inject({ method: payload ? 'POST' : 'GET', url: path,
-      headers: { origin: config.origin, cookie: `qc_session=${token}` }, ...(payload ? { payload } : {}) });
+      headers: { origin: config.origin, cookie: `berilyon_session=${token}` }, ...(payload ? { payload } : {}) });
     assert.equal(response.statusCode, status, `${path}: HTTP ${response.statusCode} ${response.json().error?.code}`);
     if (code) assert.equal(response.json().error.code, code);
     return response.json();

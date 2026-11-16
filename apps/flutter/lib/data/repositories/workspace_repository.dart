@@ -39,6 +39,9 @@ abstract class WorkspaceRepository extends ChangeNotifier {
   Future<List<Person>> findPeople(String query);
   Future<void> requestFriend(String id);
   Future<void> acceptFriend(String id);
+  Future<void> blockPerson(String id);
+  Future<void> blockRelationship(String id);
+  Future<void> removeRelationship(String id);
   Future<Conversation> create(
     String kind,
     List<String> memberIds, {

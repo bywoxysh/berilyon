@@ -4,7 +4,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:web/web.dart' as web;
 
-@JS('qubecordVoiceFilter.create')
+@JS('berilyonVoiceFilter.create')
 external JSPromise<_FilterHandle> _create(
   web.MediaStreamTrack track,
   JSBoolean autoGainControl,
@@ -25,7 +25,7 @@ class _WebVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
   _FilterHandle? _handle;
   MediaStreamTrack? _processed;
   @override
-  String get name => 'QubeCord RNNoise';
+  String get name => 'Berilyon RNNoise';
   @override
   MediaStreamTrack? get processedTrack => _processed;
   @override
