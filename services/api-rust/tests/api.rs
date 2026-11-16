@@ -2,12 +2,12 @@ use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
 };
-use futures_util::{FutureExt, SinkExt, StreamExt};
-use qubecord_api::{
+use berilyon_api::{
     App,
     auth::digest,
     config::{Config, LiveKit},
 };
+use futures_util::{FutureExt, SinkExt, StreamExt};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio_tungstenite::{
@@ -30,8 +30,8 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
-        let path = std::env::var("QUBECORD_ENV_FILE")
-            .expect("QUBECORD_ENV_FILE required for integration tests");
+        let path = std::env::var("BERILYON_ENV_FILE")
+            .expect("BERILYON_ENV_FILE required for integration tests");
         let env: std::collections::HashMap<String, String> = dotenvy::from_path_iter(path)
             .unwrap()
             .map(|r| r.unwrap())
@@ -39,7 +39,7 @@ impl Fixture {
         let database = env.get("DATABASE_URL").unwrap().clone();
         let redis = env.get("VALKEY_URL").unwrap().clone();
         let admin = PgPool::connect(&database).await.unwrap();
-        let schema = format!("qc_rust_test_{}", Uuid::new_v4().simple());
+        let schema = format!("berilyon_rust_test_{}", Uuid::new_v4().simple());
         sqlx::query(&format!("create schema {schema}"))
             .execute(&admin)
             .await
@@ -61,14 +61,14 @@ impl Fixture {
             }),
         };
         let app = App::connect(config).await.unwrap();
-        assert_eq!(qubecord_api::database::check(&app.db).await.unwrap(), 4);
+        assert_eq!(berilyon_api::database::check(&app.db).await.unwrap(), 4);
         let (a, b, c) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         let hash = bcrypt::hash("test-password", 4).unwrap();
-        sqlx::query("insert into qc_people(id,handle,name,password_hash) values($1,'synthetic_a','A',$4),($2,'synthetic_b','B',$4),($3,'synthetic_c','C',$4)").bind(a).bind(b).bind(c).bind(hash).execute(&app.db).await.unwrap();
+        sqlx::query("insert into berilyon_people(id,handle,name,password_hash) values($1,'synthetic_a','A',$4),($2,'synthetic_b','B',$4),($3,'synthetic_c','C',$4)").bind(a).bind(b).bind(c).bind(hash).execute(&app.db).await.unwrap();
         let mut tokens = vec![];
         for pid in [a, b, c] {
             let token = hex::encode(rand::random::<[u8; 32]>());
-            sqlx::query("insert into qc_sessions(id,person_id,token_hash,expires_at) values($1,$2,$3,now()+interval '1 hour')").bind(Uuid::new_v4()).bind(pid).bind(digest(&token)).execute(&app.db).await.unwrap();
+            sqlx::query("insert into berilyon_sessions(id,person_id,token_hash,expires_at) values($1,$2,$3,now()+interval '1 hour')").bind(Uuid::new_v4()).bind(pid).bind(digest(&token)).execute(&app.db).await.unwrap();
             tokens.push(token);
         }
         Self {
@@ -115,11 +115,11 @@ impl Fixture {
             .method(method)
             .uri(path)
             .header("origin", &self.app.config.origin)
-            .header("cookie", format!("qc_session={token}"))
+            .header("cookie", format!("berilyon_session={token}"))
             .header("content-type", mime)
             .body(Body::from(bytes))
             .unwrap();
-        let response = qubecord_api::router(self.app.clone())
+        let response = berilyon_api::router(self.app.clone())
             .oneshot(req)
             .await
             .unwrap();
@@ -135,7 +135,7 @@ impl Fixture {
     async fn cleanup(self) {
         let mut cache = self.app.cache.clone();
         let keys: Vec<String> = redis::cmd("KEYS")
-            .arg(format!("qc-rust:{}:*", self.schema))
+            .arg(format!("berilyon-rust:{}:*", self.schema))
             .query_async(&mut cache)
             .await
             .unwrap();
@@ -156,12 +156,12 @@ impl Fixture {
 }
 
 #[tokio::test]
-#[ignore = "requires QUBECORD_ENV_FILE and local PostgreSQL/Valkey"]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
 async fn api_contract_and_realtime() {
     let f = Fixture::new().await;
     let result=std::panic::AssertUnwindSafe(async {
- let req=Request::builder().uri("/v1/me").body(Body::empty()).unwrap();let r=qubecord_api::router(f.app.clone()).oneshot(req).await.unwrap();assert_eq!(r.status(),StatusCode::UNAUTHORIZED);
- let req=Request::builder().method("POST").uri("/v1/me/presence").header("origin","https://attacker.invalid").body(Body::from("{}" )).unwrap();let r=qubecord_api::router(f.app.clone()).oneshot(req).await.unwrap();assert_eq!(r.status(),StatusCode::FORBIDDEN);
+ let req=Request::builder().uri("/v1/me").body(Body::empty()).unwrap();let r=berilyon_api::router(f.app.clone()).oneshot(req).await.unwrap();assert_eq!(r.status(),StatusCode::UNAUTHORIZED);
+ let req=Request::builder().method("POST").uri("/v1/me/presence").header("origin","https://attacker.invalid").body(Body::from("{}" )).unwrap();let r=berilyon_api::router(f.app.clone()).oneshot(req).await.unwrap();assert_eq!(r.status(),StatusCode::FORBIDDEN);
  f.call("GET","/health/ready","",None,200).await;
  let login=f.call("POST","/v1/auth/login","",Some(json!({"handle":" SYNTHETIC_A ","password":"test-password"})),200).await;assert_eq!(login["person"]["id"],f.a.to_string());
  f.call("POST","/v1/auth/login","",Some(json!({"handle":"synthetic_a","password":"bad"})),401).await;
@@ -213,7 +213,7 @@ async fn api_contract_and_realtime() {
  f.call("POST",&format!("/v1/calls/{callid}/heartbeat"),&f.tb,Some(json!({})),200).await;
  let media=f.call("POST",&format!("/v1/calls/{callid}/media"),&f.tb,Some(json!({})),200).await;
  let jwt=media["token"].as_str().unwrap();let mut validation=jsonwebtoken::Validation::default();validation.set_audience(&["unused"]);validation.validate_aud=false;
- let decoded=jsonwebtoken::decode::<Value>(jwt,&jsonwebtoken::DecodingKey::from_secret(b"synthetic-secret-at-least-32-bytes"),&validation).unwrap();assert_eq!(decoded.claims["sub"],f.b.to_string());assert_eq!(decoded.claims["video"]["room"],format!("qc_{callid}"));
+ let decoded=jsonwebtoken::decode::<Value>(jwt,&jsonwebtoken::DecodingKey::from_secret(b"synthetic-secret-at-least-32-bytes"),&validation).unwrap();assert_eq!(decoded.claims["sub"],f.b.to_string());assert_eq!(decoded.claims["video"]["room"],format!("berilyon_{callid}"));
  f.call("POST",&format!("/v1/calls/{callid}/leave"),&f.tb,Some(json!({})),200).await;
  f.call("POST",&format!("/v1/calls/{callid}/media"),&f.ta,Some(json!({})),409).await;
  let gc=f.call("POST",&format!("/v1/conversations/{cid}/calls"),&f.ta,Some(json!({})),200).await;let gcid=gc["call"]["id"].as_str().unwrap();
@@ -224,15 +224,15 @@ async fn api_contract_and_realtime() {
  f.call("POST",&format!("/v1/conversations/{cid}/members/remove"),&f.ta,Some(json!({"personId":f.c})),200).await;
  // Native websocket: subscribe, write outbox, deliver, observe, revoke session.
  let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();let addr=listener.local_addr().unwrap();let app=f.app.clone();
- let server=tokio::spawn(async move{axum::serve(listener,qubecord_api::router(app).into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();});
- let mut request=format!("ws://{addr}/v1/events").into_client_request().unwrap();request.headers_mut().insert("origin","https://qubezone.com".parse().unwrap());request.headers_mut().insert("cookie",format!("qc_session={}",f.ta).parse().unwrap());
+ let server=tokio::spawn(async move{axum::serve(listener,berilyon_api::router(app).into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap();});
+ let mut request=format!("ws://{addr}/v1/events").into_client_request().unwrap();request.headers_mut().insert("origin","https://qubezone.com".parse().unwrap());request.headers_mut().insert("cookie",format!("berilyon_session={}",f.ta).parse().unwrap());
  let(mut ws,_)=connect_async(request).await.unwrap();let ready=ws.next().await.unwrap().unwrap();assert!(ready.to_text().unwrap().contains("ready"));
  let new_msg=f.call("POST",&format!("/v1/conversations/{cid}/messages"),&f.tb,Some(json!({"clientId":Uuid::new_v4(),"text":"Realtime Rust"})),200).await;
- qubecord_api::events::deliver(&f.app).await.unwrap();
+ berilyon_api::events::deliver(&f.app).await.unwrap();
  let mid=new_msg["message"]["id"].clone();
  tokio::time::timeout(std::time::Duration::from_secs(5),async{loop{let msg=ws.next().await.unwrap().unwrap();match msg{Message::Ping(p)=>{ws.send(Message::Pong(p)).await.unwrap();},Message::Text(t)=>{let v:Value=serde_json::from_str(&t).unwrap();if v["type"]=="message.created"&&v["data"]["message"]["id"]==mid{break;}},_=>{}}}}).await.unwrap();
- let sid:Uuid=sqlx::query_scalar("select id from qc_sessions where token_hash=$1").bind(digest(&f.ta)).fetch_one(&f.app.db).await.unwrap();
- let mut cache=f.app.cache.clone();let _:()=redis::cmd("ZADD").arg("qc-next:sessions").arg(chrono::Utc::now().timestamp_millis()).arg(sid.to_string()).query_async(&mut cache).await.unwrap();
+ let sid:Uuid=sqlx::query_scalar("select id from berilyon_sessions where token_hash=$1").bind(digest(&f.ta)).fetch_one(&f.app.db).await.unwrap();
+ let mut cache=f.app.cache.clone();let _:()=redis::cmd("ZADD").arg("berilyon-next:sessions").arg(chrono::Utc::now().timestamp_millis()).arg(sid.to_string()).query_async(&mut cache).await.unwrap();
  f.call("POST","/v1/me/presence",&f.ta,Some(json!({"status":"invisible"})),200).await;
  let p=f.call("GET","/v1/presence",&f.tb,None,200).await;assert!(p["statuses"].get(f.a.to_string()).is_none());
  assert_eq!(f.call("GET","/v1/presence",&f.ta,None,200).await["ownStatus"],"invisible");
@@ -245,13 +245,13 @@ async fn api_contract_and_realtime() {
  assert_eq!(f.call("GET","/v1/presence",&f.tb,None,200).await["statuses"][f.a.to_string()],"dnd");
  f.call("POST","/v1/auth/logout",&f.ta,Some(json!({})),200).await;
  f.call("GET","/v1/me",&f.ta,None,401).await;
- qubecord_api::events::deliver(&f.app).await.unwrap();
+ berilyon_api::events::deliver(&f.app).await.unwrap();
  tokio::time::timeout(std::time::Duration::from_secs(5),async{loop{match ws.next().await{Some(Ok(Message::Close(Some(c))))=>{assert_eq!(u16::from(c.code),4001);break;},Some(Ok(Message::Ping(p)))=>{ws.send(Message::Pong(p)).await.unwrap();},Some(_)=>{},None=>panic!("closed without revocation")}}}).await.unwrap();
  server.abort();
- let _:()=redis::cmd("ZREM").arg("qc-next:sessions").arg(sid.to_string()).query_async(&mut cache).await.unwrap();let _:()=redis::cmd("DEL").arg(format!("qc-next:activity:{sid}")).query_async(&mut cache).await.unwrap();
- let mut tx=f.app.db.begin().await.unwrap();sqlx::query("update qc_call_participants set last_seen=now()-interval '2 minutes'").execute(&mut *tx).await.unwrap();tx.commit().await.unwrap();
- qubecord_api::calls::sweep(&f.app).await.unwrap();
- let state:String=sqlx::query_scalar("select state from qc_calls where id=$1").bind(gcid.parse::<Uuid>().unwrap()).fetch_one(&f.app.db).await.unwrap();assert_eq!(state,"ended");
+ let _:()=redis::cmd("ZREM").arg("berilyon-next:sessions").arg(sid.to_string()).query_async(&mut cache).await.unwrap();let _:()=redis::cmd("DEL").arg(format!("berilyon-next:activity:{sid}")).query_async(&mut cache).await.unwrap();
+ let mut tx=f.app.db.begin().await.unwrap();sqlx::query("update berilyon_call_participants set last_seen=now()-interval '2 minutes'").execute(&mut *tx).await.unwrap();tx.commit().await.unwrap();
+ berilyon_api::calls::sweep(&f.app).await.unwrap();
+ let state:String=sqlx::query_scalar("select state from berilyon_calls where id=$1").bind(gcid.parse::<Uuid>().unwrap()).fetch_one(&f.app.db).await.unwrap();assert_eq!(state,"ended");
  }).catch_unwind().await;
     f.cleanup().await;
     if let Err(panic) = result {
@@ -263,7 +263,7 @@ async fn api_contract_and_realtime() {
 }
 
 #[tokio::test]
-#[ignore = "requires QUBECORD_ENV_FILE and local PostgreSQL/Valkey"]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
 async fn concurrent_retries_commit_once() {
     let f = Fixture::new().await;
     let result=std::panic::AssertUnwindSafe(async {
@@ -275,17 +275,17 @@ async fn concurrent_retries_commit_once() {
         let payload=json!({"clientId":Uuid::new_v4(),"text":"concurrent network retry"});
         let results=futures_util::future::join_all((0..64).map(|_|f.call("POST",&path,&f.ta,Some(payload.clone()),200))).await;
         assert!(results.iter().all(|v|v==&results[0]));
-        let count:i64=sqlx::query_scalar("select count(*) from qc_messages").fetch_one(&f.app.db).await.unwrap();
+        let count:i64=sqlx::query_scalar("select count(*) from berilyon_messages").fetch_one(&f.app.db).await.unwrap();
         assert_eq!(count,1);
-        let events:i64=sqlx::query_scalar("select count(*) from qc_events where payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
+        let events:i64=sqlx::query_scalar("select count(*) from berilyon_events where payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
         assert_eq!(events,1,"retry must not duplicate delivery events");
-        let deliveries:i64=sqlx::query_scalar("select count(*) from qc_deliveries d join qc_events e on e.id=d.event_id where e.payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
+        let deliveries:i64=sqlx::query_scalar("select count(*) from berilyon_deliveries d join berilyon_events e on e.id=d.event_id where e.payload->>'type'='message.created'").fetch_one(&f.app.db).await.unwrap();
         assert_eq!(deliveries,2);
         // Rolling back an unfinished write must also discard its event/outbox.
         let mut tx=f.app.db.begin().await.unwrap();
-        qubecord_api::events::record(&mut tx,&[f.a],"synthetic.rollback",json!({})).await.unwrap();
+        berilyon_api::events::record(&mut tx,&[f.a],"synthetic.rollback",json!({})).await.unwrap();
         tx.rollback().await.unwrap();
-        let count:i64=sqlx::query_scalar("select count(*) from qc_events where payload->>'type'='synthetic.rollback'").fetch_one(&f.app.db).await.unwrap();
+        let count:i64=sqlx::query_scalar("select count(*) from berilyon_events where payload->>'type'='synthetic.rollback'").fetch_one(&f.app.db).await.unwrap();
         assert_eq!(count,0);
     }).catch_unwind().await;
     f.cleanup().await;
@@ -295,7 +295,7 @@ async fn concurrent_retries_commit_once() {
 }
 
 #[tokio::test]
-#[ignore = "requires QUBECORD_ENV_FILE and local PostgreSQL/Valkey"]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
 async fn media_cleanup_releases_database_and_survives_cancellation() {
     let mut f = Fixture::new().await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -343,11 +343,11 @@ async fn media_cleanup_releases_database_and_survives_cancellation() {
         .await
         .expect("call end must not wait for media API");
         let app = f.app.clone();
-        let cleanup = tokio::spawn(async move { qubecord_api::calls::flush(&app).await });
+        let cleanup = tokio::spawn(async move { berilyon_api::calls::flush(&app).await });
         tokio::time::timeout(std::time::Duration::from_secs(3), async {
             loop {
                 let count: i64 = sqlx::query_scalar(
-                    "select count(*) from qc_media_jobs where attempts=1 and next_attempt>now()",
+                    "select count(*) from berilyon_media_jobs where attempts=1 and next_attempt>now()",
                 )
                 .fetch_one(&f.app.db)
                 .await
@@ -363,7 +363,7 @@ async fn media_cleanup_releases_database_and_survives_cancellation() {
         cleanup.abort();
         let _ = cleanup.await;
         let count: i64 = sqlx::query_scalar(
-            "select count(*) from qc_media_jobs where attempts=1 and next_attempt>now()",
+            "select count(*) from berilyon_media_jobs where attempts=1 and next_attempt>now()",
         )
         .fetch_one(&f.app.db)
         .await
@@ -380,5 +380,222 @@ async fn media_cleanup_releases_database_and_survives_cancellation() {
     f.cleanup().await;
     if let Err(panic) = result {
         std::panic::resume_unwind(panic);
+    }
+}
+
+// Security regression: DM creation must not grant moderation over the peer.
+#[tokio::test]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
+async fn dm_owner_cannot_delete_peer_message() {
+    let f = Fixture::new().await;
+    let result = std::panic::AssertUnwindSafe(async {
+        let direct = f
+            .call(
+                "POST",
+                "/v1/conversations",
+                &f.ta,
+                Some(json!({"kind":"direct","memberIds":[f.b]})),
+                200,
+            )
+            .await;
+        let cid = direct["conversation"]["id"].as_str().unwrap();
+        assert_eq!(direct["conversation"]["ownerId"], f.a.to_string());
+        let sent = f
+            .call(
+                "POST",
+                &format!("/v1/conversations/{cid}/messages"),
+                &f.tb,
+                Some(json!({"clientId":Uuid::new_v4(),"text":"Peer message must survive"})),
+                200,
+            )
+            .await;
+        let mid = sent["message"]["id"].as_str().unwrap();
+        let before: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+            .fetch_one(&f.app.db)
+            .await
+            .unwrap();
+        f.call(
+            "POST",
+            &format!("/v1/messages/{mid}/delete"),
+            &f.ta,
+            Some(json!({})),
+            403,
+        )
+        .await;
+        let after: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+            .fetch_one(&f.app.db)
+            .await
+            .unwrap();
+        assert_eq!(before, after, "Rejected deletion must not create an event");
+        let history = f
+            .call(
+                "GET",
+                &format!("/v1/conversations/{cid}/messages"),
+                &f.tb,
+                None,
+                200,
+            )
+            .await;
+        assert_eq!(history["items"][0]["id"], mid);
+        assert_eq!(history["items"][0]["text"], "Peer message must survive");
+    })
+    .catch_unwind()
+    .await;
+    f.cleanup().await;
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires BERILYON_ENV_FILE and local PostgreSQL/Valkey"]
+async fn message_edit_delete_authorization_regression() {
+    let f = Fixture::new().await;
+    let result = std::panic::AssertUnwindSafe(async {
+        for kind in ["direct", "group"] {
+            let conversation = f
+                .call(
+                    "POST",
+                    "/v1/conversations",
+                    &f.ta,
+                    Some(json!({"kind":kind,"name":"Authorization regression","memberIds":[f.b]})),
+                    200,
+                )
+                .await;
+            let cid = conversation["conversation"]["id"].as_str().unwrap();
+            // Both participants can edit/delete their own messages; neither can edit a peer.
+            for (author, peer) in [(&f.ta, &f.tb), (&f.tb, &f.ta)] {
+                let sent = f
+                    .call(
+                        "POST",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        author,
+                        Some(json!({"clientId":Uuid::new_v4(),"text":"Original"})),
+                        200,
+                    )
+                    .await;
+                let mid = sent["message"]["id"].as_str().unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/edit"),
+                    peer,
+                    Some(json!({"text":"Unauthorized edit"})),
+                    403,
+                )
+                .await;
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/edit"),
+                    &f.tc,
+                    Some(json!({"text":"Outsider edit"})),
+                    404,
+                )
+                .await;
+                let edited = f
+                    .call(
+                        "POST",
+                        &format!("/v1/messages/{mid}/edit"),
+                        author,
+                        Some(json!({"text":"Author edit"})),
+                        200,
+                    )
+                    .await;
+                assert_eq!(edited["message"]["text"], "Author edit");
+                let before: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+                    .fetch_one(&f.app.db)
+                    .await
+                    .unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    &f.tc,
+                    Some(json!({})),
+                    404,
+                )
+                .await;
+                // A normal member cannot delete the owner's message, in either conversation kind.
+                if author == &f.ta {
+                    f.call(
+                        "POST",
+                        &format!("/v1/messages/{mid}/delete"),
+                        peer,
+                        Some(json!({})),
+                        403,
+                    )
+                    .await;
+                }
+                let after: i64 = sqlx::query_scalar("select count(*) from berilyon_events")
+                    .fetch_one(&f.app.db)
+                    .await
+                    .unwrap();
+                assert_eq!(before, after);
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    author,
+                    Some(json!({})),
+                    200,
+                )
+                .await;
+                let history = f
+                    .call(
+                        "GET",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        author,
+                        None,
+                        200,
+                    )
+                    .await;
+                assert!(
+                    history["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|m| m["id"] != mid)
+                );
+            }
+            if kind == "group" {
+                let sent = f
+                    .call(
+                        "POST",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        &f.tb,
+                        Some(json!({"clientId":Uuid::new_v4(),"text":"Group moderation"})),
+                        200,
+                    )
+                    .await;
+                let mid = sent["message"]["id"].as_str().unwrap();
+                f.call(
+                    "POST",
+                    &format!("/v1/messages/{mid}/delete"),
+                    &f.ta,
+                    Some(json!({})),
+                    200,
+                )
+                .await;
+                let history = f
+                    .call(
+                        "GET",
+                        &format!("/v1/conversations/{cid}/messages"),
+                        &f.tb,
+                        None,
+                        200,
+                    )
+                    .await;
+                assert!(
+                    history["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|m| m["id"] != mid)
+                );
+            }
+        }
+    })
+    .catch_unwind()
+    .await;
+    f.cleanup().await;
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
     }
 }

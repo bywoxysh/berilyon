@@ -3,14 +3,14 @@
 
 #include <windows.h>
 
-inline constexpr wchar_t kQubeCordWindowClass[] = L"QubeCord.Flutter.MainWindow";
+inline constexpr wchar_t kBerilyonWindowClass[] = L"Berilyon.Flutter.MainWindow";
 
 // Keep the handle alive until the window and Flutter engine have shut down.
 // Creating a named mutex is atomic, including during simultaneous launches.
 class SingleInstance {
  public:
   SingleInstance() {
-    handle_ = CreateMutexW(nullptr, FALSE, L"Local\\QubeCord.Flutter.SingleInstance");
+    handle_ = CreateMutexW(nullptr, FALSE, L"Local\\Berilyon.Flutter.SingleInstance");
     already_running_ = handle_ && GetLastError() == ERROR_ALREADY_EXISTS;
   }
   ~SingleInstance() {
@@ -25,7 +25,7 @@ class SingleInstance {
   void ActivateExistingWindow() const {
     // The first process may still be starting and have no window yet.
     for (int attempt = 0; attempt < 100; ++attempt) {
-      HWND window = FindWindowW(kQubeCordWindowClass, nullptr);
+      HWND window = FindWindowW(kBerilyonWindowClass, nullptr);
       if (window) {
         DWORD process_id = 0;
         GetWindowThreadProcessId(window, &process_id);

@@ -134,6 +134,13 @@ class WorkspaceViewModel extends ChangeNotifier {
       _repository.findPeople(query);
   Future<void> requestFriend(String id) => _repository.requestFriend(id);
   Future<void> acceptFriend(String id) => _repository.acceptFriend(id);
+  Future<void> blockPerson(String id) => _repository.blockPerson(id);
+  Future<void> blockRelationship(String id) => _repository.blockRelationship(id);
+  Future<void> removeRelationship(String id) => _repository.removeRelationship(id);
+  bool isBlocked(String me, String other) {
+    final rel = relationshipWith(me, other);
+    return rel != null && rel.state == 'blocked';
+  }
   Future<Conversation> create(String kind, List<String> ids, {String? name}) =>
       _repository.create(kind, ids, name: name);
   Future<Conversation> joinInvite(String raw) {

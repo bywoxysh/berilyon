@@ -5,7 +5,7 @@
 #include <algorithm>
 #include "rnnoise.h"
 
-namespace qubecord {
+namespace berilyon {
 
 // Causal, windowed-sinc resampling. Fixed 10 ms blocks have no clock drift.
 // Delay is 16 input samples; history is retained across block boundaries.
@@ -98,4 +98,4 @@ class VoiceDenoiser {
   VoiceResampler up_, down_;
   std::array<float, 480> input_{}, output_{};
 };
-}  // namespace qubecord
+}  // namespace berilyon

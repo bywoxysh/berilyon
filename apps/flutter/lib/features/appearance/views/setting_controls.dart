@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 class SettingSlider extends StatelessWidget {
   const SettingSlider({
@@ -25,7 +25,7 @@ class SettingSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final shown = value.toStringAsFixed(decimals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -82,7 +82,7 @@ class SettingDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -138,7 +138,7 @@ class SettingCheck extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return InkWell(
       onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(8),
@@ -179,7 +179,7 @@ class SettingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -252,7 +252,7 @@ class ColorSettingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return InkWell(
       onTap: () => _showPicker(context),
       borderRadius: BorderRadius.circular(12),
@@ -494,7 +494,7 @@ class _ColorPopupState extends State<_ColorPopup> {
     ),
   );
 
-  Widget _rgbRow(QubeStyle style) => Padding(
+  Widget _rgbRow(BerilyonStyle style) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
     child: Row(
       children: [
@@ -556,7 +556,7 @@ class _ColorPopupState extends State<_ColorPopup> {
         width: _ColorPopup.width,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [_square(), _hueRow(), _rgbRow(QubeStyle.of(context))],
+          children: [_square(), _hueRow(), _rgbRow(BerilyonStyle.of(context))],
         ),
       ),
     );

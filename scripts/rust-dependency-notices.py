@@ -15,7 +15,7 @@ metadata = json.loads(subprocess.check_output([
 packages = sorted((p for p in metadata['packages'] if p.get('source')),
                   key=lambda p: (p['name'], p['version']))
 inventory = []
-notices = ['QubeCord Rust API — third-party dependency notices\n'
+notices = ['Berilyon Rust API — third-party dependency notices\n'
            'Cargo.lock pins the dependency versions. This inventory includes build/test dependencies.\n']
 for package in packages:
     inventory.append({key: package.get(key) for key in (

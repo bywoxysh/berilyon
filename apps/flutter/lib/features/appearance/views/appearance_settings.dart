@@ -4,7 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/app_preferences.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../../ui/core/theme/theme_presets.dart';
 import '../../settings/view_models/preferences_view_model.dart';
 import 'appearance_layout_tab.dart';
@@ -12,7 +12,7 @@ import 'appearance_type_tab.dart';
 import 'setting_controls.dart';
 
 /// Settings → Görünüm. Every control writes straight into the preferences,
-/// which the whole app reads through [QubeStyle], so changes apply instantly.
+/// which the whole app reads through [BerilyonStyle], so changes apply instantly.
 class AppearanceSettings extends StatefulWidget {
   const AppearanceSettings({super.key, required this.model});
 
@@ -29,7 +29,7 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return ListenableBuilder(
       listenable: widget.model,
       builder: (context, _) => Column(
@@ -111,10 +111,10 @@ class _ThemeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final prefs = model.value;
     // Resolved palette (preset + overrides) shown in the colour tiles.
-    final shown = QubeStyle.from(prefs, Theme.of(context).brightness);
+    final shown = BerilyonStyle.from(prefs, Theme.of(context).brightness);
     final colors =
         <(String, Color, AppPreferences Function(AppPreferences, int))>[
           ('Vurgu rengi', shown.accent, (p, v) => p.copyWith(accent: v)),
@@ -230,7 +230,7 @@ class _PresetCard extends StatelessWidget {
 
   final ThemePreset preset;
   final bool selected;
-  final QubeStyle style;
+  final BerilyonStyle style;
   final VoidCallback onTap;
 
   Widget _dot(Color color) => Container(
@@ -394,7 +394,7 @@ class _BackupTab extends StatefulWidget {
 
 class _BackupTabState extends State<_BackupTab> {
   static const _types = [
-    XTypeGroup(label: 'QubeCord teması', extensions: ['json']),
+    XTypeGroup(label: 'Berilyon teması', extensions: ['json']),
   ];
   String? _status;
   bool _busy = false;
@@ -420,14 +420,14 @@ class _BackupTabState extends State<_BackupTab> {
   Future<String?> _export() async {
     try {
       final target = await getSaveLocation(
-        suggestedName: 'qubecord-tema.json',
+        suggestedName: 'berilyon-tema.json',
         acceptedTypeGroups: _types,
       );
       if (target == null) return null;
       await XFile.fromData(
         utf8.encode(widget.model.exportTheme()),
         mimeType: 'application/json',
-        name: 'qubecord-tema.json',
+        name: 'berilyon-tema.json',
       ).saveTo(target.path);
       return 'Tema dosyası kaydedildi.';
     } catch (_) {
@@ -442,15 +442,15 @@ class _BackupTabState extends State<_BackupTab> {
       final ok = await widget.model.importTheme(await file.readAsString());
       return ok
           ? 'Tema uygulandı.'
-          : 'Dosya geçerli bir QubeCord teması değil.';
+          : 'Dosya geçerli bir Berilyon teması değil.';
     } catch (_) {
-      return 'Dosya geçerli bir QubeCord teması değil.';
+      return 'Dosya geçerli bir Berilyon teması değil.';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     ButtonStyle button() => OutlinedButton.styleFrom(
       foregroundColor: style.text,
       side: BorderSide(color: style.border),

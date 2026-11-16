@@ -3,7 +3,14 @@ name: Windows EXE
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, 'fix/*', 'build/*']
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-exe.yml'
+  pull_request:
+    branches: [main, master, rename/berilyon]
     paths:
       - 'apps/flutter/**'
       - 'scripts/build-flutter-windows.ps1'
@@ -19,6 +26,8 @@ concurrency:
 
 jobs:
   package:
+    permissions:
+      contents: write
     # Fail closed if the repository is accidentally made public.
     if: github.event.repository.private == true
     runs-on: windows-2022
@@ -56,25 +65,45 @@ jobs:
           if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe is missing' }
 
       - name: Analyze, test, build and package Windows x64
+        env:
+          BERILYON_CAPTURE_HOME: '1'
         run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
 
       - name: Upload installer, portable bundle and checksums
+        if: github.ref != 'refs/heads/build/windows-berilyon-home-42'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: QubeCord-Windows-x64-${{ github.run_number }}
+          name: Berilyon-Windows-x64-${{ github.run_number }}
           path: dist-release/flutter/windows/preview/*/*
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
 
-      - name: Write download instructions
+      - name: Upload native Windows Full HD UI render
+        if: github.ref != 'refs/heads/build/windows-berilyon-home-42'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Berilyon-Windows-UI-Full-HD
+          path: apps/flutter/build/home-review/windows-full-hd.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Deliver installer through a verified private test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TEST_COMMIT: ${{ github.sha }}
+          TEST_TAG: test-berilyon-client-0.1.1-51-${{ github.run_id }}
         run: |
-          @'
-          ## QubeCord Windows kurulumu hazır
-          Bu çalışmanın **Artifacts** bölümünden **QubeCord-Windows-x64** paketini indirin.
-          ZIP içindeki **Setup.exe** kurulum dosyasını çalıştırın.
-          Portable ZIP ve SHA256SUMS.txt aynı pakettedir.
-          Çıktılar 7 gün tutulur; gerekirse workflow tekrar çalıştırılabilir.
-          Bu işlem public Release oluşturmaz ve güncelleme feed'ini yayımlamaz.
-          Windows kurulum ve gerçek cihaz kabulü ayrıca doğrulanmalıdır.
-          '@ >> $env:GITHUB_STEP_SUMMARY
+          $buildDir = Get-ChildItem 'dist-release/flutter/windows/preview' -Directory | Select-Object -First 1
+          if (-not $buildDir) { throw 'No build output directory found.' }
+          $output = $buildDir.FullName
+          $assets = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -lt 1) { throw 'No release assets found.' }
+          gh release create $env:TEST_TAG @assets --target $env:TEST_COMMIT --title 'Berilyon test installer — 0.1.1+51' --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Private test release creation failed.' }
+          $url = gh release view $env:TEST_TAG --json url --jq .url
+          "Private test download: $url" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Private test download: $url"

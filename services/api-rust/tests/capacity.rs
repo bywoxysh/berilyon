@@ -1,6 +1,6 @@
 //! Opt-in destructive capacity/fault test. The Python runner supplies disposable services.
+use berilyon_api::{App, auth::digest, config::Config};
 use futures_util::{SinkExt, StreamExt};
-use qubecord_api::{App, auth::digest, config::Config};
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -63,8 +63,10 @@ async fn open_clients(
             let mut req = format!("{base}/v1/events").into_client_request().unwrap();
             req.headers_mut()
                 .insert("origin", "https://qubezone.com".parse().unwrap());
-            req.headers_mut()
-                .insert("cookie", format!("qc_session={token}").parse().unwrap());
+            req.headers_mut().insert(
+                "cookie",
+                format!("berilyon_session={token}").parse().unwrap(),
+            );
             req.headers_mut().insert(
                 "x-forwarded-for",
                 format!("10.{}.{}.{}", batch / 256, (batch % 256), offset + 1)
@@ -133,7 +135,7 @@ async fn probe(app: &App, people: &[Uuid], counters: &Counters) -> f64 {
     let target = counters.received.load(Ordering::SeqCst) + people.len();
     let start = Instant::now();
     let mut tx = app.db.begin().await.unwrap();
-    qubecord_api::events::record(&mut tx, people, "capacity.probe", json!({"synthetic":true}))
+    berilyon_api::events::record(&mut tx, people, "capacity.probe", json!({"synthetic":true}))
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -157,11 +159,11 @@ async fn redis_clients(app: &App) -> usize {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "destructive fault/load test; use scripts/test-rust-capacity.py"]
 async fn isolated_capacity_and_recovery() {
-    if std::env::var("QUBECORD_CAPACITY_ISOLATED").as_deref() != Ok("1") {
+    if std::env::var("BERILYON_CAPACITY_ISOLATED").as_deref() != Ok("1") {
         println!("SKIP capacity: disposable runner is required");
         return;
     }
-    let envpath = std::env::var("QUBECORD_ENV_FILE").unwrap();
+    let envpath = std::env::var("BERILYON_ENV_FILE").unwrap();
     let env: std::collections::HashMap<String, String> = dotenvy::from_path_iter(&envpath)
         .unwrap()
         .map(|r| r.unwrap())
@@ -175,7 +177,7 @@ async fn isolated_capacity_and_recovery() {
     let users: usize = std::env::var("CAPACITY_USERS").unwrap().parse().unwrap();
     let seconds: u64 = std::env::var("CAPACITY_SECONDS").unwrap().parse().unwrap();
     let admin = sqlx::PgPool::connect(&env["DATABASE_URL"]).await.unwrap();
-    let schema = format!("qc_capacity_{}", Uuid::new_v4().simple());
+    let schema = format!("berilyon_capacity_{}", Uuid::new_v4().simple());
     sqlx::query(&format!("create schema {schema}"))
         .execute(&admin)
         .await
@@ -204,16 +206,16 @@ async fn isolated_capacity_and_recovery() {
     // Commit bounded batches so fixture creation does not exhaust PostgreSQL's
     // lock table before the actual concurrent-client workload starts.
     for (ids, names) in people.chunks(100).zip(handles.chunks(100)) {
-        sqlx::query("insert into qc_people(id,handle,name,username,discriminator) select id,handle,handle,handle,'0001' from unnest($1::uuid[],$2::text[]) t(id,handle)").bind(ids).bind(names).execute(&app.db).await.unwrap();
+        sqlx::query("insert into berilyon_people(id,handle,name,username,discriminator) select id,handle,handle,handle,'0001' from unnest($1::uuid[],$2::text[]) t(id,handle)").bind(ids).bind(names).execute(&app.db).await.unwrap();
     }
-    sqlx::query("insert into qc_sessions(id,person_id,token_hash,expires_at) select id,pid,hash,now()+interval '1 hour' from unnest($1::uuid[],$2::uuid[],$3::text[]) t(id,pid,hash)").bind(&sessions).bind(&people).bind(hashes).execute(&app.db).await.unwrap();
+    sqlx::query("insert into berilyon_sessions(id,person_id,token_hash,expires_at) select id,pid,hash,now()+interval '1 hour' from unnest($1::uuid[],$2::uuid[],$3::text[]) t(id,pid,hash)").bind(&sessions).bind(&people).bind(hashes).execute(&app.db).await.unwrap();
     // Full-size groups (100), ten historical messages per group, accepted friends.
     let groups: Vec<Uuid> = people.chunks(100).map(|_| Uuid::new_v4()).collect();
     for (group, members) in groups.iter().zip(people.chunks(100)) {
-        sqlx::query("insert into qc_conversations(id,kind,name) values($1,'group','Synthetic capacity group')").bind(group).execute(&app.db).await.unwrap();
-        sqlx::query("insert into qc_members(conversation_id,person_id,role) select $1,unnest($2::uuid[]),'member'").bind(group).bind(members).execute(&app.db).await.unwrap();
+        sqlx::query("insert into berilyon_conversations(id,kind,name) values($1,'group','Synthetic capacity group')").bind(group).execute(&app.db).await.unwrap();
+        sqlx::query("insert into berilyon_members(conversation_id,person_id,role) select $1,unnest($2::uuid[]),'member'").bind(group).bind(members).execute(&app.db).await.unwrap();
         for _ in 0..10 {
-            sqlx::query("insert into qc_messages(id,conversation_id,author_id,client_id,text) values($1,$2,$3,$4,'Synthetic history')").bind(Uuid::new_v4()).bind(group).bind(members[0]).bind(Uuid::new_v4()).execute(&app.db).await.unwrap();
+            sqlx::query("insert into berilyon_messages(id,conversation_id,author_id,client_id,text) values($1,$2,$3,$4,'Synthetic history')").bind(Uuid::new_v4()).bind(group).bind(members[0]).bind(Uuid::new_v4()).execute(&app.db).await.unwrap();
         }
     }
     let mut senders = Vec::new();
@@ -238,7 +240,7 @@ async fn isolated_capacity_and_recovery() {
             }
         }
     }
-    sqlx::query("insert into qc_relationships(id,pair_key,sender_id,recipient_id,state) select id,pair,a,b,'accepted' from unnest($1::uuid[],$2::text[],$3::uuid[],$4::uuid[]) t(id,pair,a,b)")
+    sqlx::query("insert into berilyon_relationships(id,pair_key,sender_id,recipient_id,state) select id,pair,a,b,'accepted' from unnest($1::uuid[],$2::text[],$3::uuid[],$4::uuid[]) t(id,pair,a,b)")
         .bind(relationship_ids).bind(pairs).bind(senders).bind(recipients).execute(&app.db).await.unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = std::env::var("CAPACITY_API_PORT")
@@ -247,7 +249,7 @@ async fn isolated_capacity_and_recovery() {
         .unwrap_or(listener.local_addr().unwrap().port());
     drop(listener);
     let mut cmd = std::process::Command::new(std::env::var("CAPACITY_API_BINARY").unwrap());
-    cmd.env("QUBECORD_ENV_FILE", envpath)
+    cmd.env("BERILYON_ENV_FILE", envpath)
         .env("DATABASE_SCHEMA", &schema)
         .env("RUST_PORT", port.to_string())
         .env("RUST_WORKERS", "1")
@@ -364,7 +366,7 @@ async fn isolated_capacity_and_recovery() {
                     h.get(format!("{b}{path}"))
                 };
                 let r = request
-                    .header("cookie", format!("qc_session={token}"))
+                    .header("cookie", format!("berilyon_session={token}"))
                     .header(
                         "x-forwarded-for",
                         format!("10.200.{}.{}", user / 250, user % 250 + 1),
@@ -415,7 +417,7 @@ async fn isolated_capacity_and_recovery() {
         "HTTP failures: {statuses:?}"
     );
     let soak_elapsed = started.elapsed().as_secs_f64();
-    let stored_messages: i64 = sqlx::query_scalar("select count(*) from qc_messages")
+    let stored_messages: i64 = sqlx::query_scalar("select count(*) from berilyon_messages")
         .fetch_one(&app.db)
         .await
         .unwrap();

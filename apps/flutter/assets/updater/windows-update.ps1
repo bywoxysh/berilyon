@@ -10,7 +10,7 @@ try {
     try {
         $parentPath = [IO.Path]::GetFullPath($parent.Path)
     } catch {
-        if ($parent.ProcessName -ine 'qubecord_flutter') {
+        if ($parent.ProcessName -ine 'berilyon_flutter') {
             throw 'Updater parent process mismatch.'
         }
     }
@@ -27,7 +27,7 @@ try {
         throw 'Installer changed before launch.'
     }
     # Ensure any lingering or tray instances are terminated before setup overwrites files
-    Get-Process -Name 'qubecord_flutter' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name 'berilyon_flutter' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 600
 
     $arguments = @('/VERYSILENT', '/SP-', '/SUPPRESSMSGBOXES', '/NORESTART',

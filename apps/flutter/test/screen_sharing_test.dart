@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/screen_source.dart';
-import 'package:qubecord_flutter/data/models/conversation.dart';
-import 'package:qubecord_flutter/data/repositories/screen_sources_repository.dart';
-import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
-import 'package:qubecord_flutter/data/services/media/screen_sources_service.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
-import 'package:qubecord_flutter/features/calls/views/call_view.dart';
+import 'package:berilyon_flutter/data/models/screen_source.dart';
+import 'package:berilyon_flutter/data/models/conversation.dart';
+import 'package:berilyon_flutter/data/repositories/screen_sources_repository.dart';
+import 'package:berilyon_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:berilyon_flutter/data/services/media/screen_sources_service.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:berilyon_flutter/features/calls/views/call_view.dart';
 import 'support/fakes.dart';
 
 class _Sources implements ScreenSourcesService {
@@ -57,7 +57,7 @@ void main() {
         addTearDown(tester.view.reset);
         final media = FakeMedia();
         final calls = RemoteCallsRepository(
-          QubeCordApiService(FakeTransport()),
+          BerilyonApiService(FakeTransport()),
           () => media,
           me: 'me',
           onUnauthorized: () {},

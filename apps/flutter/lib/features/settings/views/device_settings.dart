@@ -21,6 +21,12 @@ class _DeviceSettingsState extends State<DeviceSettings> {
   }
 
   @override
+  void dispose() {
+    widget.model.stopMicTest();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.model,
     builder: (context, _) {
@@ -170,6 +176,97 @@ class _DeviceSettingsState extends State<DeviceSettings> {
           const Text(
             'Bu platformda çıkış/giriş seçimi sistem veya tarayıcı ayarlarından yapılır.',
           ),
+        if (kind == MediaDeviceKind.microphone) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.mic_external_on, size: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Mikrofon Testi',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: model.devices(MediaDeviceKind.microphone).isEmpty
+                          ? null
+                          : model.toggleMicTest,
+                      icon: Icon(
+                        model.isTestingMic ? Icons.stop : Icons.play_arrow,
+                        size: 16,
+                      ),
+                      label: Text(
+                        model.isTestingMic
+                            ? 'Testi Durdur'
+                            : 'Mikrofonu Test Et',
+                      ),
+                    ),
+                  ],
+                ),
+                if (model.isTestingMic) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Text(
+                        'Giriş seviyesi:',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: model.micLevel,
+                            minHeight: 8,
+                            backgroundColor: Colors.white12,
+                            color: model.micLevel > 0.8
+                                ? Colors.redAccent
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${(model.micLevel * 100).toInt()}%',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Kendi sesimi kulaklığa ver (Loopback)',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: model.playbackLoopback,
+                    onChanged: model.setPlaybackLoopback,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

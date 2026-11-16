@@ -93,18 +93,19 @@ pub async fn profile(
     let avatar = image(&v, "avatar", images::AVATAR, 1024)?;
     let banner = image(&v, "banner", images::BANNER, 1200)?;
     let mut tx = app.db.begin().await?;
-    let result=sqlx::query("update qc_people set name=$2,bio=$3,color=$4,avatar=case when $5 then $6 else avatar end,banner=case when $7 then $8 else banner end,username=coalesce($9,username),discriminator=coalesce($10,discriminator) where id=$1")
+    let result=sqlx::query("update berilyon_people set name=$2,bio=$3,color=$4,avatar=case when $5 then $6 else avatar end,banner=case when $7 then $8 else banner end,username=coalesce($9,username),discriminator=coalesce($10,discriminator) where id=$1")
  .bind(id.person).bind(name).bind(bio).bind(color).bind(v.get("avatar").is_some()).bind(avatar).bind(v.get("banner").is_some()).bind(banner).bind(username).bind(tag).execute(&mut *tx).await;
     if let Err(e) = result {
         if e.as_database_error().is_some_and(|e| {
-            e.code().as_deref() == Some("23505") && e.constraint() == Some("qc_people_public_tag")
+            e.code().as_deref() == Some("23505")
+                && e.constraint() == Some("berilyon_people_public_tag")
         }) {
             return Err(Error::new(409, "user_tag_taken"));
         }
         return Err(e.into());
     }
-    let (value,):(Value,)=sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from qc_people where id=$1").bind(id.person).fetch_one(&mut *tx).await?;
-    let peers:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from qc_members where conversation_id in(select conversation_id from qc_members where person_id=$1) union select sender_id from qc_relationships where recipient_id=$1 union select recipient_id from qc_relationships where sender_id=$1").bind(id.person).fetch_all(&mut *tx).await?;
+    let (value,):(Value,)=sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from berilyon_people where id=$1").bind(id.person).fetch_one(&mut *tx).await?;
+    let peers:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from berilyon_members where conversation_id in(select conversation_id from berilyon_members where person_id=$1) union select sender_id from berilyon_relationships where recipient_id=$1 union select recipient_id from berilyon_relationships where sender_id=$1").bind(id.person).fetch_all(&mut *tx).await?;
     record(&mut tx, &peers, "person.updated", json!({"person":value})).await?;
     tx.commit().await?;
     Ok(Json(json!({"person":value})))
@@ -124,7 +125,7 @@ pub async fn group_profile(
     if member(&mut tx, cid, id.person).await? != "owner" {
         return Err(Error::new(403, "owner_required"));
     }
-    let changed=sqlx::query("update qc_conversations set name=$2,description=$3,icon=case when $4 then $5 else icon end,banner=case when $6 then $7 else banner end where id=$1 and kind='group'").bind(cid).bind(name).bind(description).bind(v.get("icon").is_some()).bind(icon).bind(v.get("banner").is_some()).bind(banner).execute(&mut *tx).await?;
+    let changed=sqlx::query("update berilyon_conversations set name=$2,description=$3,icon=case when $4 then $5 else icon end,banner=case when $6 then $7 else banner end where id=$1 and kind='group'").bind(cid).bind(name).bind(description).bind(v.get("icon").is_some()).bind(icon).bind(v.get("banner").is_some()).bind(banner).execute(&mut *tx).await?;
     if changed.rows_affected() == 0 {
         return Err(Error::new(400, "group_required"));
     }
@@ -171,14 +172,14 @@ pub async fn upload(
     }
     let fid = Uuid::new_v4();
     let mime = images::mime(&body).unwrap_or("application/octet-stream");
-    sqlx::query("insert into qc_files(id,conversation_id,owner_id,name,mime,bytes) values($1,$2,$3,$4,$5,$6)").bind(fid).bind(cid).bind(id.person).bind(name).bind(mime).bind(body.as_ref()).execute(&mut *db).await?;
+    sqlx::query("insert into berilyon_files(id,conversation_id,owner_id,name,mime,bytes) values($1,$2,$3,$4,$5,$6)").bind(fid).bind(cid).bind(id.person).bind(name).bind(mime).bind(body.as_ref()).execute(&mut *db).await?;
     Ok(Json(
         json!({"attachment":{"id":fid,"name":name,"size":body.len(),"mime":mime,"url":format!("/v1/files/{fid}")}}),
     ))
 }
 async fn file(app: App, id: Identity, fid: Uuid, preview: bool) -> Result<Response> {
     let mut db = app.db.acquire().await?;
-    let r = sqlx::query("select conversation_id,name,bytes from qc_files where id=$1")
+    let r = sqlx::query("select conversation_id,name,bytes from berilyon_files where id=$1")
         .bind(fid)
         .fetch_optional(&mut *db)
         .await?
@@ -237,7 +238,7 @@ pub async fn invite(
     use rand::RngCore;
     let mut db = app.db.acquire().await?;
     member(&mut db, cid, id.person).await?;
-    let kind: String = sqlx::query_scalar("select kind from qc_conversations where id=$1")
+    let kind: String = sqlx::query_scalar("select kind from berilyon_conversations where id=$1")
         .bind(cid)
         .fetch_one(&mut *db)
         .await?;
@@ -247,7 +248,7 @@ pub async fn invite(
     let mut bytes = [0; 24];
     rand::thread_rng().fill_bytes(&mut bytes);
     let token = hex::encode(bytes);
-    sqlx::query("insert into qc_invites(token_hash,conversation_id,expires_at) values($1,$2,now()+interval '7 days')").bind(digest(&token)).bind(cid).execute(&mut *db).await?;
+    sqlx::query("insert into berilyon_invites(token_hash,conversation_id,expires_at) values($1,$2,now()+interval '7 days')").bind(digest(&token)).bind(cid).execute(&mut *db).await?;
     Ok(Json(json!({"token":token,"expiresIn":604800})))
 }
 pub async fn join(
@@ -266,13 +267,13 @@ pub async fn join(
     }
     let mut tx = app.db.begin().await?;
     let cid: Uuid = sqlx::query_scalar(
-        "select conversation_id from qc_invites where token_hash=$1 and expires_at>now()",
+        "select conversation_id from berilyon_invites where token_hash=$1 and expires_at>now()",
     )
     .bind(digest(&v.token))
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(Error::new(404, "invite_unavailable"))?;
-    sqlx::query("select id from qc_conversations where id=$1 for update")
+    sqlx::query("select id from berilyon_conversations where id=$1 for update")
         .bind(cid)
         .execute(&mut *tx)
         .await?;
@@ -280,7 +281,7 @@ pub async fn join(
     if peers.len() >= 100 && !peers.contains(&id.person) {
         return Err(Error::new(409, "group_full"));
     }
-    sqlx::query("insert into qc_members(conversation_id,person_id,role) values($1,$2,'member') on conflict do nothing").bind(cid).bind(id.person).execute(&mut *tx).await?;
+    sqlx::query("insert into berilyon_members(conversation_id,person_id,role) values($1,$2,'member') on conflict do nothing").bind(cid).bind(id.person).execute(&mut *tx).await?;
     let value = view(&mut tx, cid).await?;
     let peers = members(&mut tx, cid).await?;
     record(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../data/models/person.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../profile/view_models/profile_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 import '../view_models/update_view_model.dart';
@@ -92,14 +93,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
         final isCompact = screenWidth < 720;
 
         return Dialog(
-          backgroundColor: const Color(0xff16171b),
+          backgroundColor: BerilyonStyle.of(context).panel,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 24,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xff27282e)),
+            side: BorderSide(color: BerilyonStyle.of(context).border),
           ),
           child: Container(
             width: isCompact ? double.infinity : 680,
@@ -174,12 +175,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ),
                 decoration: BoxDecoration(
                   color: _activeTab == i
-                      ? const Color(0xff252732)
+                      ? BerilyonStyle.of(context).panelAlt
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _activeTab == i
-                        ? const Color(0xff8e75ff).withValues(alpha: 0.5)
+                        ? BerilyonStyle.of(context).accent.withValues(alpha: 0.5)
                         : Colors.transparent,
                   ),
                 ),
@@ -378,7 +379,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           }
                         },
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xff8b5cf6),
+                    backgroundColor: BerilyonStyle.of(context).accent,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -411,7 +412,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     // The settings dialog uses a dark surface even with a light app theme.
     data: ThemeData(
       useMaterial3: true,
-      fontFamily: 'QubeSans',
+      fontFamily: 'BerilyonSans',
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xff8e75ff),
         brightness: Brightness.dark,
@@ -425,7 +426,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'QubeCord Özel Beta',
+          'Berilyon Özel Beta',
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,

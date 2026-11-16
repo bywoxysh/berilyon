@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/conversation.dart';
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 /// Right-hand panel of a group chat: members with their role and presence,
 /// an invite button and, for the owner, the settings gear.
@@ -27,7 +27,7 @@ class GroupMembersPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     final members = [...group.members]
       ..sort((a, b) {
         final owner =
@@ -91,7 +91,7 @@ class GroupMembersPanel extends StatelessWidget {
     );
   }
 
-  Widget _row(QubeStyle style, Person person) {
+  Widget _row(BerilyonStyle style, Person person) {
     final isMe = person.id == me.id;
     return PersonContextTarget(
       person: person,

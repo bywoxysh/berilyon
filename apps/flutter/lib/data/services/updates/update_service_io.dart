@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/update_release.dart';
+import '../../../core/migration/legacy_brand.dart';
 import 'signed_update_manifest.dart';
 import 'update_service.dart';
 
@@ -20,23 +21,23 @@ UpdateService createUpdateService() {
           : 'Bu platformun güncelleme adaptörü henüz yapılandırılmadı.',
     );
   }
-  const key = String.fromEnvironment('QUBECORD_UPDATE_PUBLIC_KEY');
-  const keyId = String.fromEnvironment('QUBECORD_UPDATE_KEY_ID');
-  const feed = String.fromEnvironment('QUBECORD_UPDATE_FEED');
+  const key = String.fromEnvironment('BERILYON_UPDATE_PUBLIC_KEY');
+  const keyId = String.fromEnvironment('BERILYON_UPDATE_KEY_ID');
+  const feed = String.fromEnvironment('BERILYON_UPDATE_FEED');
   const channel = String.fromEnvironment(
-    'QUBECORD_UPDATE_CHANNEL',
+    'BERILYON_UPDATE_CHANNEL',
     defaultValue: 'preview',
   );
   final local = Platform.environment['LOCALAPPDATA'];
   final folder = switch (channel) {
-    'preview' => 'QubeCordFlutterPreview',
-    'beta' => 'QubeCordFlutterBeta',
-    'stable' => 'QubeCordFlutter',
+    'preview' => 'BerilyonFlutterPreview',
+    'beta' => 'BerilyonFlutterBeta',
+    'stable' => 'BerilyonFlutter',
     _ => '',
   };
   final installed = local == null
       ? ''
-      : '$local\\Programs\\$folder\\qubecord_flutter.exe';
+      : '$local\\Programs\\$folder\\berilyon_flutter.exe';
   if (Platform.resolvedExecutable.toLowerCase() != installed.toLowerCase()) {
     return UnavailableUpdateService(
       'Otomatik güncellemeler Windows kurulum sürümünde kullanılabilir.',
@@ -54,11 +55,11 @@ UpdateService createUpdateService() {
         platform: 'windows-x64',
       ),
       build: const int.fromEnvironment(
-        'QUBECORD_BUILD_NUMBER',
+        'BERILYON_BUILD_NUMBER',
         defaultValue: 1,
       ),
       currentVersion: const String.fromEnvironment(
-        'QUBECORD_BUILD_NAME',
+        'BERILYON_BUILD_NAME',
         defaultValue: '0.1.0',
       ),
     );
@@ -75,10 +76,22 @@ abstract class UpdateWatermark {
 }
 
 class LocalUpdateWatermark implements UpdateWatermark {
-  LocalUpdateWatermark(String channel) : _key = 'qubecord.update.v1.$channel';
+  LocalUpdateWatermark(String channel) : _key = 'berilyon.update.v1.$channel';
   final String _key;
   @override
-  Future<String?> read() => SharedPreferencesAsync().getString(_key);
+  Future<String?> read() async {
+    final store = SharedPreferencesAsync();
+    final current = await store.getString(_key);
+    if (current != null) return current;
+    final legacy = legacyStorageKey(_key)!;
+    final value = await store.getString(legacy);
+    if (value != null) {
+      await store.setString(_key, value);
+      await store.remove(legacy);
+    }
+    return value;
+  }
+
   @override
   Future<void> write(String value) =>
       SharedPreferencesAsync().setString(_key, value);

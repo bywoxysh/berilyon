@@ -1,4 +1,4 @@
-# QubeCord geliştirme notları — 3 Kasım 2026
+# Berilyon geliştirme notları — 3 Kasım 2026
 
 ## 0.1.1+25 — otomatik aygıt seçimi ve bağımsız ses filtreleri
 

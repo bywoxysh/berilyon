@@ -4,7 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:web/web.dart' as web;
-import 'package:qubecord_flutter/data/services/media/participant_volume_web.dart';
+import 'package:berilyon_flutter/data/services/media/participant_volume_web.dart';
 
 class _Track extends Fake implements RemoteAudioTrack {
   _Track(this.cid);

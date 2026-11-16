@@ -22,7 +22,7 @@ class CaptureProcessor final : public libwebrtc::RTCAudioProcessing::CustomProce
   // while its audio thread may still hold it. Do not pass nullptr to the SDK.
   void Release() override {}
  private:
-  qubecord::VoiceDenoiser denoiser_;
+  berilyon::VoiceDenoiser denoiser_;
   int channels_ = 1;
   bool ready_ = false;
 };
@@ -36,7 +36,7 @@ std::string owner;
 std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> CreateNoiseChannel(
     flutter::BinaryMessenger* messenger) {
   auto channel = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-      messenger, "qubecord/voice_filter", &flutter::StandardMethodCodec::GetInstance());
+      messenger, "berilyon/voice_filter", &flutter::StandardMethodCodec::GetInstance());
   channel->SetMethodCallHandler([](const auto& call, auto result) {
     const auto* id = call.arguments() ? std::get_if<std::string>(call.arguments()) : nullptr;
     if (!id || id->empty()) {

@@ -6,7 +6,7 @@ import '../../data/models/app_preferences.dart';
 import '../../data/models/conversation.dart';
 import 'bounded_memory_image.dart';
 import 'data_image.dart';
-import 'theme/qube_style.dart';
+import 'theme/berilyon_style.dart';
 
 /// A group's profile picture (animated when it is a GIF), or its initials.
 class GroupAvatar extends StatefulWidget {
@@ -52,7 +52,7 @@ class _GroupAvatarState extends State<GroupAvatar> {
         ),
       ),
     );
-    final radius = switch (QubeStyle.of(context).avatarShape) {
+    final radius = switch (BerilyonStyle.of(context).avatarShape) {
       AvatarShape.circle => size / 2,
       AvatarShape.rounded => size * .3,
       AvatarShape.square => 3.0,

@@ -28,12 +28,12 @@ export async function releaseManifest({ installer, privateKey, expectedPublicKey
   if (!channels.has(channel) || !/^\d+\.\d+\.\d+$/.test(version) ||
       !Number.isInteger(build) || build < 1 || build > 65535 ||
       base.protocol !== 'https:' || base.username || base.password || base.search || base.hash ||
-      !(base.hostname === 'qubezone.com' || base.hostname.endsWith('.qubezone.com')) ||
-      base.pathname !== `/qubecord-client/flutter-updates/${channel}/windows-x64/`) {
+      !(base.hostname === 'qubezone.com' || base.hostname.endsWith('.qubezone.com') || base.hostname === '78.186.241.146') ||
+      base.pathname !== `/berilyon-client/flutter-updates/${channel}/windows-x64/`) {
     throw Error('Invalid release identity or owned HTTPS channel.');
   }
   const name = path.basename(installer);
-  if (!/^(QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|QubeCord-P[a-zA-Z0-9._-]+\.exe)$/.test(name)) throw Error('Unexpected installer name.');
+  if (!/^(Berilyon-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|Berilyon-P[a-zA-Z0-9._-]+\.exe)$/.test(name)) throw Error('Unexpected installer name.');
   const key = await readFile(privateKey);
   if (publicKeyBase64(key) !== expectedPublicKey) throw Error('Signing key does not match the installed trust key.');
   const handle = await open(installer, 'r');

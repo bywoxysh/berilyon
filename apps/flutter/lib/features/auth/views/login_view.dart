@@ -238,7 +238,7 @@ class _LoginCard extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               const Text(
-                'Yönetilen QubeCord hesabınla giriş yap.',
+                'Yönetilen Berilyon hesabınla giriş yap.',
                 style: TextStyle(color: Colors.white70, fontSize: 12),
               ),
             ],

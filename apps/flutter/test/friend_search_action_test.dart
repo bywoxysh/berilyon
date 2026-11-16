@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/models/relationship.dart';
-import 'package:qubecord_flutter/features/chat/views/friend_search_action.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/models/relationship.dart';
+import 'package:berilyon_flutter/features/chat/views/friend_search_action.dart';
 import 'support/fakes.dart';
 
 void main() {

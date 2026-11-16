@@ -5,8 +5,8 @@ import 'theme_presets.dart';
 
 /// Resolved colours and layout metrics every screen reads instead of
 /// hard-coded values, so appearance settings apply everywhere at once.
-class QubeStyle extends ThemeExtension<QubeStyle> {
-  const QubeStyle({
+class BerilyonStyle extends ThemeExtension<BerilyonStyle> {
+  const BerilyonStyle({
     required this.appBg,
     required this.panel,
     required this.panelAlt,
@@ -43,7 +43,7 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
   final bool showAvatars, showTimes;
   final AvatarShape avatarShape;
 
-  factory QubeStyle.from(AppPreferences p, Brightness platformBrightness) {
+  factory BerilyonStyle.from(AppPreferences p, Brightness platformBrightness) {
     final light =
         p.theme == AppThemePreference.light ||
         (p.theme == AppThemePreference.system &&
@@ -53,7 +53,7 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
         override == null ? fallback : Color(override);
     final panel = pick(p.panel, preset.panel);
     final text = pick(p.text, preset.text);
-    return QubeStyle(
+    return BerilyonStyle(
       appBg: pick(p.appBg, preset.appBg),
       panel: panel,
       panelAlt: Color.lerp(
@@ -84,9 +84,9 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
     );
   }
 
-  static QubeStyle of(BuildContext context) =>
-      Theme.of(context).extension<QubeStyle>() ??
-      QubeStyle.from(const AppPreferences(), Theme.of(context).brightness);
+  static BerilyonStyle of(BuildContext context) =>
+      Theme.of(context).extension<BerilyonStyle>() ??
+      BerilyonStyle.from(const AppPreferences(), Theme.of(context).brightness);
 
   BorderRadius get borderRadius => BorderRadius.circular(radius);
 
@@ -106,7 +106,7 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
   );
 
   @override
-  QubeStyle copyWith({
+  BerilyonStyle copyWith({
     Color? appBg,
     Color? panel,
     Color? panelAlt,
@@ -130,7 +130,7 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
     bool? showTimes,
     AvatarShape? avatarShape,
     bool? light,
-  }) => QubeStyle(
+  }) => BerilyonStyle(
     appBg: appBg ?? this.appBg,
     panel: panel ?? this.panel,
     panelAlt: panelAlt ?? this.panelAlt,
@@ -157,11 +157,11 @@ class QubeStyle extends ThemeExtension<QubeStyle> {
   );
 
   @override
-  QubeStyle lerp(ThemeExtension<QubeStyle>? other, double t) {
-    if (other is! QubeStyle) return this;
+  BerilyonStyle lerp(ThemeExtension<BerilyonStyle>? other, double t) {
+    if (other is! BerilyonStyle) return this;
     T pick<T>(T a, T b) => t < 0.5 ? a : b;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
-    return QubeStyle(
+    return BerilyonStyle(
       appBg: c(appBg, other.appBg),
       panel: c(panel, other.panel),
       panelAlt: c(panelAlt, other.panelAlt),

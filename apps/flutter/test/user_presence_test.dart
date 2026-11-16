@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/config/service_config.dart';
-import 'package:qubecord_flutter/core/realtime/events_client.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/models/user_presence.dart';
-import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/features/chat/view_models/workspace_view_model.dart';
+import 'package:berilyon_flutter/core/config/service_config.dart';
+import 'package:berilyon_flutter/core/realtime/events_client.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/models/user_presence.dart';
+import 'package:berilyon_flutter/data/repositories/remote_workspace_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/features/chat/view_models/workspace_view_model.dart';
 import 'support/fakes.dart';
 
 void main() {
@@ -48,7 +48,7 @@ void main() {
       final config = ServiceConfig('https://qubezone.com');
       var now = DateTime(2026);
       final repository = RemoteWorkspaceRepository(
-        QubeCordApiService(transport),
+        BerilyonApiService(transport),
         EventsClient(
           config,
           SessionCookie(config.origin, MemorySessionStore()),

@@ -8,7 +8,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / 'apps/flutter/windows/audio'
 RNN = ROOT / 'apps/flutter/third_party/rnnoise'
-with tempfile.TemporaryDirectory(prefix='qubecord-voice-test-') as temporary:
+with tempfile.TemporaryDirectory(prefix='berilyon-voice-test-') as temporary:
     build = Path(temporary)
     flags = ['-O1', '-g', '-fsanitize=address,undefined', '-fno-omit-frame-pointer']
     objects = []

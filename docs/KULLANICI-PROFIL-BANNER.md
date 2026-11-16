@@ -1,6 +1,6 @@
 # Kullanıcı Profil Banner Altyapısı ve Tasarım Standardı
 
-Bu doküman, QubeCord kullanıcı hesapları için geliştirilen özel profil banner altyapısını, veritabanı şemasını, API sözleşmesini ve Discord tarzı ortalanmış profil kartı arayüz standardını açıklamaktadır.
+Bu doküman, Berilyon kullanıcı hesapları için geliştirilen özel profil banner altyapısını, veritabanı şemasını, API sözleşmesini ve Discord tarzı ortalanmış profil kartı arayüz standardını açıklamaktadır.
 
 ---
 
@@ -26,9 +26,9 @@ Kullanıcı profil kartı Discord estetiğine sadık kalınarak fakat logonun or
 ## 🛠️ 2. Veri ve Model Katmanı (Model-ViewModel)
 
 ### Veritabanı
-PostgreSQL `qc_people` tablosuna `banner` alanı eklendi:
+PostgreSQL `berilyon_people` tablosuna `banner` alanı eklendi:
 ```sql
-ALTER TABLE qc_people ADD COLUMN IF NOT EXISTS banner text;
+ALTER TABLE berilyon_people ADD COLUMN IF NOT EXISTS banner text;
 ```
 
 ### API Sözleşmesi & Uç Noktalar

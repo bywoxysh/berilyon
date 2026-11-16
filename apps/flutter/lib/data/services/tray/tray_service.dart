@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 /// Windows sistem tepsisi menü eylemlerini dinleyen ve ses durumunu ileten servis.
 class TrayService {
   TrayService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel('qubecord/tray');
+      : _channel = channel ?? const MethodChannel('berilyon/tray');
 
   final MethodChannel _channel;
   bool _initialized = false;

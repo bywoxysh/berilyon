@@ -1,8 +1,8 @@
-# QubeCord: performans, gizlilik, güvenilirlik ve düzenleme
+# Berilyon: performans, gizlilik, güvenilirlik ve düzenleme
 
 6 Kasım 2026. Kapsam bağımsız `next` uygulamasıdır. Bu belge uygulanmış
 özelliklerle önerilen işleri ayırır. Discord kullanıcı geri bildirimi ürün
-hipotezidir; QubeCord kullanıcı ölçümü veya çoğunluk oylaması değildir.
+hipotezidir; Berilyon kullanıcı ölçümü veya çoğunluk oylaması değildir.
 
 ## 1. Düşük kaynak tüketimi
 
@@ -35,7 +35,7 @@ veya istemcide mesaj gizlemek engelleme yerine geçmez.
 
 Önerilen sözleşme:
 
-- Yönlü `qc_blocks(blocker_id, blocked_id, created_at)`, birleşik primary key,
+- Yönlü `berilyon_blocks(blocker_id, blocked_id, created_at)`, birleşik primary key,
   kendini engelleme yasağı. Liste yalnızca engelleyen kullanıcıya açıktır.
 - `GET /v1/blocks`, `PUT /v1/blocks/:personId`, `DELETE /v1/blocks/:personId`.
   Kimlik doğrulama, CSRF/origin ve hız sınırları mevcut modele uygun olmalı.
@@ -95,7 +95,7 @@ Mevcut model sunucu/kanal değil, DM ve grup sohbetidir. `Conversation.kind`
 yalnızca `direct`/`group`. Dolayısıyla kanal alt klasörü düğmesi eklemek yeterli
 bir çözüm değildir.
 
-İlk teslimat önerisi: kişisel sohbet klasörleri. `qc_folders(person_id,id,
+İlk teslimat önerisi: kişisel sohbet klasörleri. `berilyon_folders(person_id,id,
 parent_id,name,sort_order)` ve üyelik tablosu. Bir seviye iç içelik, döngü
 engeli, kullanıcı kapsamlı erişim ve kararlı sıralama. Klasör silme sohbeti
 silmez; sohbet ana listeye döner. Sonraki sunucu/kanal modeli ayrı kapsamdır.

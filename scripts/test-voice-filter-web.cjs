@@ -40,7 +40,7 @@ const server = http.createServer((request, response) => {
       const input = destination.stream.getAudioTracks()[0];
       // A generated destination is not a capture device and has no constraints.
       input.applyConstraints = async () => {};
-      const handle = await qubecordVoiceFilter.create(input, false);
+      const handle = await berilyonVoiceFilter.create(input, false);
       const analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
       ctx.createMediaStreamSource(new MediaStream([handle.track])).connect(analyser);
       await new Promise(resolve => setTimeout(resolve, 1500));
@@ -62,7 +62,7 @@ const server = http.createServer((request, response) => {
           voiceIsolation: false, channelCount: 1, sampleRate: 48000,
         }});
         const microphone = stream.getAudioTracks()[0];
-        const filter = await qubecordVoiceFilter.create(microphone, false);
+        const filter = await berilyonVoiceFilter.create(microphone, false);
         settings = microphone.getSettings();
         const actualEcho = settings.echoCancellation;
         if (actualEcho !== echo) throw new Error(`RNNoise changed echo setting: expected=${echo} actual=${actualEcho}`);

@@ -18,7 +18,7 @@ class SessionCookie {
 
   String? get header {
     if (_expires != null && !_expires!.isAfter(DateTime.now())) return null;
-    return _token == null ? null : 'qc_session=$_token';
+    return _token == null ? null : 'berilyon_session=$_token';
   }
 
   Future<void> restore() async {
@@ -50,8 +50,8 @@ class SessionCookie {
   Future<void> capture(String? raw) async {
     if (raw == null) return;
     final parts = raw.split(';').map((v) => v.trim()).toList();
-    if (!parts.first.startsWith('qc_session=')) return;
-    final token = parts.first.substring('qc_session='.length);
+    if (!parts.first.startsWith('berilyon_session=')) return;
+    final token = parts.first.substring('berilyon_session='.length);
     final attrs = <String, String>{};
     for (final p in parts.skip(1)) {
       final index = p.indexOf('=');

@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/chat_message.dart';
-import 'package:qubecord_flutter/features/chat/views/widgets/message_bubble.dart';
-import 'package:qubecord_flutter/features/chat/views/widgets/message_image_preview.dart';
-import 'package:qubecord_flutter/ui/core/bounded_memory_image.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/data/models/chat_message.dart';
+import 'package:berilyon_flutter/features/chat/views/widgets/message_bubble.dart';
+import 'package:berilyon_flutter/features/chat/views/widgets/message_image_preview.dart';
+import 'package:berilyon_flutter/ui/core/bounded_memory_image.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 const image = Attachment(
   id: 'image1',

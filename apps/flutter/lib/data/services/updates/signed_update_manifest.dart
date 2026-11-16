@@ -17,8 +17,10 @@ class SignedUpdateManifest {
         feed.userInfo.isNotEmpty ||
         feed.hasQuery ||
         feed.hasFragment ||
-        !(feed.host == 'qubezone.com' || feed.host.endsWith('.qubezone.com')) ||
-        !feed.path.startsWith('/qubecord-client/flutter-updates/') ||
+        !(feed.host == 'qubezone.com' ||
+            feed.host.endsWith('.qubezone.com') ||
+            feed.host == '78.186.241.146') ||
+        !feed.path.startsWith('/berilyon-client/flutter-updates/') ||
         !feed.path.endsWith('/latest.json')) {
       throw const FormatException('Invalid update feed');
     }
@@ -80,7 +82,7 @@ class SignedUpdateManifest {
         url.hasFragment ||
         !url.path.startsWith(prefix) ||
         !RegExp(
-          r'^(QubeCord-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|QubeCord-P[a-zA-Z0-9._-]+\.exe)$',
+          r'^(Berilyon-Flutter-[a-zA-Z0-9._-]+-Setup\.exe|Berilyon-P[a-zA-Z0-9._-]+\.exe)$',
         ).hasMatch(url.path.substring(prefix.length)) ||
         url.pathSegments.any((s) => s == '..' || s == '.')) {
       throw const FormatException('Invalid update release');

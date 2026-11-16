@@ -1,4 +1,4 @@
-import 'package:qubecord_flutter/data/services/preferences_service.dart';
+import 'package:berilyon_flutter/data/services/preferences_service.dart';
 
 class FakePreferences extends PreferencesService {
   String? stored;

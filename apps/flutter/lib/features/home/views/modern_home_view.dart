@@ -1,24 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../data/models/conversation.dart';
 import '../../../data/models/person.dart';
+import '../../../data/models/user_presence.dart';
 import '../../../data/services/window/window_service.dart';
 import '../../../ui/core/avatar.dart';
+import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/window_caption.dart';
+import '../../calls/view_models/call_view_model.dart';
 import '../../chat/view_models/workspace_view_model.dart';
 import 'home_cards.dart';
+import 'home_navigation_icon.dart';
+import 'home_profile_panel.dart';
+import 'home_theme.dart';
 
-// Tasarım 1600x900'lük bir sahne olarak çizilir; pencereye göre ölçeklenir.
-const _stageW = 1600.0, _stageH = 900.0;
-const _violet = Color(0xff8f5af7);
-const _bar = Color(0xff110e24);
-const _card = Color(0xff2b2933);
-
-/// Yeni ana sayfa (tasarım): sol simge çubuğu, üst çubuk (arama, arkadaş
-/// sekmeleri, kullanıcı), ortada hoş geldin kartı, sağda görsel ve iki bilgi
-/// kartı, altta mesaj çubuğu.
+/// Desktop home uses the available space instead of scaling a fixed scene.
+/// Its cards are backed by the existing friends, conversations and call state.
 class ModernHomeView extends StatefulWidget {
   const ModernHomeView({
     super.key,
@@ -27,49 +27,67 @@ class ModernHomeView extends StatefulWidget {
     required this.search,
     required this.onFriends,
     required this.onChats,
+    required this.onGroups,
     required this.onInvite,
     required this.onSettings,
+    required this.onVoiceSettings,
     required this.onProfile,
     required this.onNewConversation,
     required this.onOpen,
     required this.onPerson,
-    required this.onFeatures,
+    required this.onMessage,
+    this.call,
+    this.content,
+    this.detailPanel,
+    this.destination = HomeDestination.home,
+    this.onHome,
   });
-
   final WorkspaceViewModel vm;
   final Person me;
   final TextEditingController search;
-
-  /// 'all' | 'online' | 'pending' sekmesiyle arkadaşlar sayfasını açar.
   final void Function(String tab) onFriends;
   final VoidCallback onChats,
+      onGroups,
       onInvite,
       onSettings,
+      onVoiceSettings,
       onProfile,
-      onNewConversation,
-      onFeatures;
+      onNewConversation;
   final void Function(Conversation) onOpen;
-  final void Function(Person) onPerson;
+  final void Function(Person) onPerson, onMessage;
+  final CallViewModel? call;
+  final Widget? content, detailPanel;
+  final HomeDestination destination;
+  final VoidCallback? onHome;
 
   @override
   State<ModernHomeView> createState() => _ModernHomeViewState();
 }
 
 class _ModernHomeViewState extends State<ModernHomeView> {
-  final WindowService _window = WindowService();
+  final _window = WindowService();
+  final _searchFocus = FocusNode();
+  final _contentScroll = ScrollController();
+  final _chatScroll = ScrollController();
+  String get _query => widget.search.text.trim().toLowerCase();
+  bool _matches(String text) =>
+      _query.isEmpty || text.toLowerCase().contains(_query);
 
   @override
   void initState() {
     super.initState();
     if (_window.supported) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => pageOwnsCaption.value = true,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) pageOwnsCaption.value = true;
+      });
     }
   }
 
   @override
   void dispose() {
+    _searchFocus.dispose();
+    _contentScroll.dispose();
+    _chatScroll.dispose();
     if (_window.supported) {
       scheduleMicrotask(() => pageOwnsCaption.value = false);
     }
@@ -78,477 +96,816 @@ class _ModernHomeViewState extends State<ModernHomeView> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.vm, widget.search]),
-    builder: (context, _) => _scaled(context),
-  );
-
-  Widget _scaled(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final scale = (box.maxWidth / _stageW) < (box.maxHeight / _stageH)
-          ? box.maxWidth / _stageW
-          : box.maxHeight / _stageH;
-      final s = scale.clamp(0.45, 1.6).toDouble();
-      final w = box.maxWidth / s, h = box.maxHeight / s;
-      return ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: w,
-          maxWidth: w,
-          minHeight: h,
-          maxHeight: h,
-          child: Transform.scale(
-            scale: s,
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: w,
-              height: h,
-              child: _Stage(view: widget, window: _window, w: w, h: h),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-class _Stage extends StatelessWidget {
-  const _Stage({
-    required this.view,
-    required this.window,
-    required this.w,
-    required this.h,
-  });
-
-  final ModernHomeView view;
-  final WindowService window;
-  final double w, h;
-
-  @override
-  Widget build(BuildContext context) {
-    final dx = w - _stageW; // fazla genişlik
-    final dy = h - _stageH; // fazla yükseklik
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: Image.asset(
-            'assets/branding/home-bg.jpg',
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                const ColoredBox(color: Color(0xff3b1470)),
-          ),
-        ),
-        // Sol simge çubuğu
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 54,
-          child: _Rail(view: view),
-        ),
-        // Üst çubuk
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 42,
-          child: _TopBar(view: view, window: window, dx: dx),
-        ),
-        // Hoş geldin kartı
-        Positioned(
-          left: 322 + dx * 0.42,
-          top: 56,
-          width: 831,
-          height: 330,
-          child: _Welcome(view: view),
-        ),
-        // Sağ sütun
-        Positioned(
-          left: 1198 + dx,
-          top: 65,
-          width: 367,
-          height: 285,
-          child: const HomeFeatureImage(),
-        ),
-        Positioned(
-          left: 1199 + dx,
-          top: 386,
-          width: 372,
-          height: 128,
-          child: HomeSideCard(
-            edge: const [Color(0xff9be3f9), Color(0xff5ab6e8)],
-            title: 'Çevrimiçi arkadaşlar',
-            child: _OnlineList(view: view),
-          ),
-        ),
-        Positioned(
-          left: 1199 + dx,
-          top: 531,
-          width: 372,
-          height: 128,
-          child: HomeSideCard(
-            edge: const [Color(0xfff2b8ee), Color(0xffc986d8)],
-            title: 'Son sohbetler',
-            child: _RecentList(view: view),
-          ),
-        ),
-        // Alt mesaj çubuğu
-        Positioned(
-          left: 322 + dx * 0.42,
-          top: 778 + dy,
-          width: 831,
-          height: 110,
-          child: HomeMessageBar(onTap: view.onNewConversation),
-        ),
-      ],
-    );
-  }
-}
-
-class _Rail extends StatelessWidget {
-  const _Rail({required this.view});
-
-  final ModernHomeView view;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(color: _bar),
-    child: Stack(
-      children: [
-        _railIcon(98, Icons.home_rounded, 'Ana sayfa', null, selected: true),
-        _railIcon(
-          155,
-          Icons.person_rounded,
-          'Arkadaşlar',
-          () => view.onFriends('all'),
-        ),
-        _railIcon(211, Icons.chat_bubble_rounded, 'Sohbetler', view.onChats),
-        _railIcon(
-          269,
-          Icons.mail_rounded,
-          'Davet koduyla katıl',
-          view.onInvite,
-        ),
-        _railIcon(
-          329,
-          Icons.notifications_rounded,
-          'Bildirimler (yakında)',
-          null,
-        ),
-        _railIcon(392, Icons.shopping_cart_rounded, 'Mağaza (yakında)', null),
-        _railIcon(453, Icons.storefront_rounded, 'Market (yakında)', null),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 14,
-          child: Center(
-            child: IconButton(
-              tooltip: 'Ayarlar',
-              onPressed: view.onSettings,
-              icon: Icon(
-                Icons.settings_outlined,
-                size: 22,
-                color: Colors.white.withValues(alpha: 0.55),
+    listenable: Listenable.merge([widget.vm, widget.search, ?widget.call]),
+    builder: (context, _) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _searchFocus.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _searchFocus.requestFocus,
+      },
+      child: Theme(
+        data: berilyonWorkspaceTheme(context),
+        child: Focus(
+          autofocus: true,
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            child: Material(
+              color: homeBackground,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.topLeft,
+                    radius: 1.5,
+                    colors: [Color(0xff2c103d), homeBackground],
+                    stops: [0, .75],
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    _topBar(),
+                    const Divider(height: 1, color: homeBorder),
+                    if (widget.vm.loading)
+                      const LinearProgressIndicator(
+                        minHeight: 2,
+                        color: homeAccent,
+                      ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _rail(),
+                            Expanded(
+                              child: widget.content == null
+                                  ? _content()
+                                  : Column(
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            16,
+                                            16,
+                                            0,
+                                          ),
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: _search(),
+                                          ),
+                                        ),
+                                        if (widget.vm.error != null)
+                                          MaterialBanner(
+                                            content: Text(widget.vm.error!),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: widget.vm.refresh,
+                                                child: const Text(
+                                                  'Yeniden dene',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        Expanded(child: widget.content!),
+                                      ],
+                                    ),
+                            ),
+                            SizedBox(
+                              width: box.maxWidth >= 1300 ? 320 : 280,
+                              child: widget.detailPanel == null
+                                  ? _conversations()
+                                  : DecoratedBox(
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xff160c23),
+                                        border: Border(
+                                          left: BorderSide(color: homeBorder),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Expanded(child: widget.detailPanel!),
+                                          Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: _account(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _railIcon(
-    double centerY,
-    IconData icon,
-    String tooltip,
-    VoidCallback? onTap, {
-    bool selected = false,
-  }) {
-    final enabled = onTap != null || selected;
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: centerY - 24,
-      height: 48,
-      child: Tooltip(
-        message: tooltip,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 26,
-          child: Center(
-            child: Icon(
-              icon,
-              size: 31,
-              color: selected
-                  ? _violet
-                  : Colors.white.withValues(alpha: enabled ? 0.96 : 0.4),
             ),
           ),
         ),
       ),
-    );
-  }
-}
+    ),
+  );
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.view, required this.window, required this.dx});
-
-  final ModernHomeView view;
-  final WindowService window;
-  final double dx;
-
-  int get _pending => view.vm.relationships
-      .where((r) => r.state == 'pending' && r.to.id == view.me.id)
-      .length;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(color: _bar),
-    child: Stack(
-      clipBehavior: Clip.none,
+  Widget _topBar() => Container(
+    key: const Key('home-titlebar'),
+    height: 56,
+    color: const Color(0xff120b20),
+    padding: const EdgeInsets.only(left: 14),
+    child: Row(
       children: [
-        // Boş yerlerden tutup sürükleyince pencere taşınır
-        if (window.supported)
-          Positioned.fill(
-            child: WindowDragArea(
-              window: window,
-              child: const SizedBox.expand(),
-            ),
-          ),
-        // Logo (sol üst köşe, simge çubuğunun üstünde)
-        Positioned(
-          left: 9,
-          top: 3,
-          width: 38,
-          height: 38,
-          child: ClipOval(
-            child: Image.asset(
-              'assets/branding/qubecord-fox-logo.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const ColoredBox(color: _violet),
-            ),
+        Image.asset(
+          'assets/branding/berilyon-fox-logo.png',
+          width: 34,
+          height: 34,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 10),
+        const Text(
+          'Berilyon',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
           ),
         ),
-        // Arama
-        Positioned(
-          left: 72,
-          top: 7,
-          width: 363,
-          height: 28,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xff1d1938),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: 10),
-                const Icon(Icons.search_rounded, size: 18, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: view.search,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                    cursorColor: Colors.white,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 8),
-                      hintText: 'Sohbetlerde ara',
-                      hintStyle: TextStyle(color: Colors.white38, fontSize: 13),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        Expanded(
+          child: WindowDragArea(
+            window: _window,
+            child: const SizedBox.expand(),
           ),
         ),
-        // Arkadaş sekmeleri
-        Positioned(
-          left: 548 + dx * 0.42,
-          top: 0,
-          height: 42,
-          child: Row(
-            children: [
-              _tab(
-                Icons.people_alt_rounded,
-                'Arkadaşlar',
-                () => view.onFriends('all'),
-                bright: true,
-              ),
-              const SizedBox(width: 22),
-              _tab(
-                null,
-                'Çevrim içi',
-                () => view.onFriends('online'),
-                bright: true,
-              ),
-              const SizedBox(width: 22),
-              _tab(null, 'Tümü', () => view.onFriends('all')),
-              const SizedBox(width: 22),
-              _tab(
-                null,
-                'Bekleyen',
-                () => view.onFriends('pending'),
-                badge: _pending,
-              ),
-              const SizedBox(width: 20),
-              _addFriend(),
-            ],
-          ),
-        ),
-        // Market (yakında)
-        Positioned(
-          left: 1080 + dx,
-          top: 0,
-          height: 42,
-          child: Tooltip(
-            message: 'Market (yakında)',
-            child: Opacity(
-              opacity: 0.55,
-              child: Row(
-                children: const [
-                  Icon(Icons.storefront_rounded, size: 24, color: Colors.white),
-                  SizedBox(width: 6),
-                  Text(
-                    'MARKET',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        // Kullanıcı
-        Positioned(
-          left: 1226 + dx,
-          top: 0,
-          height: 42,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(21),
-            onTap: view.onProfile,
-            child: Row(
-              children: [
-                Avatar(person: view.me, size: 32),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 90),
-                  child: Text(
-                    view.me.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        // Marka yazısı
-        Positioned(
-          left: 1378 + dx,
-          top: 0,
-          height: 42,
-          child: const Center(
-            child: Text(
-              'berilyon',
-              style: TextStyle(
-                color: Color(0xffb69cff),
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-        ),
-        // Küçült / büyüt / kapat
-        if (window.supported)
-          Positioned(
-            right: 0,
-            top: 0,
-            height: 42,
-            child: WindowControls(window: window, height: 42, buttonWidth: 36),
+        if (_window.supported)
+          WindowControls(
+            key: const Key('home-window-controls'),
+            window: _window,
+            height: 56,
+            buttonWidth: 44,
           ),
       ],
     ),
   );
 
-  Widget _tab(
-    IconData? icon,
-    String label,
-    VoidCallback onTap, {
-    bool bright = false,
-    int badge = 0,
-  }) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(8),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: Colors.white70),
-            const SizedBox(width: 5),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: bright ? 0.96 : 0.6),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (badge > 0) ...[
-            const SizedBox(width: 6),
-            Container(
-              width: 16,
-              height: 16,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xffe0314b),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '$badge',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
+  Widget _search() => Container(
+    constraints: const BoxConstraints(minWidth: 160, maxWidth: 400),
+    decoration: BoxDecoration(
+      color: const Color(0xff251731),
+      border: Border.all(color: const Color(0xff553364)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: TextField(
+      key: const Key('home-search'),
+      controller: widget.search,
+      focusNode: _searchFocus,
+      style: const TextStyle(fontSize: 15, color: Colors.white),
+      decoration: InputDecoration(
+        hintText: 'Kişi, sohbet veya grup ara',
+        hintStyle: const TextStyle(color: homeMuted, fontSize: 14),
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: homeMuted,
+          size: 20,
+        ),
+        suffixIcon: _query.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    'Ctrl K',
+                    style: TextStyle(fontSize: 12, color: homeMuted),
+                  ),
                 ),
+              )
+            : IconButton(
+                tooltip: 'Aramayı temizle',
+                onPressed: widget.search.clear,
+                icon: const Icon(Icons.close, size: 16, color: homeMuted),
               ),
-            ),
-          ],
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 13),
+      ),
+    ),
+  );
+
+  Widget _rail() => Container(
+    width: 72,
+    decoration: const BoxDecoration(
+      color: Color(0xff100919),
+      border: Border(right: BorderSide(color: homeBorder)),
+    ),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(8, 16, 7, 8),
+      child: Column(
+        children: [
+          _nav(
+            HomeDestination.home,
+            'Ana sayfa',
+            widget.onHome ??
+                () => _contentScroll.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                ),
+            selected: widget.destination == HomeDestination.home,
+          ),
+          _nav(
+            HomeDestination.chats,
+            'Sohbetler',
+            widget.onChats,
+            selected: widget.destination == HomeDestination.chats,
+          ),
+          _nav(
+            HomeDestination.friends,
+            'Arkadaşlar',
+            () => widget.onFriends('all'),
+            selected: widget.destination == HomeDestination.friends,
+          ),
+          _nav(
+            HomeDestination.groups,
+            'Gruplar',
+            widget.onGroups,
+            selected: widget.destination == HomeDestination.groups,
+          ),
         ],
       ),
     ),
   );
 
-  Widget _addFriend() => Material(
-    color: const Color(0xff8a46e6),
-    borderRadius: BorderRadius.circular(7),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(7),
-      onTap: () => view.onFriends('all'),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        child: Text(
-          'Arkadaş Ekle',
-          style: TextStyle(
+  Widget _nav(
+    HomeDestination destination,
+    String label,
+    VoidCallback onTap, {
+    bool selected = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Tooltip(
+      message: label,
+      preferBelow: false,
+      child: Semantics(
+        label: label,
+        button: true,
+        selected: selected,
+        child: SizedBox.square(
+          dimension: 56,
+          child: Material(
+            color: selected ? const Color(0xff4b1b73) : Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: selected ? const Color(0xff8c39c9) : Colors.transparent,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              hoverColor: const Color(0xff30203f),
+              child: Center(
+                child: HomeNavigationIcon(destination, selected: selected),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _content() {
+    final people = widget.vm
+        .friends(widget.me.id)
+        .where((p) => _matches('${p.name} ${p.tag}'))
+        .toList();
+    final active = widget.vm.conversations
+        .where((c) => c.id == widget.call?.active?.conversationId)
+        .firstOrNull;
+    return Scrollbar(
+      controller: _contentScroll,
+      child: SingleChildScrollView(
+        controller: _contentScroll,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.vm.error != null) ...[
+              HomeEmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: widget.vm.error!,
+                message: 'Bağlantını kontrol edip yeniden deneyebilirsin.',
+                action: 'Yeniden dene',
+                onAction: widget.vm.refresh,
+              ),
+              const SizedBox(height: 16),
+            ],
+            HomeWelcomeCard(
+              name: widget.me.name,
+              onNewConversation: widget.onNewConversation,
+              onAddFriend: () => widget.onFriends('add'),
+            ),
+            const SizedBox(height: 16),
+            Align(alignment: Alignment.centerLeft, child: _search()),
+            if (active != null) ...[
+              const SizedBox(height: 14),
+              HomePanel(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.graphic_eq_rounded,
+                      color: Color(0xffd7a4ff),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Görüşmen devam ediyor',
+                        style: TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => widget.onOpen(active),
+                      child: const Text('Görüşmeye dön'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
+            if (people.isEmpty)
+              HomeEmptyState(
+                icon: Icons.people_outline_rounded,
+                title: _query.isEmpty
+                    ? 'İlk arkadaşını ekle'
+                    : 'Kişi bulunamadı',
+                message: _query.isEmpty
+                    ? 'Arkadaşların burada profil fotoğraflarıyla görünecek.'
+                    : 'Başka bir ad veya etiketle aramayı dene.',
+                action: _query.isEmpty ? 'Arkadaş ekle' : 'Aramayı temizle',
+                onAction: _query.isEmpty
+                    ? () => widget.onFriends('add')
+                    : widget.search.clear,
+              )
+            else
+              LayoutBuilder(
+                builder: (context, box) {
+                  final columns = ((box.maxWidth + 16) / 192).floor().clamp(
+                    1,
+                    12,
+                  );
+                  final width = (box.maxWidth - (columns - 1) * 16) / columns;
+                  return Wrap(
+                    key: const Key('home-people-grid'),
+                    spacing: 16,
+                    runSpacing: 22,
+                    children: [
+                      for (final person in people)
+                        SizedBox(
+                          width: width,
+                          child: _personTile(person, width),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _personTile(Person person, double width) {
+    final avatarSize = (width * .7).clamp(72.0, 128.0);
+    return Column(
+      key: ValueKey('home-person-${person.id}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: '${person.name} profilini aç',
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => widget.onPerson(person),
+              customBorder: const CircleBorder(),
+              child: ClipOval(
+                child: Avatar(person: person, size: avatarSize),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Tooltip(
+          message: '${person.name} kişisine mesaj gönder',
+          child: TextButton(
+            onPressed: () => widget.onMessage(person),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              minimumSize: const Size(0, 36),
+              foregroundColor: Colors.white,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (person.verified) ...[
+                  const Tooltip(
+                    message: 'Onaylı hesap',
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 18,
+                            color: Color(0xff9454ff),
+                          ),
+                          Icon(
+                            Icons.check_rounded,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Flexible(
+                  child: Text(
+                    person.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _personAvatar(Person person, double size) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Avatar(person: person, size: size),
+      Positioned(
+        right: 0,
+        bottom: 0,
+        child: Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: _presenceColor(widget.vm.presenceFor(person.id)),
+            shape: BoxShape.circle,
+            border: Border.all(color: homePanel, width: 1.5),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _panelHeading(
+    String title, {
+    required VoidCallback onSearch,
+    required VoidCallback onAdd,
+    required String addTooltip,
+  }) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: '$title içinde ara',
+          onPressed: onSearch,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.search_rounded, color: homeMuted, size: 18),
+        ),
+        IconButton(
+          tooltip: addTooltip,
+          onPressed: onAdd,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(
+            Icons.add_rounded,
+            color: Color(0xffdfb7ff),
+            size: 21,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _conversations() {
+    final matches = widget.vm.conversations
+        .where(
+          (c) => _matches(
+            '${c.title(widget.me.id)} ${c.members.map((p) => p.tag).join(' ')}',
+          ),
+        )
+        .toList();
+    final direct = matches.where((c) => c.kind == 'direct').toList();
+    final groups = matches.where((c) => c.kind == 'group').toList();
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xff160c23),
+        border: Border(left: BorderSide(color: homeBorder)),
+      ),
+      child: Column(
+        children: [
+          _panelHeading(
+            'Sohbetlerin',
+            onSearch: _searchFocus.requestFocus,
+            onAdd: widget.onNewConversation,
+            addTooltip: 'Yeni sohbet oluştur',
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: homeBorder),
+          ),
+          Expanded(
+            flex: 4,
+            child: Scrollbar(
+              controller: _chatScroll,
+              child: ListView(
+                controller: _chatScroll,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                children: [
+                  if (direct.isEmpty)
+                    _sideEmpty(
+                      _query.isEmpty
+                          ? 'Henüz sohbetin yok. Yeni bir sohbet başlat.'
+                          : 'Aramanla eşleşen sohbet yok.',
+                    ),
+                  for (final c in direct) _conversation(c),
+                ],
+              ),
+            ),
+          ),
+          _panelHeading(
+            'Grupların',
+            onSearch: _searchFocus.requestFocus,
+            onAdd: widget.onGroups,
+            addTooltip: 'Grupları aç',
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: homeBorder),
+          ),
+          Expanded(
+            flex: 3,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              children: [
+                if (groups.isEmpty) ...[
+                  _sideEmpty(
+                    _query.isEmpty
+                        ? 'Birlikte konuşacak bir yer aç'
+                        : 'Aramanla eşleşen grup yok.',
+                  ),
+                  if (_query.isEmpty)
+                    TextButton(
+                      onPressed: widget.onGroups,
+                      child: const Text('Grupları aç'),
+                    ),
+                ],
+                for (final c in groups) _conversation(c),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: widget.onInvite,
+                icon: const Icon(Icons.link_rounded, size: 16),
+                label: const Text(
+                  'Davet koduyla katıl',
+                  style: TextStyle(fontSize: 12),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor: homePanel,
+                  foregroundColor: const Color(0xffd6b0ff),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: _account(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sideEmpty(String message) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Text(
+      message,
+      style: const TextStyle(color: homeMuted, fontSize: 12, height: 1.5),
+    ),
+  );
+
+  Widget _conversation(Conversation conversation) {
+    final person = conversation.members
+        .where((p) => p.id != widget.me.id)
+        .firstOrNull;
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        key: ValueKey('home-conversation-${conversation.id}'),
+        dense: true,
+        minLeadingWidth: 32,
+        horizontalTitleGap: 9,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        leading: conversation.kind == 'group'
+            ? GroupAvatar(group: conversation, size: 32)
+            : person == null
+            ? const Icon(Icons.chat_bubble_outline, color: homeMuted)
+            : _personAvatar(person, 32),
+        title: Text(
+          conversation.title(widget.me.id),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 13,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Text(
+          conversation.kind == 'group'
+              ? '${conversation.members.length} üye'
+              : person == null
+              ? 'Özel sohbet'
+              : widget.vm.presenceFor(person.id).label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: homeMuted, fontSize: 11),
+        ),
+        onTap: () => widget.onOpen(conversation),
+      ),
+    );
+  }
+
+  Widget _statusMenu() => PopupMenuButton<UserPresence>(
+    tooltip: 'Durumunu değiştir',
+    enabled: !widget.vm.statusBusy,
+    onSelected: widget.vm.setStatus,
+    itemBuilder: (_) => [
+      for (final status in UserPresence.values.where(
+        (s) => s != UserPresence.offline,
+      ))
+        CheckedPopupMenuItem(
+          value: status,
+          checked: widget.vm.preferredStatus == status,
+          child: Text(status.label),
+        ),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.circle,
+            size: 7,
+            color: _presenceColor(widget.vm.effectiveStatus),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              widget.vm.effectiveStatus.label,
+              style: const TextStyle(fontSize: 11, color: Color(0xffe0d0ed)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 15,
+            color: homeMuted,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _account() {
+    final call = widget.call;
+    final canControl = call?.active != null && call?.phase == 'connected';
+    final inCall = call?.active != null;
+    return HomeProfilePanel(
+      person: widget.me,
+      onProfile: widget.onProfile,
+      status: _statusMenu(),
+      showControlsAlways: inCall,
+      settingsAction: Tooltip(
+        message: 'Ayarlar',
+        child: IconButton.filled(
+          onPressed: widget.onSettings,
+          icon: const Icon(
+            Icons.settings_outlined,
+            size: 19,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor: const Color(0xcc291438),
+            foregroundColor: const Color(0xffe2cef1),
+            fixedSize: const Size(32, 32),
+            minimumSize: const Size(32, 32),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+      ),
+      controls: [
+        _accountButton(
+          'Mikrofon',
+          tooltip: canControl
+              ? call!.microphone
+                    ? 'Mikrofonu kapat'
+                    : 'Mikrofonu aç'
+              : 'Ses ayarları',
+          icon: !canControl || call!.microphone
+              ? Icons.mic_none_rounded
+              : Icons.mic_off_outlined,
+          onTap: canControl ? call!.toggleMicrophone : widget.onVoiceSettings,
+        ),
+        _accountButton(
+          'Kulaklık',
+          tooltip: canControl
+              ? call!.deafened
+                    ? 'Sesi aç'
+                    : 'Sesi kapat'
+              : 'Ayarları aç',
+          icon: call?.deafened == true
+              ? Icons.headset_off_outlined
+              : Icons.headphones_outlined,
+          onTap: canControl ? call!.toggleDeafened : widget.onVoiceSettings,
+        ),
+      ],
+    );
+  }
+
+  Widget _accountButton(
+    String label, {
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool accent = false,
+  }) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: accent ? const Color(0xff42275c) : const Color(0xff30213f),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: accent ? const Color(0xff805597) : const Color(0xff493257),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 21, color: const Color(0xffe2cef1)),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: Color(0xffcebedd)),
+              ),
+            ],
           ),
         ),
       ),
@@ -556,191 +913,9 @@ class _TopBar extends StatelessWidget {
   );
 }
 
-class _Welcome extends StatelessWidget {
-  const _Welcome({required this.view});
-
-  final ModernHomeView view;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: _card,
-      borderRadius: BorderRadius.circular(64),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.35),
-          blurRadius: 30,
-          offset: const Offset(0, 12),
-        ),
-      ],
-    ),
-    child: Stack(
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 36,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              const Text(
-                'HOŞGELDİN',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 46,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(width: 26),
-              Flexible(
-                child: Text(
-                  view.me.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xff7040dc),
-                    fontSize: 50,
-                    fontWeight: FontWeight.w800,
-                    fontStyle: FontStyle.italic,
-                    letterSpacing: -0.5,
-                    shadows: [Shadow(color: Color(0x667040dc), blurRadius: 14)],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Positioned(
-          left: 0,
-          right: 0,
-          top: 106,
-          height: 118,
-          child: HomeHands(),
-        ),
-        Positioned(
-          left: 235,
-          top: 257,
-          width: 182,
-          height: 46,
-          child: HomePillButton(label: 'ANA SAYFA', filled: true, onTap: () {}),
-        ),
-        Positioned(
-          left: 460,
-          top: 257,
-          width: 182,
-          height: 46,
-          child: HomePillButton(
-            label: 'ÖZELLİKLER',
-            filled: false,
-            onTap: view.onFeatures,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _OnlineList extends StatelessWidget {
-  const _OnlineList({required this.view});
-
-  final ModernHomeView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final friends = <Person>[
-      for (final r in view.vm.relationships)
-        if (r.state == 'accepted')
-          if (view.vm.online.contains(
-            r.from.id == view.me.id ? r.to.id : r.from.id,
-          ))
-            r.from.id == view.me.id ? r.to : r.from,
-    ];
-    if (friends.isEmpty) {
-      return const HomeEmptyNote('Şu an çevrimiçi arkadaşın yok.');
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final p in friends.take(3))
-          InkWell(
-            onTap: () => view.onPerson(p),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Avatar(person: p, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      p.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                    ),
-                  ),
-                  const Icon(Icons.circle, size: 9, color: Color(0xff22c55e)),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _RecentList extends StatelessWidget {
-  const _RecentList({required this.view});
-
-  final ModernHomeView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final q = view.search.text.trim().toLowerCase();
-    final list = view.vm.conversations
-        .where(
-          (c) => q.isEmpty || c.title(view.me.id).toLowerCase().contains(q),
-        )
-        .take(3)
-        .toList();
-    if (list.isEmpty) {
-      return HomeEmptyNote(
-        q.isEmpty ? 'Henüz sohbet yok.' : 'Sonuç bulunamadı.',
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final c in list)
-          InkWell(
-            onTap: () => view.onOpen(c),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    c.kind == 'group'
-                        ? Icons.groups_rounded
-                        : Icons.chat_bubble_outline_rounded,
-                    size: 16,
-                    color: Colors.white70,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      c.title(view.me.id),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
+Color _presenceColor(UserPresence status) => switch (status) {
+  UserPresence.online => const Color(0xff35d78e),
+  UserPresence.idle => const Color(0xffe3b64e),
+  UserPresence.dnd => const Color(0xffee617a),
+  UserPresence.invisible || UserPresence.offline => const Color(0xff898296),
+};

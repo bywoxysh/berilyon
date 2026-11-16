@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/ui/core/splash_effects.dart';
-import 'package:qubecord_flutter/ui/core/splash_view.dart';
+import 'package:berilyon_flutter/ui/core/splash_effects.dart';
+import 'package:berilyon_flutter/ui/core/splash_view.dart';
 
 void main() {
   testWidgets('splash shows the background and a spinning ring', (
@@ -43,7 +43,7 @@ void main() {
       MaterialApp(home: SplashView(failed: true, onRetry: () => retried++)),
     );
     expect(find.byType(RotationTransition), findsNothing);
-    expect(find.text('QubeCord’a bağlanılamadı.'), findsOneWidget);
+    expect(find.text('Berilyon’a bağlanılamadı.'), findsOneWidget);
     await tester.tap(find.text('Yeniden dene'));
     await tester.pumpAndSettle();
     expect(retried, 1);

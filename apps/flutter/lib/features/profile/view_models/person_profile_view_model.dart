@@ -39,6 +39,23 @@ class PersonProfileViewModel extends ChangeNotifier {
 
   Future<void> copyTag() => _copy(_person.tag, 'Etiket kopyalandı.');
   Future<void> copyId() => _copy(_person.id, 'Kullanıcı ID’si kopyalandı.');
+
+  Future<void> block() async {
+    if (_busy) return;
+    _busy = true;
+    _error = null;
+    _notify();
+    try {
+      await _repository.blockPerson(_person.id);
+      if (_alive) _notice = '${_person.name} engellendi.';
+    } catch (e) {
+      if (_alive) _error = readableProblem(e);
+    } finally {
+      _busy = false;
+      _notify();
+    }
+  }
+
   Future<void> _copy(String value, String notice) async {
     _notice = null;
     try {

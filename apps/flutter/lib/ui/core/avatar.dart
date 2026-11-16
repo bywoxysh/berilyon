@@ -6,7 +6,7 @@ import '../../data/models/app_preferences.dart';
 import '../../data/models/person.dart';
 import 'bounded_memory_image.dart';
 import 'data_image.dart';
-import 'theme/qube_style.dart';
+import 'theme/berilyon_style.dart';
 import 'person_context_menu.dart';
 
 class Avatar extends StatefulWidget {
@@ -57,7 +57,7 @@ class _AvatarState extends State<Avatar> {
       child: Semantics(
         label: name,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(switch (QubeStyle.of(
+          borderRadius: BorderRadius.circular(switch (BerilyonStyle.of(
             context,
           ).avatarShape) {
             AvatarShape.circle => widget.size / 2,

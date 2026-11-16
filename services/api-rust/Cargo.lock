@@ -1276,7 +1276,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "qubecord-api"
+name = "berilyon-api"
 version = "0.1.0"
 dependencies = [
  "axum",

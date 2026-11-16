@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/repositories/preferences_repository.dart';
-import 'package:qubecord_flutter/data/services/preferences_service.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/repositories/preferences_repository.dart';
+import 'package:berilyon_flutter/data/services/preferences_service.dart';
 import 'support/fake_preferences.dart';
-import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
-import 'package:qubecord_flutter/data/services/media/livekit_media_service.dart';
-import 'package:qubecord_flutter/data/services/media/noise/voice_filter.dart';
+import 'package:berilyon_flutter/features/settings/view_models/preferences_view_model.dart';
+import 'package:berilyon_flutter/data/services/media/livekit_media_service.dart';
+import 'package:berilyon_flutter/data/services/media/noise/voice_filter.dart';
 
 import 'support/fakes.dart';
 

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/services/media/livekit_media_service.dart';
-import 'package:qubecord_flutter/data/services/media/noise/microphone_control.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/services/media/livekit_media_service.dart';
+import 'package:berilyon_flutter/data/services/media/noise/microphone_control.dart';
 
 class _Track extends Fake implements LocalAudioTrack {
   final List<String> actions;
