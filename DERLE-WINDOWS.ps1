@@ -87,12 +87,12 @@ function Ensure-InnoSetup {
 }
 
 function Get-VisualStudioInstances {
-    param([string[]] $Requires = @(), [switch] $All)
+    param([string[]] $Requires = @(), [switch] $All, [string] $Version = '[17.0,18.0)')
     # VS ships vswhere at this fixed location, including for custom product
     # install paths. The downstream packager uses the same locator.
     $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     if (-not (Test-Path -LiteralPath $where -PathType Leaf)) { return }
-    $arguments = @('-products', '*', '-version', '[17.0,18.0)', '-format', 'json', '-nologo')
+    $arguments = @('-products', '*', '-version', $Version, '-format', 'json', '-nologo')
     # Default vswhere queries hide incomplete installations. They must remain
     # visible for component installation, but cannot pass the readiness check.
     if ($All) { $arguments += '-all' }
@@ -106,6 +106,57 @@ function Get-VisualStudioInstances {
 function Get-VisualStudioComponents {
     return @('Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
         'Microsoft.VisualStudio.Component.VC.ATL', 'Microsoft.VisualStudio.Component.VC.CMake.Project')
+}
+
+function Get-FlutterVisualStudio {
+    # Flutter 3.44.7 prefers a stable full IDE with NativeDesktop, then stable
+    # Build Tools with VCTools. It does not require ATL when choosing an IDE.
+    # Check the same instance, even if another installation already has ATL.
+    foreach ($workload in @('Microsoft.VisualStudio.Workload.NativeDesktop', 'Microsoft.VisualStudio.Workload.VCTools')) {
+        $requirements = @($workload, 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+            'Microsoft.VisualStudio.Component.VC.CMake.Project')
+        $instances = @(Get-VisualStudioInstances -Version '16.0' -Requires $requirements)
+        if ($instances.Count -gt 0) { return $instances[0] }
+    }
+    return $null
+}
+
+function Get-VisualStudioToolsetVersion {
+    param($Instance)
+    $file = Join-Path $Instance.installationPath 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt'
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
+    $version = (Get-Content -LiteralPath $file -Raw).Trim()
+    if ($version -notmatch '^14\.\d+\.\d+(\.\d+)?$') { return $null }
+    return $version
+}
+
+function Test-VisualStudioAtlFiles {
+    param($Instance)
+    $version = Get-VisualStudioToolsetVersion -Instance $Instance
+    if (-not $version) {
+        Write-Host ("MSVC varsayilan arac surumu okunamadi: " + $Instance.installationPath)
+        return $false
+    }
+    Write-Host ("Secilen Visual Studio: " + $Instance.installationPath)
+    Write-Host "MSVC arac surumu: $version"
+    $root = Join-Path $Instance.installationPath "VC/Tools/MSVC/$version/atlmfc"
+    $valid = $true
+    foreach ($file in @('include/atlstr.h', 'include/atlbase.h', 'lib/x64/atls.lib')) {
+        $path = Join-Path $root $file
+        $present = Test-Path -LiteralPath $path -PathType Leaf
+        Write-Host ("ATL dosyasi mevcut: {0} - {1}" -f $present, $path)
+        if (-not $present) { $valid = $false }
+    }
+    return $valid
+}
+
+function Get-ReadyVisualStudio {
+    $preferred = Get-FlutterVisualStudio
+    if (-not $preferred) { return $null }
+    $matches = @(Get-VisualStudioInstances -Version '16.0' -Requires @(Get-VisualStudioComponents) |
+        Where-Object { $_.installationPath -eq $preferred.installationPath })
+    if ($matches.Count -eq 0 -or -not (Test-VisualStudioAtlFiles -Instance $preferred)) { return $null }
+    return $preferred
 }
 
 function Write-VisualStudioStatus {
@@ -123,7 +174,7 @@ function Write-VisualStudioStatus {
         if ($property) { Write-Host ("{0}: {1}" -f $name, $property.Value) }
     }
     foreach ($component in @(Get-VisualStudioComponents)) {
-        $matches = @(Get-VisualStudioInstances -All -Requires @($component) |
+        $matches = @(Get-VisualStudioInstances -All -Version '16.0' -Requires @($component) |
             Where-Object { $_.installationPath -eq $Instance.installationPath })
         $state = 'EKSIK'
         if ($matches.Count -gt 0) { $state = 'kayitli' }
@@ -143,16 +194,17 @@ function Assert-VisualStudioRestart {
 
 function Ensure-VisualStudio {
     $required = @(Get-VisualStudioComponents)
-    $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+    $complete = Get-ReadyVisualStudio
     if ($complete) {
         Assert-VisualStudioRestart -Instance $complete
         Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
         return [string]$complete.installationPath
     }
-    $existing = Get-VisualStudioInstances -All | Select-Object -First 1
+    $existing = Get-FlutterVisualStudio
+    if (-not $existing) { $existing = Get-VisualStudioInstances -All | Select-Object -First 1 }
     if (-not $existing) {
         Install-Tool -Id 'Microsoft.VisualStudio.2022.BuildTools' -Override '--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.VC.ATL --add Microsoft.VisualStudio.Component.VC.CMake.Project'
-        $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+        $complete = Get-ReadyVisualStudio
         if ($complete) {
             Assert-VisualStudioRestart -Instance $complete
             Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
@@ -176,11 +228,17 @@ function Ensure-VisualStudio {
         $workload = 'Microsoft.VisualStudio.Workload.VCTools'
     }
     $channel = $existing.channelId
-    if ($channel -notmatch '^VisualStudio\.17\.[A-Za-z0-9.]+$') {
+    if ($channel -notmatch '^VisualStudio\.(17|18)\.[A-Za-z0-9.]+$') {
         throw "Visual Studio 2022 kurulum kanali dogrulanamadi: $channel"
     }
     $arguments = 'modify --installPath "{0}" --channelId {1} --add {2} --includeRecommended' -f $existing.installationPath, $channel, $workload
     foreach ($component in $required) { $arguments += " --add $component" }
+    # The versioned ATL ID explicitly targets the VS 2022 17.14 v143
+    # toolset when generic ATL registration exists but its files are missing.
+    $toolset = Get-VisualStudioToolsetVersion -Instance $existing
+    if ($toolset -like '14.44.*') {
+        $arguments += ' --add Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL'
+    }
     $arguments += ' --passive --norestart'
     Write-Host 'Visual Studio mevcut kurulumuna eksik C++, Windows SDK, ATL ve CMake bilesenleri ekleniyor. Indirme uzun surebilir.'
     # setup.exe does not accept --wait. Start-Process waits for it and its
@@ -190,10 +248,10 @@ function Ensure-VisualStudio {
     if ($process.ExitCode -in @(3010, 1641)) { throw 'Windows yeniden baslatilmali. Sonra DERLE-WINDOWS.cmd dosyasini tekrar acin.' }
     if ($process.ExitCode -in @(1618, 1001)) { throw 'Baska bir kurulum calisiyor. Visual Studio Installer isleminin bitmesini bekleyip DERLE-WINDOWS.cmd dosyasini tekrar acin.' }
     if ($process.ExitCode -ne 0) { throw "Visual Studio bilesen kurulumu durdu (kod $($process.ExitCode)). Ayrintilar Windows gecici klasorundeki dd_setup gunluklerindedir." }
-    $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+    $complete = Get-ReadyVisualStudio
     if (-not $complete) {
-        Write-VisualStudioStatus -Instance (Get-VisualStudioInstances -All | Select-Object -First 1)
-        throw 'Visual Studio 2022 bilesen ekleme tamamlandi ancak C++, ATL veya CMake hala dogrulanamadi. Yukaridaki tanilamayi paylasin. Derlemeye gecilmedi.'
+        Write-VisualStudioStatus -Instance $existing
+        throw 'Visual Studio 2022 bilesen ekleme tamamlandi ancak C++, ATL/CMake kaydi veya ATL dosyalari hala dogrulanamadi. Yukaridaki tanilamayi paylasin. Derlemeye gecilmedi.'
     }
     Assert-VisualStudioRestart -Instance $complete
     Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
@@ -257,7 +315,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: VS-onarim-2'
+    Write-Host 'Yerel baslatici: ATL-dosya-3'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
@@ -265,6 +323,9 @@ function Start-LocalBuild {
     if (-not (Get-Command pwsh.exe -ErrorAction SilentlyContinue)) { Install-Tool -Id 'Microsoft.PowerShell' }
     $iscc = Ensure-InnoSetup
     $visualStudio = Ensure-VisualStudio
+    # Flutter chooses the generator version; CMake must use the same verified
+    # instance rather than picking a different IDE without ATL.
+    $env:CMAKE_GENERATOR_INSTANCE = $visualStudio
     $env:Path = (Join-Path $visualStudio 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin') + ';' + $env:Path
     $tools = Join-Path $env:LOCALAPPDATA 'BerilyonBuildTools'
     New-Item -ItemType Directory -Path $tools -Force | Out-Null
@@ -272,7 +333,7 @@ function Start-LocalBuild {
     $powershell = (Get-Command pwsh.exe -ErrorAction Stop).Source
     $build = Join-Path $repo 'scripts/build-flutter-windows.ps1'
     Write-Host 'Hazirlik tamamlandi. Flutter testleri, Windows derlemesi ve native DSP testleri calisacak.'
-    & $powershell -NoProfile -ExecutionPolicy Bypass -File $build -Flutter $flutter -Iscc $iscc -WithoutAutomaticUpdates
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File $build -Flutter $flutter -Iscc $iscc -WithoutAutomaticUpdates | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Windows derlemesi tamamlanamadi (kod $LASTEXITCODE). Gunluk dosyasini paylasin." }
     $installer = Get-VerifiedInstaller -Output $output
     Write-Host 'BASARILI: +58 Windows test kurulum dosyasi olustu.' -ForegroundColor Green

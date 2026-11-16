@@ -13,7 +13,9 @@ Derlemede Git, PowerShell 7, Inno Setup 6, Visual Studio 2022 C++/ATL/CMake ve
 sabit Flutter 3.44.7 kullanilir. Eksik araclar winget ile hazirlanir.
 Visual Studio varsa yeniden kurulmaz; eksik C++/ATL/CMake bilesenleri mevcut
 kuruluma eklenir. Ilk kurulum eksik kalirsa ayni calistirmada bir kez denenir.
-Bilesenler dogrulanmadan Flutter derlemesine gecilmez.
+Flutter'in sectigi Visual Studio ve varsayilan MSVC surumu kullanilir.
+ATL kurulum kaydina ek olarak atlstr.h, atlbase.h ve x64 atls.lib dosyalari
+gercek konumlarinda dogrulanir. Dosyalar eksikse derlemeye gecilmez.
 Araclarin kendi kurulum/lisans kosullari gecerlidir. Flutter resmi GitHub
 kaynagindan 3.44.7 etiketiyle alinir ve kaynak commit'i dogrulanir.
 

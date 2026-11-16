@@ -139,16 +139,20 @@ try {
     $global:FakeVsInstallCount = 0; $global:FakeVsRepairCount = 0
     $global:FakeVsQueries = @(); $global:FakeVsRepairArguments = ''
     $global:FakeVsTemplate = [pscustomobject]@{
-        installationPath = 'C:\custom VS tools'
+        installationPath = (Join-Path $temporary 'custom VS tools')
         installationVersion = '17.14.36912.1'
         productId = 'Microsoft.VisualStudio.Product.BuildTools'
         channelId = 'VisualStudio.17.Release'
         isComplete = $false; isLaunchable = $false; isRebootRequired = $false
     }
     function Get-VisualStudioInstances {
-        param([string[]] $Requires = @(), [switch] $All)
+        param([string[]] $Requires = @(), [switch] $All, [string] $Version)
         $global:FakeVsQueries += [pscustomobject]@{All = [bool]$All; Requires = $Requires}
         if (-not $global:FakeVs) { return }
+        if ($Requires -contains 'Microsoft.VisualStudio.Workload.NativeDesktop' -and
+            $global:FakeVs.productId -eq 'Microsoft.VisualStudio.Product.BuildTools') { return }
+        if ($Requires -contains 'Microsoft.VisualStudio.Workload.VCTools' -and
+            $global:FakeVs.productId -ne 'Microsoft.VisualStudio.Product.BuildTools') { return }
         if ($All -or $global:FakeVsComplete) { return $global:FakeVs }
     }
     function Install-Tool {
@@ -161,6 +165,18 @@ try {
             $global:FakeVsComplete = $global:FakeVsInstallComplete
         }
     }
+    function Write-FakeAtlFiles {
+        param($Instance, [string] $Version = '14.44.35207')
+        $config = Join-Path $Instance.installationPath 'VC/Auxiliary/Build'
+        New-Item -ItemType Directory -Path $config -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $config 'Microsoft.VCToolsVersion.default.txt') -Value $Version
+        $root = Join-Path $Instance.installationPath "VC/Tools/MSVC/$Version/atlmfc"
+        foreach ($file in @('include/atlstr.h', 'include/atlbase.h', 'lib/x64/atls.lib')) {
+            $path = Join-Path $root $file
+            New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $path -Value 'synthetic ATL fixture'
+        }
+    }
     function Start-Process {
         param($FilePath, $ArgumentList, $WorkingDirectory, $Verb, [switch] $Wait, [switch] $PassThru)
         Assert-True ($FilePath.EndsWith('Microsoft Visual Studio/Installer/setup.exe')) 'Wrong VS maintenance installer.'
@@ -170,7 +186,10 @@ try {
         Assert-True (-not $ArgumentList.Contains('--force')) 'Other developer processes must not be force-closed.'
         $global:FakeVsRepairCount++
         $global:FakeVsRepairArguments = $ArgumentList
-        if ($global:FakeVsRepairCompletes -and $global:FakeVsRepairCode -eq 0) { $global:FakeVsComplete = $true }
+        if ($global:FakeVsRepairCompletes -and $global:FakeVsRepairCode -eq 0) {
+            $global:FakeVsComplete = $true
+            Write-FakeAtlFiles -Instance $global:FakeVs
+        }
         return [pscustomobject]@{ExitCode = $global:FakeVsRepairCode}
     }
     $oldProgramFiles = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)', 'Process')
@@ -180,6 +199,7 @@ try {
         New-Item -ItemType Directory -Path $setupDirectory -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $setupDirectory 'setup.exe') -Value 'synthetic setup fixture'
         $global:FakeVs = $global:FakeVsTemplate; $global:FakeVsComplete = $true
+        Write-FakeAtlFiles -Instance $global:FakeVs
         $result = @(Ensure-VisualStudio)
         Assert-True ($result.Count -eq 1 -and $result[0] -eq $global:FakeVs.installationPath) 'VS path must be a single clean string.'
         Assert-True ($global:FakeVsInstallCount -eq 0 -and $global:FakeVsRepairCount -eq 0) 'Complete installation was modified.'
@@ -188,7 +208,7 @@ try {
         $global:FakeVs = $null; $global:FakeVsComplete = $false
         Assert-True ((Ensure-VisualStudio) -eq $global:FakeVsTemplate.installationPath) 'First incomplete installation was not fixed in the same run.'
         Assert-True ($global:FakeVsInstallCount -eq 1 -and $global:FakeVsRepairCount -eq 1) 'Expected exactly one initial installation and one component addition.'
-        Assert-True ($global:FakeVsRepairArguments.Contains('--installPath "C:\custom VS tools"')) 'Custom installation path quoting lost.'
+        Assert-True ($global:FakeVsRepairArguments.Contains(('--installPath "{0}"' -f $global:FakeVsTemplate.installationPath))) 'Custom installation path quoting lost.'
         Assert-True ($global:FakeVsRepairArguments.Contains('--add Microsoft.VisualStudio.Workload.VCTools')) 'Build Tools custom directory selected the wrong workload.'
         Assert-True ($global:FakeVsRepairArguments.Contains('--channelId VisualStudio.17.Release')) 'Installation channel lost.'
         foreach ($component in @(Get-VisualStudioComponents)) {
@@ -218,10 +238,62 @@ try {
         $global:FakeVsRepairCode = 0; $global:FakeVsRepairCompletes = $true
         $global:FakeVs = $null; $global:FakeVsInstallRegisters = $false
         Assert-Throws { Ensure-VisualStudio } 'kurulumu kayitli degil'
+        $global:FakeVsTemplate.productId = 'Microsoft.VisualStudio.Product.BuildTools'
         $global:FakeVsInstallRegisters = $true; $global:FakeVsInstallComplete = $true
         $before = $global:FakeVsRepairCount
         Assert-True ((Ensure-VisualStudio) -eq $global:FakeVsTemplate.installationPath) 'Complete new installation was not accepted.'
         Assert-True ($global:FakeVsRepairCount -eq $before) 'Successful first installation unnecessarily modified.'
+        # Reproduce the actual C1083 failure: metadata claims ATL is installed,
+        # but the header for the DEFAULT compiler is absent. Another toolset's
+        # ATL must not hide the missing file or skip the component operation.
+        $before = $global:FakeVsRepairCount
+        $atl = Join-Path $global:FakeVs.installationPath 'VC/Tools/MSVC/14.44.35207/atlmfc'
+        Remove-Item -LiteralPath (Join-Path $atl 'include/atlstr.h')
+        Assert-True (-not (Test-VisualStudioAtlFiles -Instance $global:FakeVs)) 'Missing atlstr.h accepted from registration alone.'
+        Assert-True ($null -eq (Get-ReadyVisualStudio)) 'Incomplete ATL files passed readiness.'
+        Ensure-VisualStudio | Out-Null
+        Assert-True ($global:FakeVsRepairCount -eq $before + 1) 'Missing ATL file did not trigger component installation.'
+        Assert-True ($global:FakeVsRepairArguments.Contains('--add Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL')) 'Matching versioned ATL component not requested.'
+        $versionFile = Join-Path $global:FakeVs.installationPath 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt'
+        Set-Content -LiteralPath $versionFile -Value '14.43.00000'
+        Assert-True (-not (Test-VisualStudioAtlFiles -Instance $global:FakeVs)) 'ATL from another MSVC version was accepted.'
+        Set-Content -LiteralPath $versionFile -Value '../../unexpected'
+        Assert-True ($null -eq (Get-VisualStudioToolsetVersion -Instance $global:FakeVs)) 'Invalid MSVC version was used as a path.'
+        Write-FakeAtlFiles -Instance $global:FakeVs
+        Remove-Item -LiteralPath (Join-Path $atl 'lib/x64/atls.lib')
+        Assert-True (-not (Test-VisualStudioAtlFiles -Instance $global:FakeVs)) 'Missing x64 ATL library accepted.'
+        Write-FakeAtlFiles -Instance $global:FakeVs
+        # Flutter prefers a full IDE over Build Tools, even if only Build
+        # Tools has ATL. Never report the unrelated installation as ready.
+        $singleInstanceQuery = (Get-Item Function:Get-VisualStudioInstances).ScriptBlock
+        $global:FakeFullIde = [pscustomobject]@{
+            installationPath = (Join-Path $temporary 'full VS IDE')
+            installationVersion = '17.14.36912.1'
+            productId = 'Microsoft.VisualStudio.Product.Community'
+            channelId = 'VisualStudio.17.Release'
+        }
+        $global:FakeFullIdeAtl = $false
+        function Get-VisualStudioInstances {
+            param([string[]] $Requires = @(), [switch] $All, [string] $Version)
+            foreach ($instance in @($global:FakeVs, $global:FakeFullIde)) {
+                $buildTools = $instance.productId -eq 'Microsoft.VisualStudio.Product.BuildTools'
+                if ($Requires -contains 'Microsoft.VisualStudio.Workload.NativeDesktop' -and $buildTools) { continue }
+                if ($Requires -contains 'Microsoft.VisualStudio.Workload.VCTools' -and -not $buildTools) { continue }
+                if ($Requires -contains 'Microsoft.VisualStudio.Component.VC.ATL' -and -not $buildTools -and
+                    -not $global:FakeFullIdeAtl) { continue }
+                $instance
+            }
+        }
+        try {
+            Assert-True ((Get-FlutterVisualStudio).installationPath -eq $global:FakeFullIde.installationPath) 'Full IDE preference differs from Flutter.'
+            Assert-True ($null -eq (Get-ReadyVisualStudio)) 'ATL in another IDE incorrectly passed readiness.'
+            $global:FakeFullIdeAtl = $true
+            Assert-True ($null -eq (Get-ReadyVisualStudio)) 'ATL registration without files in preferred IDE was accepted.'
+            Write-FakeAtlFiles -Instance $global:FakeFullIde
+            Assert-True ((Get-ReadyVisualStudio).installationPath -eq $global:FakeFullIde.installationPath) 'Preferred IDE with usable ATL was not accepted.'
+        } finally {
+            Set-Item Function:Get-VisualStudioInstances -Value $singleInstanceQuery
+        }
     } finally {
         [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
     }
@@ -229,4 +301,4 @@ try {
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations.'
