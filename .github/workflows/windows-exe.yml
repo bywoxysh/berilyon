@@ -95,15 +95,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TEST_COMMIT: ${{ github.sha }}
-          TEST_TAG: test-berilyon-client-0.1.1-51-${{ github.run_id }}
         run: |
           $buildDir = Get-ChildItem 'dist-release/flutter/windows/preview' -Directory | Select-Object -First 1
           if (-not $buildDir) { throw 'No build output directory found.' }
           $output = $buildDir.FullName
           $assets = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object { $_.FullName })
           if ($assets.Count -lt 1) { throw 'No release assets found.' }
-          gh release create $env:TEST_TAG @assets --target $env:TEST_COMMIT --title 'Berilyon test installer — 0.1.1+51' --prerelease --latest=false
+          $rawVer = (Get-Content apps/flutter/pubspec.yaml | Select-String '^version:\s*(.+)').Matches.Groups[1].Value.Trim()
+          $slug = $rawVer.Replace('+', '-')
+          $tag = "test-berilyon-client-$slug-$($env:GITHUB_RUN_ID)"
+          gh release create $tag @assets --target $env:TEST_COMMIT --title "Berilyon test installer — $rawVer" --prerelease --latest=false
           if ($LASTEXITCODE -ne 0) { throw 'Private test release creation failed.' }
-          $url = gh release view $env:TEST_TAG --json url --jq .url
+          $url = gh release view $tag --json url --jq .url
           "Private test download: $url" >> $env:GITHUB_STEP_SUMMARY
           Write-Host "Private test download: $url"
