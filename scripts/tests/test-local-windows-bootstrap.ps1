@@ -19,6 +19,7 @@ if ($env:OS -ne 'Windows_NT') {
     Assert-Throws { Start-LocalBuild } 'Windows 11 x64'
 }
 $global:FakeExit = 0; $global:FakeMissing = $false; $global:FakeArguments = @()
+$global:FakeInnoCommand = $null; $global:FakeCreateCompiler = $null; $global:FakeInstallCount = 0
 $global:FakeRevision = '84fc5cbb223bc12f83d65b647ff8a56caf779ffd'
 function Get-Command {
     param([string] $Name, $ErrorAction)
@@ -26,11 +27,16 @@ function Get-Command {
         if ($global:FakeMissing) { return $null }
         return [pscustomobject]@{Source = 'Invoke-FakeWinget'}
     }
+    if ($Name -eq 'ISCC.exe') { return $global:FakeInnoCommand }
     if ($Name -eq 'git.exe') { return [pscustomobject]@{Source = 'Invoke-FakeGit'} }
     throw "Unexpected command lookup: $Name"
 }
 function Invoke-FakeWinget {
+    $global:FakeInstallCount++
     $global:FakeArguments = @($args)
+    if ($global:FakeExit -eq 0 -and $global:FakeCreateCompiler) {
+        Set-Content -LiteralPath $global:FakeCreateCompiler -Value 'synthetic Inno compiler fixture'
+    }
     $global:LASTEXITCODE = $global:FakeExit
     Write-Output 'Fake installer output is displayed, not returned as a tool path.'
 }
@@ -70,6 +76,57 @@ try {
     $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -LiteralPath $checksum -Value ($hash + '  ' + (Split-Path $installer -Leaf))
     Assert-True ((Get-VerifiedInstaller -Output $output) -eq $installer) 'Verified installer path not returned.'
+    # Verify all candidate roots, including user installs and custom registry
+    # paths. Registry reads are fake; no host registry or tool install is used.
+    $savedEnvironment = @{}
+    foreach ($variable in @('ProgramFiles(x86)', 'ProgramFiles', 'ProgramW6432', 'LOCALAPPDATA')) {
+        $savedEnvironment[$variable] = [Environment]::GetEnvironmentVariable($variable, 'Process')
+        [Environment]::SetEnvironmentVariable($variable, (Join-Path $temporary $variable), 'Process')
+    }
+    $global:FakeRegistryLocation = Join-Path $temporary 'custom registry installation'
+    function Get-ItemProperty {
+        param($Path, $ErrorAction)
+        return @(
+            [pscustomobject]@{InstallLocation = $global:FakeRegistryLocation; DisplayVersion = '6.5.3'},
+            [pscustomobject]@{InstallLocation = 'wrong major'; DisplayVersion = '7.0.0'},
+            [pscustomobject]@{DisplayVersion = '6.5.3'}
+        )
+    }
+    try {
+        $directories = @(Get-InnoSetupDirectories)
+        foreach ($variable in @('ProgramFiles(x86)', 'ProgramFiles', 'ProgramW6432')) {
+            $expectedDirectory = Join-Path ([Environment]::GetEnvironmentVariable($variable, 'Process')) 'Inno Setup 6'
+            Assert-True ($directories -contains $expectedDirectory) "Missing install root: $variable"
+        }
+        $userDirectory = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6'
+        Assert-True ($directories -contains $userDirectory) 'Per-user Inno directory not searched.'
+        Assert-True ($directories -contains $global:FakeRegistryLocation) 'Custom registry install location lost.'
+        Assert-True (-not ($directories -contains 'wrong major')) 'Wrong major version from registry accepted.'
+    } finally {
+        foreach ($variable in $savedEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($variable, $savedEnvironment[$variable], 'Process')
+        }
+    }
+    # Installation succeeds in a different directory than the legacy x86 path:
+    # Ensure-InnoSetup must rediscover it, then avoid reinstalling on retry.
+    $global:FakeInnoDirectories = @((Join-Path $temporary 'legacy missing path'), $userDirectory)
+    function Get-InnoSetupDirectories { return $global:FakeInnoDirectories }
+    New-Item -ItemType Directory -Path $userDirectory -Force | Out-Null
+    $compiler = Join-Path $userDirectory 'ISCC.exe'
+    $global:FakeCreateCompiler = $compiler
+    $global:FakeExit = 0; $global:FakeInstallCount = 0
+    $found = @(Ensure-InnoSetup)
+    Assert-True ($found.Count -eq 1 -and $found[0] -eq $compiler) 'New per-user install not rediscovered as a single compiler path.'
+    Assert-True ($global:FakeInstallCount -eq 1) 'Expected one initial Inno install.'
+    Assert-True ((Ensure-InnoSetup) -eq $compiler) 'Existing user installation not reused.'
+    Assert-True ($global:FakeInstallCount -eq 1) 'Existing Inno was unnecessarily reinstalled.'
+    $global:FakeInnoDirectories = @()
+    $global:FakeInnoCommand = [pscustomobject]@{Source = $compiler}
+    Assert-True ((Find-InnoSetup) -eq $compiler) 'PATH compiler not found.'
+    $global:FakeInnoCommand = [pscustomobject]@{Source = 'missing compiler'}
+    Assert-True ($null -eq (Find-InnoSetup)) 'Nonexistent PATH compiler accepted.'
+    $global:FakeCreateCompiler = $null
+    Assert-Throws { Ensure-InnoSetup } 'konumu dogrulanamadi'
     $global:FakeRevision = 'wrong-revision'
     Assert-Throws { Ensure-Flutter -Tools $temporary } 'revizyonu'
     Assert-True (Test-Path -LiteralPath $expected) 'Mismatched SDK was overwritten or removed.'
@@ -77,4 +134,4 @@ try {
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch and verified artifact.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse.'

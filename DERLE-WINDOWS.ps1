@@ -37,6 +37,55 @@ function Install-Tool {
     Refresh-ToolPath
 }
 
+function Get-InnoSetupDirectories {
+    # winget can install per-user or into 64-bit Program Files. Check only
+    # known directories and Inno's uninstall entries, without disk recursion.
+    foreach ($variable in @('ProgramFiles(x86)', 'ProgramFiles', 'ProgramW6432')) {
+        $root = [Environment]::GetEnvironmentVariable($variable, 'Process')
+        if ($root) { Join-Path $root 'Inno Setup 6' }
+    }
+    if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6' }
+    foreach ($registry in @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup*',
+        'HKCU:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup*',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup*',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup*'
+    )) {
+        foreach ($entry in @(Get-ItemProperty -Path $registry -ErrorAction SilentlyContinue)) {
+            if ($null -eq $entry) { continue }
+            $location = $entry.PSObject.Properties['InstallLocation']
+            $version = $entry.PSObject.Properties['DisplayVersion']
+            if ($location -and $location.Value -and $version -and $version.Value -like '6.*') {
+                [string]$location.Value
+            }
+        }
+    }
+}
+
+function Find-InnoSetup {
+    $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($command -and (Test-Path -LiteralPath $command.Source -PathType Leaf)) {
+        return $command.Source
+    }
+    foreach ($directory in @(Get-InnoSetupDirectories | Select-Object -Unique)) {
+        $compiler = Join-Path $directory 'ISCC.exe'
+        if (Test-Path -LiteralPath $compiler -PathType Leaf) { return $compiler }
+    }
+    return $null
+}
+
+function Ensure-InnoSetup {
+    $compiler = Find-InnoSetup
+    if (-not $compiler) {
+        Install-Tool -Id 'JRSoftware.InnoSetup' -AdditionalArguments @('--version', '6.5.3')
+        # Rediscover the actual install location after winget completes.
+        $compiler = Find-InnoSetup
+    }
+    if (-not $compiler) { throw 'Inno Setup 6 kurulumu tamamlandi ancak ISCC.exe konumu dogrulanamadi.' }
+    Write-Host "Inno Setup derleyicisi: $compiler"
+    return $compiler
+}
+
 function Find-VisualStudio {
     param([switch] $Complete)
     $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -136,15 +185,7 @@ function Start-LocalBuild {
     Refresh-ToolPath
     if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { Install-Tool -Id 'Git.Git' }
     if (-not (Get-Command pwsh.exe -ErrorAction SilentlyContinue)) { Install-Tool -Id 'Microsoft.PowerShell' }
-    $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
-    if (-not (Test-Path -LiteralPath $iscc)) {
-        $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-        if ($command) { $iscc = $command.Source }
-    }
-    if (-not (Test-Path -LiteralPath $iscc)) {
-        Install-Tool -Id 'JRSoftware.InnoSetup' -AdditionalArguments @('--version', '6.5.3')
-    }
-    if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 6 ISCC.exe bulunamadi.' }
+    $iscc = Ensure-InnoSetup
     $visualStudio = Ensure-VisualStudio
     $env:Path = (Join-Path $visualStudio 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin') + ';' + $env:Path
     $tools = Join-Path $env:LOCALAPPDATA 'BerilyonBuildTools'
