@@ -7,7 +7,8 @@ import 'voice_filter_stub.dart'
 bool get supportsNeuralVoiceFilter => platform.supported;
 TrackProcessor<AudioProcessorOptions>? createVoiceFilter({
   bool autoGainControl = false,
-}) => platform.create(autoGainControl: autoGainControl);
+  bool strong = false,
+}) => platform.create(autoGainControl: autoGainControl, strong: strong);
 
 Future<void> verifyVoiceCaptureReady(
   TrackProcessor<AudioProcessorOptions>? processor,

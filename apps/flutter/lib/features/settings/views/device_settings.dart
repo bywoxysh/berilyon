@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/media_device.dart';
+import '../../../data/services/media/noise/voice_filter.dart';
 import '../view_models/devices_view_model.dart';
 import '../view_models/preferences_view_model.dart';
 
@@ -52,12 +53,49 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       );
                       if (model.isTestingMic) {
                         model.restartMicTest(
+                          strongNoiseSuppression:
+                              preferences.value.strongNoiseSuppression,
                           noiseSuppression: value,
                           echoCancellation: preferences.value.echoCancellation,
                           autoGainControl: preferences.value.autoGainControl,
                         );
                       }
                     },
+                  ),
+                  ListTile(
+                    title: const Text('Filtre gücü'),
+                    subtitle: const Text(
+                      'Güçlü mod konuşma aralarındaki fan, dip ses ve tıklama kalıntılarını daha fazla kısar. Kısık kelimeler kaybolursa Dengeli seç.',
+                    ),
+                    trailing: DropdownButton<bool>(
+                      value: preferences.value.strongNoiseSuppression,
+                      items: const [
+                        DropdownMenuItem(value: false, child: Text('Dengeli')),
+                        DropdownMenuItem(value: true, child: Text('Güçlü')),
+                      ],
+                      onChanged:
+                          preferences.value.noiseSuppression &&
+                              supportsNeuralVoiceFilter
+                          ? (strong) async {
+                              if (strong == null) return;
+                              await preferences.update(
+                                (p) =>
+                                    p.copyWith(strongNoiseSuppression: strong),
+                              );
+                              if (model.isTestingMic) {
+                                await model.restartMicTest(
+                                  strongNoiseSuppression: strong,
+                                  noiseSuppression:
+                                      preferences.value.noiseSuppression,
+                                  echoCancellation:
+                                      preferences.value.echoCancellation,
+                                  autoGainControl:
+                                      preferences.value.autoGainControl,
+                                );
+                              }
+                            }
+                          : null,
+                    ),
                   ),
                   SwitchListTile(
                     title: const Text('Yankı engelleme'),
@@ -71,6 +109,8 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       );
                       if (model.isTestingMic) {
                         model.restartMicTest(
+                          strongNoiseSuppression:
+                              preferences.value.strongNoiseSuppression,
                           echoCancellation: value,
                           noiseSuppression: preferences.value.noiseSuppression,
                           autoGainControl: preferences.value.autoGainControl,
@@ -90,6 +130,8 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       );
                       if (model.isTestingMic) {
                         model.restartMicTest(
+                          strongNoiseSuppression:
+                              preferences.value.strongNoiseSuppression,
                           autoGainControl: value,
                           echoCancellation: preferences.value.echoCancellation,
                           noiseSuppression: preferences.value.noiseSuppression,
@@ -199,6 +241,8 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                     await model.select(kind, id);
                     if (model.isTestingMic) {
                       await model.restartMicTest(
+                        strongNoiseSuppression:
+                            widget.preferences?.value.strongNoiseSuppression,
                         echoCancellation:
                             widget.preferences?.value.echoCancellation,
                         noiseSuppression:
@@ -249,6 +293,10 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                           model.devices(MediaDeviceKind.microphone).isEmpty
                           ? null
                           : () => model.toggleMicTest(
+                              strongNoiseSuppression: widget
+                                  .preferences
+                                  ?.value
+                                  .strongNoiseSuppression,
                               echoCancellation:
                                   widget.preferences?.value.echoCancellation ??
                                   true,

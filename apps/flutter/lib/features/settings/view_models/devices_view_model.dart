@@ -56,18 +56,21 @@ class DevicesViewModel extends ChangeNotifier {
   Future<void> toggleMicTest({
     bool? echoCancellation,
     bool? noiseSuppression,
+    bool? strongNoiseSuppression,
     bool? autoGainControl,
   }) => _testingMic
       ? stopMicTest()
       : startMicTest(
           echoCancellation: echoCancellation,
           noiseSuppression: noiseSuppression,
+          strongNoiseSuppression: strongNoiseSuppression,
           autoGainControl: autoGainControl,
         );
 
   Future<void> restartMicTest({
     bool? echoCancellation,
     bool? noiseSuppression,
+    bool? strongNoiseSuppression,
     bool? autoGainControl,
   }) async {
     if (!_alive || !_testingMic) return;
@@ -78,6 +81,7 @@ class DevicesViewModel extends ChangeNotifier {
     await startMicTest(
       echoCancellation: echoCancellation,
       noiseSuppression: noiseSuppression,
+      strongNoiseSuppression: strongNoiseSuppression,
       autoGainControl: autoGainControl,
     );
   }
@@ -85,6 +89,7 @@ class DevicesViewModel extends ChangeNotifier {
   Future<void> startMicTest({
     bool? echoCancellation,
     bool? noiseSuppression,
+    bool? strongNoiseSuppression,
     bool? autoGainControl,
   }) async {
     if (!_alive || _testingMic) return;
@@ -111,6 +116,7 @@ class DevicesViewModel extends ChangeNotifier {
         speakerId: device(MediaDeviceKind.speaker),
         echoCancellation: echoCancellation ?? true,
         noiseSuppression: noiseSuppression ?? true,
+        strongNoiseSuppression: strongNoiseSuppression ?? false,
         autoGainControl: autoGainControl ?? false,
       );
       if (!_alive || generation != _generation) {

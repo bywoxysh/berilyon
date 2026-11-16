@@ -17,7 +17,9 @@ const server = http.createServer((request, response) => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   let browser;
   try {
-    browser = await chromium.launch({headless: true, args: [
+    browser = await chromium.launch({headless: true,
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+      args: [
       '--no-sandbox', '--autoplay-policy=no-user-gesture-required',
       '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
     ]});
@@ -40,16 +42,22 @@ const server = http.createServer((request, response) => {
       const input = destination.stream.getAudioTracks()[0];
       // A generated destination is not a capture device and has no constraints.
       input.applyConstraints = async () => {};
-      const handle = await berilyonVoiceFilter.create(input, false);
-      const analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
-      ctx.createMediaStreamSource(new MediaStream([handle.track])).connect(analyser);
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const samples = new Float32Array(4096); analyser.getFloatTimeDomainData(samples);
-      const outputEnergy = samples.reduce((sum, x) => sum + x * x, 0) / samples.length;
-      const attenuation = 10 * Math.log10(inputEnergy / data.length / Math.max(outputEnergy, 1e-15));
-      const live = handle.track.readyState;
-      await handle.destroy();
-      const stopped = handle.track.readyState, original = input.readyState;
+      const readings = [];
+      for (const strong of [false, true]) {
+        const handle = await berilyonVoiceFilter.create(input, false, strong);
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
+        const measured = ctx.createMediaStreamSource(new MediaStream([handle.track]));
+        measured.connect(analyser);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        const samples = new Float32Array(4096); analyser.getFloatTimeDomainData(samples);
+        if (!samples.every(Number.isFinite)) throw new Error('Invalid processed audio');
+        const outputEnergy = samples.reduce((sum, x) => sum + x * x, 0) / samples.length;
+        const attenuation = 10 * Math.log10(inputEnergy / data.length / Math.max(outputEnergy, 1e-15));
+        const live = handle.track.readyState;
+        await handle.destroy();
+        measured.disconnect(); analyser.disconnect();
+        readings.push({attenuation, live, stopped: handle.track.readyState, original: input.readyState});
+      }
       input.stop(); await ctx.close();
       // Real getUserMedia path (Chromium's virtual device), repeated like
       // mute/unmute or changing input. Start with the same modern constraints.
@@ -72,12 +80,14 @@ const server = http.createServer((request, response) => {
         if (microphone.readyState !== 'live') throw new Error('Filter stopped SDK-owned input');
         microphone.stop();
       }
-      return {attenuation, live, stopped, original, echoStates, gain: settings.autoGainControl, noise: settings.noiseSuppression};
+      return {...readings[0], strongAttenuation: readings[1].attenuation, strongStopped: readings[1].stopped, echoStates, gain: settings.autoGainControl, noise: settings.noiseSuppression};
     });
     assert.equal(result.live, 'live'); assert.equal(result.stopped, 'ended');
     assert.equal(result.original, 'live'); assert.equal(result.gain, false); assert.equal(result.noise, false);
     assert.deepEqual(result.echoStates, [false, true, false]);
     assert.ok(Number.isFinite(result.attenuation) && result.attenuation > 20, JSON.stringify(result));
+    assert.equal(result.strongStopped, 'ended');
+    assert.ok(result.strongAttenuation - result.attenuation > 10, JSON.stringify(result));
     console.log('Browser voice filter checks passed:', result);
   } finally { if (browser) await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; server.close(); });

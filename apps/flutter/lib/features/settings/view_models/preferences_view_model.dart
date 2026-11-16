@@ -29,6 +29,7 @@ class PreferencesViewModel extends ChangeNotifier {
     const AppPreferences().copyWith(
       developerMode: value.developerMode,
       noiseSuppression: value.noiseSuppression,
+      strongNoiseSuppression: value.strongNoiseSuppression,
       echoCancellation: value.echoCancellation,
       autoGainControl: value.autoGainControl,
       sounds: value.sounds,
@@ -40,6 +41,7 @@ class PreferencesViewModel extends ChangeNotifier {
     'version': 1,
     'preferences': value.toJson()
       ..remove('noiseSuppression')
+      ..remove('strongNoiseSuppression')
       ..remove('echoCancellation')
       ..remove('autoGainControl')
       ..remove('developerMode')
@@ -65,6 +67,7 @@ class PreferencesViewModel extends ChangeNotifier {
         ).copyWith(
           developerMode: value.developerMode,
           noiseSuppression: value.noiseSuppression,
+          strongNoiseSuppression: value.strongNoiseSuppression,
           echoCancellation: value.echoCancellation,
           autoGainControl: value.autoGainControl,
           sounds: value.sounds,

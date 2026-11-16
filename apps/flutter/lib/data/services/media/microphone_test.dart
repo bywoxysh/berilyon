@@ -14,6 +14,7 @@ abstract class MicrophoneTest {
     String? speakerId,
     required bool echoCancellation,
     required bool noiseSuppression,
+    bool strongNoiseSuppression = false,
     required bool autoGainControl,
   });
   Future<double?> level();
@@ -22,6 +23,17 @@ abstract class MicrophoneTest {
 }
 
 class WebRtcMicrophoneTest implements MicrophoneTest {
+  WebRtcMicrophoneTest({
+    Future<lk.LocalAudioTrack> Function(lk.AudioCaptureOptions)? createTrack,
+    Future<rtc.RTCPeerConnection> Function(Map<String, dynamic>)?
+    createPeerConnection,
+  }) : _createTrack = createTrack ?? lk.LocalAudioTrack.create,
+       _createPeerConnection = createPeerConnection ?? rtc.createPeerConnection;
+
+  final Future<lk.LocalAudioTrack> Function(lk.AudioCaptureOptions)
+  _createTrack;
+  final Future<rtc.RTCPeerConnection> Function(Map<String, dynamic>)
+  _createPeerConnection;
   lk.LocalAudioTrack? _track;
   rtc.RTCPeerConnection? _sender, _receiver;
   rtc.MediaStreamTrack? _remoteTrack;
@@ -73,16 +85,20 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
     String? speakerId,
     required bool echoCancellation,
     required bool noiseSuppression,
+    bool strongNoiseSuppression = false,
     required bool autoGainControl,
   }) async {
     try {
-      _track = await lk.LocalAudioTrack.create(
+      _track = await _createTrack(
         VoiceCaptureOptions(
           lk.AudioCaptureOptions(
             deviceId: microphoneId,
             voiceIsolation: false,
             processor: noiseSuppression
-                ? createVoiceFilter(autoGainControl: autoGainControl)
+                ? createVoiceFilter(
+                    autoGainControl: autoGainControl,
+                    strong: strongNoiseSuppression,
+                  )
                 : null,
             echoCancellation: echoCancellation,
             noiseSuppression: noiseSuppression && !supportsNeuralVoiceFilter,
@@ -95,9 +111,9 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
       );
       _check();
       const configuration = {'iceServers': <Map<String, dynamic>>[]};
-      _sender = await rtc.createPeerConnection(configuration);
+      _sender = await _createPeerConnection(configuration);
       _check();
-      _receiver = await rtc.createPeerConnection(configuration);
+      _receiver = await _createPeerConnection(configuration);
       _check();
       final sender = _sender!, receiver = _receiver!;
       if (kIsWeb) {
@@ -123,10 +139,10 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
       sender.onConnectionState = receiver.onConnectionState = connectionState;
       sender.onIceCandidate = (c) => unawaited(_candidate(receiver, c));
       receiver.onIceCandidate = (c) => unawaited(_candidate(sender, c));
-      for (final track in _track!.mediaStream.getAudioTracks()) {
-        await sender.addTrack(track, _track!.mediaStream);
-        _check();
-      }
+      // A web processor replaces mediaStreamTrack while mediaStream still owns
+      // the raw microphone. Match the track used by LiveKit publication.
+      await sender.addTrack(_track!.mediaStreamTrack, _track!.mediaStream);
+      _check();
       final offer = await sender.createOffer();
       _check();
       await sender.setLocalDescription(offer);

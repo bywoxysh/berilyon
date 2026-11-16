@@ -58,6 +58,7 @@ class AppPreferences {
     this.showTimes = true,
     this.avatarShape = AvatarShape.circle,
     this.noiseSuppression = true,
+    this.strongNoiseSuppression = false,
     this.echoCancellation = true,
     this.autoGainControl = false,
     this.sounds = const SoundPreferences(),
@@ -82,7 +83,10 @@ class AppPreferences {
   final double messageFontSize, messageLineHeight;
   final bool showAvatars, showTimes;
   final AvatarShape avatarShape;
-  final bool noiseSuppression, echoCancellation, autoGainControl;
+  final bool noiseSuppression,
+      strongNoiseSuppression,
+      echoCancellation,
+      autoGainControl;
   final SoundPreferences sounds;
 
   static const _d = AppPreferences();
@@ -122,6 +126,7 @@ class AppPreferences {
     bool? showTimes,
     AvatarShape? avatarShape,
     bool? noiseSuppression,
+    bool? strongNoiseSuppression,
     bool? echoCancellation,
     bool? autoGainControl,
     SoundPreferences? sounds,
@@ -158,6 +163,8 @@ class AppPreferences {
     showTimes: showTimes ?? this.showTimes,
     avatarShape: avatarShape ?? this.avatarShape,
     noiseSuppression: noiseSuppression ?? this.noiseSuppression,
+    strongNoiseSuppression:
+        strongNoiseSuppression ?? this.strongNoiseSuppression,
     echoCancellation: echoCancellation ?? this.echoCancellation,
     autoGainControl: autoGainControl ?? this.autoGainControl,
     sounds: sounds ?? this.sounds,
@@ -191,6 +198,7 @@ class AppPreferences {
     showTimes: showTimes,
     avatarShape: avatarShape,
     noiseSuppression: noiseSuppression,
+    strongNoiseSuppression: strongNoiseSuppression,
     echoCancellation: echoCancellation,
     autoGainControl: autoGainControl,
     sounds: sounds,
@@ -236,6 +244,8 @@ class AppPreferences {
       'echoCancellation': echoCancellation,
     if (noiseSuppression != _d.noiseSuppression)
       'noiseSuppression': noiseSuppression,
+    if (strongNoiseSuppression != _d.strongNoiseSuppression)
+      'strongNoiseSuppression': strongNoiseSuppression,
     if (autoGainControl != _d.autoGainControl)
       'autoGainControl': autoGainControl,
     if (avatarShape != _d.avatarShape) 'avatarShape': avatarShape.name,
@@ -308,6 +318,9 @@ class AppPreferences {
       noiseSuppression: v['noiseSuppression'] is bool
           ? v['noiseSuppression'] as bool
           : _d.noiseSuppression,
+      strongNoiseSuppression: v['strongNoiseSuppression'] is bool
+          ? v['strongNoiseSuppression'] as bool
+          : _d.strongNoiseSuppression,
       autoGainControl: v['autoGainControl'] is bool
           ? v['autoGainControl'] as bool
           : _d.autoGainControl,
@@ -375,6 +388,7 @@ class AppPreferences {
     showTimes,
     avatarShape,
     noiseSuppression,
+    strongNoiseSuppression,
     echoCancellation,
     autoGainControl,
     sounds,

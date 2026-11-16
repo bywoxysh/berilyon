@@ -22,15 +22,21 @@ void main() {
     await repository.update(
       const AppPreferences(
         noiseSuppression: false,
+        strongNoiseSuppression: true,
         echoCancellation: false,
         autoGainControl: true,
       ),
     );
     await model.reset();
     expect(repository.value.noiseSuppression, isFalse);
+    expect(repository.value.strongNoiseSuppression, isTrue);
     expect(repository.value.echoCancellation, isFalse);
     expect(repository.value.autoGainControl, isTrue);
     final exported = jsonDecode(model.exportTheme()) as Map<String, dynamic>;
+    expect(
+      (exported['preferences'] as Map).containsKey('strongNoiseSuppression'),
+      isFalse,
+    );
     expect(
       (exported['preferences'] as Map).containsKey('echoCancellation'),
       isFalse,
@@ -44,6 +50,8 @@ void main() {
     addTearDown(reopened.dispose);
     await reopened.initialize();
     expect(reopened.value.noiseSuppression, isFalse);
+    expect(reopened.value.strongNoiseSuppression, isTrue);
+    expect(reopened.value.clearColors().strongNoiseSuppression, isTrue);
     expect(reopened.value.echoCancellation, isFalse);
     expect(reopened.value.clearColors().echoCancellation, isFalse);
     expect(reopened.value.autoGainControl, isTrue);
@@ -52,6 +60,14 @@ void main() {
 
   test('legacy preferences use stable gain with noise and echo processing', () {
     final migrated = AppPreferences.fromJson({'version': 1});
+    expect(migrated.strongNoiseSuppression, isFalse);
+    expect(
+      AppPreferences.fromJson({
+        'version': 1,
+        'strongNoiseSuppression': 'true',
+      }).strongNoiseSuppression,
+      isFalse,
+    );
     final options = LiveKitMediaService.captureOptions(migrated);
     expect(options.autoGainControl, isFalse);
     expect(options.noiseSuppression, !supportsNeuralVoiceFilter);

@@ -72,19 +72,23 @@ class VoiceDenoiser {
     }
     return true;
   }
-  bool Process(float* samples, int count) {
+  bool Process(float* samples, int count, bool strong = false) {
     if (!state_ || count != rate_ / 100) return false;
     if (rate_ == 48000) std::copy(samples, samples + count, input_.begin());
     else up_.Process(samples, input_.data());
     // WebRTC and RNNoise both use float samples in signed 16-bit PCM units.
     for (auto& sample : input_) sample = std::isfinite(sample) ? std::clamp(sample, -32768.f, 32767.f) : 0;
     const float probability = rnnoise_process_frame(state_, output_.data(), input_.data());
-    if (probability >= 0.2f) hold_ = 20;
+    // Strong mode rejects more uncertain non-speech activity and lowers the
+    // residual between utterances. Keep the existing balanced profile intact.
+    const float threshold = strong ? (hold_ > 0 ? 0.35f : 0.65f) : 0.2f;
+    if (probability >= threshold) hold_ = strong ? 12 : 20;
     else if (hold_ > 0) --hold_;
-    const float target = hold_ > 0 ? 1.f : 0.12f;
+    const float target = hold_ > 0 ? 1.f : (strong ? 0.015f : 0.12f);
     // Gentle expander rather than a hard gate; preserve endings/quiet speech.
     for (auto& sample : output_) {
-      gain_ += (target - gain_) * (target > gain_ ? 0.015f : 0.00014f);
+      gain_ += (target - gain_) *
+          (target > gain_ ? 0.015f : (strong ? 0.00025f : 0.00014f));
       sample = std::isfinite(sample) ? std::clamp(sample * gain_, -32768.f, 32767.f) : 0;
     }
     if (rate_ == 48000) std::copy(output_.begin(), output_.end(), samples);

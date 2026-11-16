@@ -1,7 +1,7 @@
 // No audio leaves the device here. Only the processed MediaStreamTrack is
 // returned to LiveKit; the original microphone track remains SDK-owned.
 window.berilyonVoiceFilter = {
-  async create(track, autoGainControl) {
+  async create(track, autoGainControl, strong = false) {
     if (!window.AudioWorkletNode) throw new Error('AudioWorklet unavailable.');
     // Reapplying constraints can reset omitted flags to browser defaults.
     const echoCancellation = track.getConstraints().echoCancellation
@@ -27,6 +27,7 @@ window.berilyonVoiceFilter = {
       node = new AudioWorkletNode(context, 'berilyon-voice', {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
         channelCount: 1, channelCountMode: 'explicit',
+        processorOptions: {strong},
       });
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('Voice filter startup timed out.')), 10000);

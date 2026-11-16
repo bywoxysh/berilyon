@@ -4,10 +4,14 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 bool get supported => Platform.isWindows;
-TrackProcessor<AudioProcessorOptions>? create({bool autoGainControl = false}) =>
-    supported ? WindowsVoiceFilter() : null;
+TrackProcessor<AudioProcessorOptions>? create({
+  bool autoGainControl = false,
+  bool strong = false,
+}) => supported ? WindowsVoiceFilter(strong: strong) : null;
 
 class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
+  WindowsVoiceFilter({this.strong = false});
+  final bool strong;
   static const _channel = MethodChannel('berilyon/voice_filter');
   String? _trackId;
   bool _ready = false;
@@ -21,10 +25,10 @@ class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
     await destroy();
     final id = options.track.id;
     if (id == null) throw StateError('Microphone track has no identity.');
-    final status = await _channel.invokeMapMethod<String, dynamic>(
-      'enable',
-      id,
-    );
+    final status = await _channel.invokeMapMethod<String, dynamic>('enable', {
+      'trackId': id,
+      'strong': strong,
+    });
     if (status?['attached'] != true) {
       throw PlatformException(
         code: 'filter_unavailable',

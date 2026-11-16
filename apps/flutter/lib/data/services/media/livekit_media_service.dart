@@ -36,7 +36,10 @@ class LiveKitMediaService extends MediaService {
         AudioCaptureOptions(
           voiceIsolation: false,
           processor: preferences.noiseSuppression
-              ? createVoiceFilter(autoGainControl: preferences.autoGainControl)
+              ? createVoiceFilter(
+                  autoGainControl: preferences.autoGainControl,
+                  strong: preferences.strongNoiseSuppression,
+                )
               : null,
           echoCancellation: preferences.echoCancellation,
           noiseSuppression:
@@ -206,6 +209,8 @@ class LiveKitMediaService extends MediaService {
   @override
   Future<void> updateAudioPreferences(AppPreferences preferences) async {
     if (preferences.noiseSuppression == audioPreferences.noiseSuppression &&
+        preferences.strongNoiseSuppression ==
+            audioPreferences.strongNoiseSuppression &&
         preferences.echoCancellation == audioPreferences.echoCancellation &&
         preferences.autoGainControl == audioPreferences.autoGainControl) {
       return;

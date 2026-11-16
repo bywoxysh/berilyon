@@ -21,7 +21,13 @@ void main() {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-          calls.add('${call.method}:${call.arguments}');
+          final args = call.arguments;
+          if (call.method == 'enable') {
+            expect(args['strong'], isFalse);
+            calls.add('enable:${args['trackId']}');
+          } else {
+            calls.add('${call.method}:$args');
+          }
           return call.method == 'enable'
               ? {'attached': true, 'ready': false}
               : null;
@@ -45,6 +51,25 @@ void main() {
       'enable:second',
       'disable:second',
     ]);
+  });
+  test('strong profile reaches the native capture processor', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'enable') {
+            expect(call.arguments, {'trackId': 'strong-mic', 'strong': true});
+            return {'attached': true, 'ready': true};
+          }
+          expect(call.arguments, 'strong-mic');
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    final processor = WindowsVoiceFilter(strong: true);
+    await processor.init(AudioProcessorOptions(track: _Track('strong-mic')));
+    expect(processor.ready, isTrue);
+    await processor.destroy();
   });
   test(
     'microphone operations stay ordered and recover after failure',

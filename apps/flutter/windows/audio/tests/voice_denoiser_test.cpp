@@ -13,6 +13,38 @@ void Require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
 }
 
+void CheckStrongResidualSuppression() {
+  for (const int rate : {16000, 32000, 48000}) {
+    double balanced_energy = 0, strong_energy = 0;
+    for (const bool strong : {false, true}) {
+      berilyon::VoiceDenoiser filter;
+      Require(filter.Initialize(rate), "Residual filter initialization failed");
+      std::mt19937 random(123);
+      std::uniform_real_distribution<float> noise(-700.f, 700.f);
+      std::array<float, 480> samples{};
+      double energy = 0;
+      for (int frame = 0; frame < 400; ++frame) {
+        for (int i = 0; i < rate / 100; ++i) {
+          const double t = (frame * (rate / 100) + i) / double(rate);
+          samples[i] = noise(random) + 300.f * std::sin(2 * 3.14159265358979323846 * 125 * t);
+          if (frame % 25 == 0 && i < 12) samples[i] += 5000.f * (1.f - i / 12.f);
+        }
+        Require(filter.Process(samples.data(), rate / 100, strong), "Residual processing failed");
+        for (int i = 0; i < rate / 100; ++i) {
+          Require(std::isfinite(samples[i]) && std::abs(samples[i]) <= 32768,
+                  "Strong mode produced invalid audio");
+          if (frame > 100) energy += samples[i] * samples[i];
+        }
+      }
+      (strong ? strong_energy : balanced_energy) = energy;
+    }
+    Require(strong_energy > 0, "Strong mode must not replace audio with silence");
+    const double improvement = 10 * std::log10(balanced_energy / strong_energy);
+    std::cout << rate << " Hz strong residual improvement: " << improvement << " dB\n";
+    Require(improvement > 12, "Strong mode did not reduce residual noise sufficiently");
+  }
+}
+
 int main(int argc, char** argv) {
   berilyon::CaptureStatus status;
   Require(!status.ready(), "Attachment must not imply DSP readiness");
@@ -90,5 +122,6 @@ int main(int argc, char** argv) {
     Require(energy / rate > 0.45, "Resampler damaged speech band");
   }
   Require(!filter.Initialize(44100), "Unframed sample rate accepted");
+  CheckStrongResidualSuppression();
   std::cout << "Voice DSP regression checks passed.\n";
 }

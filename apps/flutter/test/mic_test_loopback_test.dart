@@ -27,13 +27,14 @@ class _Test implements MicrophoneTest {
   int starts = 0, closes = 0;
   double? measured = 0.42;
   String? mic, speaker;
-  bool? echo, noise, gain;
+  bool? echo, noise, gain, strong;
   @override
   Future<void> start({
     String? microphoneId,
     String? speakerId,
     required bool echoCancellation,
     required bool noiseSuppression,
+    bool strongNoiseSuppression = false,
     required bool autoGainControl,
   }) async {
     starts++;
@@ -41,6 +42,7 @@ class _Test implements MicrophoneTest {
     speaker = speakerId;
     echo = echoCancellation;
     noise = noiseSuppression;
+    strong = strongNoiseSuppression;
     gain = autoGainControl;
     if (opening != null) await opening!.future;
     if (fail) throw StateError('Permission denied');
@@ -80,10 +82,12 @@ void main() {
       await vm.startMicTest(
         echoCancellation: false,
         noiseSuppression: true,
+        strongNoiseSuppression: true,
         autoGainControl: false,
       );
       expect([session.mic, session.speaker], ['mic-1', 'spk-1']);
       expect([session.echo, session.noise, session.gain], [false, true, false]);
+      expect(session.strong, isTrue);
       await tester.pump(const Duration(milliseconds: 100));
       expect(vm.micLevel, .42);
       vm.setPlaybackLoopback(false);
@@ -96,6 +100,18 @@ void main() {
       expect(session.closes, 1);
     },
   );
+  testWidgets('strength changes restart the same local test session', (
+    tester,
+  ) async {
+    final session = _Test(), vm = model(session);
+    await vm.startMicTest(strongNoiseSuppression: false);
+    expect(session.strong, isFalse);
+    await vm.restartMicTest(strongNoiseSuppression: true);
+    expect(session.strong, isTrue);
+    expect(session.starts, 2);
+    expect(session.closes, 1);
+    await vm.stopMicTest();
+  });
   testWidgets('active call prevents opening a competing microphone capture', (
     tester,
   ) async {
