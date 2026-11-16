@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import '../../data/models/person.dart';
 import 'theme/berilyon_style.dart';
 
-enum PersonMenuAction { profile, message, call, volume, copyId }
+enum PersonMenuAction { profile, message, call, volume, block, copyId }
 
 /// Keeps person actions consistent across friends, messages and call tiles.
 class PersonMenuScope extends InheritedWidget {
@@ -197,6 +197,11 @@ class _PersonContextTargetState extends State<PersonContextTarget> {
                 Icons.volume_up_outlined,
                 'Ses Seviyesi',
               ),
+            item(
+              PersonMenuAction.block,
+              Icons.block_outlined,
+              'Kişiyi Engelle',
+            ),
           ],
           if (scope.developerMode) ...[
             const PopupMenuDivider(),

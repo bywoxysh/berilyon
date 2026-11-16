@@ -96,6 +96,16 @@ class FakeTransport implements ApiTransport {
     }
     if (path.endsWith('/calls')) return {'call': callJson()};
     if (path.endsWith('/accept')) return {'call': callJson('active')};
+    if (path.contains('/block')) {
+      return {
+        'relationship': {
+          'id': 'rel-block-1',
+          'from': personJson('me'),
+          'to': personJson('other'),
+          'state': 'blocked',
+        },
+      };
+    }
     return {};
   }
 

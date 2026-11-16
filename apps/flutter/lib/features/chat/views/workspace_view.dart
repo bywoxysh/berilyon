@@ -412,6 +412,47 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     }
   }
 
+  Future<void> _confirmAndBlockPerson(Person person) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final style = BerilyonStyle.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: style.panelAlt,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Kullanıcıyı Engelle'),
+          content: Text(
+            '${person.name} adlı kullanıcıyı engellemek istediğinize emin misiniz? Bu kullanıcı sizinle artık iletişim kuramayacaktır.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('İptal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xffef4444),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Engelle'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true && mounted) {
+      await _scope.workspace.blockPerson(person.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${person.name} engellendi.')),
+        );
+      }
+    }
+  }
+
   bool _hasPersonVolume(String id) =>
       _scope.call.active != null &&
       _scope.call.participants.any((p) => p.id == id && !p.local);
@@ -424,6 +465,8 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       switch (action) {
         case PersonMenuAction.profile:
           await _personProfile(person);
+        case PersonMenuAction.block:
+          await _confirmAndBlockPerson(person);
         case PersonMenuAction.copyId:
           if (!widget.dependencies.preferences.value.developerMode) return;
           await _scope.repository.copyIdentity(person.id);

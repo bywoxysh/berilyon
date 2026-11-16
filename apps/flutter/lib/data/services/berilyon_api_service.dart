@@ -106,6 +106,27 @@ class BerilyonApiService {
         ))['relationship']
         as Map<String, dynamic>,
   );
+  Future<Relationship> blockRelationship(String id) async =>
+      Relationship.fromJson(
+        (await transport.post(
+              '/v1/relationships/${_id(id)}/block',
+              {},
+            ))['relationship']
+            as Map<String, dynamic>,
+      );
+  Future<Relationship> blockPerson(String id) async => Relationship.fromJson(
+    (await transport.post(
+          '/v1/people/${_id(id)}/block',
+          {},
+        ))['relationship']
+        as Map<String, dynamic>,
+  );
+  Future<void> removeRelationship(String id) async {
+    await transport.post(
+      '/v1/relationships/${_id(id)}/remove',
+      {},
+    );
+  }
   Future<Conversation> groupProfile(
     String id,
     Map<String, dynamic> input,

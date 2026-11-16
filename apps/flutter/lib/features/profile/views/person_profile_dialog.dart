@@ -97,6 +97,61 @@ class PersonProfileDialog extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 16),
+                Center(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xffef4444),
+                      side: BorderSide(
+                        color: const Color(0xffef4444).withValues(alpha: 0.5),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                    ),
+                    onPressed: model.busy
+                        ? null
+                        : () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                title: const Text('Kullanıcıyı Engelle'),
+                                content: Text(
+                                  '${person.name} adlı kullanıcıyı engellemek istediğinize emin misiniz?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(false),
+                                    child: const Text('İptal'),
+                                  ),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xffef4444),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(true),
+                                    child: const Text('Engelle'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed == true && context.mounted) {
+                              await model.block();
+                              if (context.mounted && model.error == null) {
+                                Navigator.pop(context);
+                              }
+                            }
+                          },
+                    icon: const Icon(Icons.block_outlined, size: 16),
+                    label: const Text('Kişiyi Engelle'),
+                  ),
+                ),
               ],
             ),
           ),

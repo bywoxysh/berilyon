@@ -85,6 +85,51 @@ class _FriendsPageState extends State<FriendsPage> {
     }
   }
 
+  Future<void> _confirmBlock(Person person) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final style = BerilyonStyle.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: style.panelAlt,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Kullanıcıyı Engelle'),
+          content: Text(
+            '${person.name} adlı kullanıcıyı engellemek istediğinize emin misiniz? Bu kullanıcı sizinle artık iletişim kuramayacaktır.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('İptal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xffef4444),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Engelle'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true && mounted) {
+      try {
+        await widget.model.blockPerson(person.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${person.name} engellendi.')),
+          );
+        }
+      } catch (e) {
+        widget.model.showError(e);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final relationships = widget.model.relationships;
@@ -504,6 +549,16 @@ class _FriendsPageState extends State<FriendsPage> {
                             ),
                             color: Colors.white.withValues(alpha: 0.65),
                             onPressed: () => _openChatWith(p),
+                          ),
+                          IconButton(
+                            tooltip: 'Kişiyi Engelle',
+                            icon: const Icon(
+                              Icons.block_outlined,
+                              size: 18,
+                            ),
+                            color: Colors.white.withValues(alpha: 0.45),
+                            hoverColor: Colors.red.withValues(alpha: 0.15),
+                            onPressed: () => _confirmBlock(p),
                           ),
                         ],
                       ),

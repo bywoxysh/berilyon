@@ -373,6 +373,129 @@ pub async fn accept_friend(
     tx.commit().await?;
     Ok(Json(json!({"relationship":relationship})))
 }
+pub async fn block_person(
+    State(app): State<App>,
+    Extension(id): Extension<Identity>,
+    Path(target_id): Path<Uuid>,
+) -> Result<Json<Value>> {
+    if target_id == id.person {
+        return Err(Error::new(400, "invalid_target"));
+    }
+    let mut tx = app.db.begin().await?;
+    let exists = sqlx::query_scalar::<_, bool>("select exists(select 1 from berilyon_people where id=$1)")
+        .bind(target_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !exists {
+        return Err(Error::new(404, "person_unavailable"));
+    }
+    let pair = if id.person < target_id {
+        format!("{}:{}", id.person, target_id)
+    } else {
+        format!("{}:{}", target_id, id.person)
+    };
+    let old = sqlx::query("select id from berilyon_relationships where pair_key=$1")
+        .bind(&pair)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let rid = if let Some(row) = old {
+        let rid: Uuid = row.get("id");
+        sqlx::query("update berilyon_relationships set sender_id=$1, recipient_id=$2, state='blocked' where id=$3")
+            .bind(id.person)
+            .bind(target_id)
+            .bind(rid)
+            .execute(&mut *tx)
+            .await?;
+        rid
+    } else {
+        let rid = Uuid::new_v4();
+        sqlx::query("insert into berilyon_relationships(id,pair_key,sender_id,recipient_id,state) values($1,$2,$3,$4,'blocked')")
+            .bind(rid)
+            .bind(&pair)
+            .bind(id.person)
+            .bind(target_id)
+            .execute(&mut *tx)
+            .await?;
+        rid
+    };
+    let relationship = json!({
+        "id": rid,
+        "from": person(&app, id.person).await?,
+        "to": person(&app, target_id).await?,
+        "state": "blocked",
+    });
+    record(
+        &mut tx,
+        &[id.person, target_id],
+        "relationship.updated",
+        json!({"relationship": relationship}),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(json!({"relationship": relationship})))
+}
+pub async fn block_friend(
+    State(app): State<App>,
+    Extension(id): Extension<Identity>,
+    Path(rid): Path<Uuid>,
+) -> Result<Json<Value>> {
+    let mut tx = app.db.begin().await?;
+    let r = sqlx::query("select sender_id, recipient_id from berilyon_relationships where id=$1 and (sender_id=$2 or recipient_id=$2)")
+        .bind(rid)
+        .bind(id.person)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Error::new(404, "relationship_unavailable"))?;
+    let sender: Uuid = r.get("sender_id");
+    let recipient: Uuid = r.get("recipient_id");
+    let other = if sender == id.person { recipient } else { sender };
+    sqlx::query("update berilyon_relationships set sender_id=$1, recipient_id=$2, state='blocked' where id=$3")
+        .bind(id.person)
+        .bind(other)
+        .bind(rid)
+        .execute(&mut *tx)
+        .await?;
+    let relationship = json!({
+        "id": rid,
+        "from": person(&app, id.person).await?,
+        "to": person(&app, other).await?,
+        "state": "blocked",
+    });
+    record(
+        &mut tx,
+        &[id.person, other],
+        "relationship.updated",
+        json!({"relationship": relationship}),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(json!({"relationship": relationship})))
+}
+pub async fn remove_relationship(
+    State(app): State<App>,
+    Extension(id): Extension<Identity>,
+    Path(rid): Path<Uuid>,
+) -> Result<Json<Value>> {
+    let mut tx = app.db.begin().await?;
+    let r = sqlx::query("delete from berilyon_relationships where id=$1 and (sender_id=$2 or recipient_id=$2) returning sender_id, recipient_id")
+        .bind(rid)
+        .bind(id.person)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Error::new(404, "relationship_unavailable"))?;
+    let sender: Uuid = r.get("sender_id");
+    let recipient: Uuid = r.get("recipient_id");
+    let other = if sender == id.person { recipient } else { sender };
+    record(
+        &mut tx,
+        &[id.person, other],
+        "relationship.deleted",
+        json!({"id": rid}),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(json!({"ok": true})))
+}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Edit {

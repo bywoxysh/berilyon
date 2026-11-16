@@ -461,6 +461,30 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }
 
   @override
+  Future<void> blockPerson(String id) async {
+    final relationship = await _authorized(() => _api.blockPerson(id));
+    _mergeRelationship(relationship);
+    await refresh();
+  }
+
+  @override
+  Future<void> blockRelationship(String id) async {
+    final relationship = await _authorized(() => _api.blockRelationship(id));
+    _mergeRelationship(relationship);
+    await refresh();
+  }
+
+  @override
+  Future<void> removeRelationship(String id) async {
+    await _authorized(() => _api.removeRelationship(id));
+    if (!_alive) return;
+    _relationships = _relationships.where((r) => r.id != id).toList();
+    _structureMutation++;
+    _notify();
+    await refresh();
+  }
+
+  @override
   Future<Conversation> create(
     String kind,
     List<String> memberIds, {
@@ -638,6 +662,12 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
           );
           _relationships = [r, ..._relationships.where((v) => v.id != r.id)];
           _structureMutation++;
+        case 'relationship.deleted':
+          final id = data['id'] as String?;
+          if (id != null) {
+            _relationships = _relationships.where((v) => v.id != id).toList();
+            _structureMutation++;
+          }
       }
       onServiceEvent?.call(event);
       _notify();
