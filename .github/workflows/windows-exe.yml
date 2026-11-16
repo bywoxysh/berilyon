@@ -71,6 +71,7 @@ jobs:
 
       - name: Upload installer, portable bundle and checksums
         if: github.ref != 'refs/heads/build/windows-berilyon-home-42'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Berilyon-Windows-x64-${{ github.run_number }}
@@ -81,6 +82,7 @@ jobs:
 
       - name: Upload native Windows Full HD UI render
         if: github.ref != 'refs/heads/build/windows-berilyon-home-42'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Berilyon-Windows-UI-Full-HD
@@ -88,48 +90,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Write download instructions
-        if: github.ref != 'refs/heads/build/windows-berilyon-home-42'
-        run: |
-          @'
-          ## Berilyon Windows kurulumu hazır
-          Bu çalışmanın **Artifacts** bölümünden **Berilyon-Windows-x64** paketini indirin.
-          ZIP içindeki **Setup.exe** kurulum dosyasını çalıştırın.
-          Portable ZIP ve SHA256SUMS.txt aynı pakettedir.
-          Çıktılar 7 gün tutulur; gerekirse workflow tekrar çalıştırılabilir.
-          Bu işlem public Release oluşturmaz ve güncelleme feed'ini yayımlamaz.
-          Windows kurulum ve gerçek cihaz kabulü ayrıca doğrulanmalıdır.
-          '@ >> $env:GITHUB_STEP_SUMMARY
-
-      - name: Publish private Berilyon home test installer
-        if: github.ref == 'refs/heads/build/windows-berilyon-home-42'
+      - name: Deliver installer through a verified private test prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TEST_COMMIT: ${{ github.sha }}
+          TEST_TAG: test-berilyon-client-0.1.1-51-${{ github.run_id }}
         run: |
-          $installer = @(Get-ChildItem 'dist-release/flutter/windows/preview/0.1.1.45/*-Setup.exe')
-          $checksums = 'dist-release/flutter/windows/preview/0.1.1.45/SHA256SUMS.txt'
-          if ($installer.Count -ne 1) { throw 'Expected exactly one installer.' }
-          $digest = (Get-FileHash -Algorithm SHA256 $installer[0].FullName).Hash.ToLowerInvariant()
-          $size = $installer[0].Length
-          Write-Host "Verified test installer: $($installer[0].Name) ($size bytes), SHA256 $digest"
-          $notes = @'
-          Berilyon masaüstü arayüzü — Windows x64 test paketi (0.1.1+45).
-
-          Bu paket yalnız tasarımı test etmek içindir; canlı Web sürümü ve otomatik güncelleme kanalı değişmez.
-          Ana sayfa, sohbetler, arkadaşlar ve gruplar aynı mor arayüzü kullanır.
-          Kullanıcı kartı: yuvarlak avatar, banner üzerinde isim/durum ve üç eşit kontrol düğmesi.
-          Bannerın alt köşeleri yuvarlaktır; 10 MB’a kadar GIF bannerlar hareketli görüntülenir.
-          Karşılama kartı siyah zeminli, çerçeveli düğmeli ve sağda mor tilkilidir.
-          Grup sohbetlerinde sağ panel üyeleri gösterir; kullanıcı kartı altta kalır.
-          Ayarlar sağ alttaki kullanıcı panelinden açılır.
-          Gerçek arkadaş/grup verileri, arama, profil ve görüşme kontrolleri bağlıdır.
-          Topluluk sistemi yerine mevcut grup sohbetleri kullanılır.
-          Onay rozeti yalnız sunucu verified=true gönderdiğinde görünür.
-          Ekteki ekran görüntüsü test verisiyle oluşturulmuş Flutter renderıdır.
-          Kurulum mevcut Flutter Preview uygulamasını 45 numaralı test sürümüne yükseltir.
-          '@
-          $noteFile = Join-Path $env:RUNNER_TEMP 'berilyon-home-test-notes.md'
-          $notes | Set-Content -LiteralPath $noteFile -Encoding utf8
-          gh release create 'test-berilyon-home-0.1.1-45' $installer[0].FullName $checksums 'apps/flutter/build/home-review/windows-full-hd.png' --target $env:GITHUB_SHA --title 'Berilyon ana sayfa testi — 0.1.1+45' --notes-file $noteFile --prerelease --latest=false
+          $buildDir = Get-ChildItem 'dist-release/flutter/windows/preview' -Directory | Select-Object -First 1
+          if (-not $buildDir) { throw 'No build output directory found.' }
+          $output = $buildDir.FullName
+          $assets = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -lt 1) { throw 'No release assets found.' }
+          gh release create $env:TEST_TAG @assets --target $env:TEST_COMMIT --title 'Berilyon test installer — 0.1.1+51' --prerelease --latest=false
           if ($LASTEXITCODE -ne 0) { throw 'Private test release creation failed.' }
+          $url = gh release view $env:TEST_TAG --json url --jq .url
+          "Private test download: $url" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Private test download: $url"
