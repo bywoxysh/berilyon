@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../ui/core/theme/berilyon_style.dart';
+
 const homeBackground = Color(0xff120d20);
 const homePanel = Color(0xff20152f);
 const homeAccent = Color(0xffa33bff);
@@ -20,48 +22,45 @@ class HomePanel extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x302a073c),
-          blurRadius: 22,
-          offset: Offset(0, 8),
-        ),
-      ],
-    ),
-    child: Material(
-      color: homePanel,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xff573266)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: illustrated
-                ? const [Color(0xff43205d), Color(0xff261638)]
-                : const [Color(0xff2e1d3d), Color(0xff20162e)],
+  Widget build(BuildContext context) {
+    final style = BerilyonStyle.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(style.radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: style.light ? 0.05 : 0.22),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
-          image: illustrated
-              ? const DecorationImage(
-                  image: AssetImage('assets/branding/home-bg.jpg'),
-                  fit: BoxFit.cover,
-                  opacity: .18,
-                )
-              : null,
+        ],
+      ),
+      child: Material(
+        color: style.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(style.radius),
+          side: BorderSide(color: style.border),
         ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: style.panel,
+            image: illustrated
+                ? const DecorationImage(
+                    image: AssetImage('assets/branding/home-bg.jpg'),
+                    fit: BoxFit.cover,
+                    opacity: .12,
+                  )
+                : null,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class HomeAction extends StatelessWidget {
@@ -80,10 +79,15 @@ class HomeAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = ButtonStyle(
-      foregroundColor: const WidgetStatePropertyAll(Colors.white),
+    final style = BerilyonStyle.of(context);
+    final isAccentDark =
+        ThemeData.estimateBrightnessForColor(style.accent) == Brightness.dark;
+    final buttonStyle = ButtonStyle(
+      foregroundColor: WidgetStatePropertyAll(
+        primary ? (isAccentDark ? Colors.white : Colors.black) : style.text,
+      ),
       backgroundColor: WidgetStatePropertyAll(
-        primary ? const Color(0xff9225ed) : const Color(0x401b0e30),
+        primary ? style.accent : style.panelAlt,
       ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(
@@ -99,7 +103,7 @@ class HomeAction extends StatelessWidget {
       ),
       side: WidgetStatePropertyAll(
         BorderSide(
-          color: primary ? const Color(0xffb268ff) : const Color(0xff8664a8),
+          color: primary ? style.accent : style.border,
         ),
       ),
       textStyle: WidgetStatePropertyAll(
@@ -112,7 +116,7 @@ class HomeAction extends StatelessWidget {
       ),
     );
     return OutlinedButton(
-      style: style,
+      style: buttonStyle,
       onPressed: onPressed,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -135,31 +139,34 @@ class HomeSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ),
-        if (action != null)
-          TextButton(
-            onPressed: onAction,
+  Widget build(BuildContext context) {
+    final style = BerilyonStyle.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Expanded(
             child: Text(
-              action!,
-              style: const TextStyle(color: Color(0xffd6b0ff), fontSize: 14),
+              title,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: style.text,
+              ),
             ),
           ),
-      ],
-    ),
-  );
+          if (action != null)
+            TextButton(
+              onPressed: onAction,
+              child: Text(
+                action!,
+                style: TextStyle(color: style.accent, fontSize: 14),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class HomeEmptyState extends StatelessWidget {
@@ -177,61 +184,64 @@ class HomeEmptyState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final wide = box.maxWidth >= 700;
-      final button = action == null
-          ? null
-          : TextButton(
-              onPressed: onAction,
-              child: Text(
-                action!,
-                style: const TextStyle(color: Color(0xffdbb8ff), fontSize: 14),
+  Widget build(BuildContext context) {
+    final style = BerilyonStyle.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 700;
+        final button = action == null
+            ? null
+            : TextButton(
+                onPressed: onAction,
+                child: Text(
+                  action!,
+                  style: TextStyle(color: style.accent, fontSize: 14),
+                ),
+              );
+        return HomePanel(
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: style.panelAlt,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, color: style.accent, size: 26),
               ),
-            );
-      return HomePanel(
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xff432457),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: const Color(0xffd197ff), size: 26),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: style.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    message,
-                    style: const TextStyle(
-                      color: homeMuted,
-                      fontSize: 14,
-                      height: 1.6,
+                    const SizedBox(height: 5),
+                    Text(
+                      message,
+                      style: TextStyle(
+                        color: style.text2,
+                        fontSize: 14,
+                        height: 1.6,
+                      ),
                     ),
-                  ),
-                  if (!wide && button != null) button,
-                ],
+                    if (!wide && button != null) button,
+                  ],
+                ),
               ),
-            ),
-            if (wide && button != null) ...[const SizedBox(width: 16), button],
-          ],
-        ),
-      );
-    },
-  );
+              if (wide && button != null) ...[const SizedBox(width: 16), button],
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class HomeWelcomeCard extends StatelessWidget {

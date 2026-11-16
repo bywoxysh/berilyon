@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../ui/core/theme/berilyon_style.dart';
+
 enum HomeDestination { home, chats, friends, groups }
 
 /// First-party vector icons shared with the Berilyon navigation design.
@@ -13,15 +15,18 @@ class HomeNavigationIcon extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 32,
-    child: CustomPaint(
-      painter: _NavigationPainter(
-        destination,
-        selected ? Colors.white : const Color(0xffd6c7e5),
+  Widget build(BuildContext context) {
+    final style = BerilyonStyle.of(context);
+    return SizedBox.square(
+      dimension: 32,
+      child: CustomPaint(
+        painter: _NavigationPainter(
+          destination,
+          selected ? style.accent : style.text2,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _NavigationPainter extends CustomPainter {

@@ -8,6 +8,7 @@ import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/data_image.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 class HomeProfilePanel extends StatefulWidget {
   const HomeProfilePanel({
@@ -48,21 +49,18 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
     );
     final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     final showControls = widget.showControlsAlways || _hovered || isTest;
+    final style = BerilyonStyle.of(context);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Container(
         key: const Key('home-profile-panel'),
         clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff572178), Color(0xff1c102b)],
+        decoration: BoxDecoration(
+          color: style.panel,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: style.border),
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xff76518b)),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -147,8 +145,8 @@ class _HomeProfilePanelState extends State<HomeProfilePanel> {
                             size: 27,
                           ),
                           style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xcc291438),
-                            foregroundColor: const Color(0xffe2cef1),
+                            backgroundColor: style.panelAlt,
+                            foregroundColor: style.text,
                             fixedSize: const Size(32, 32),
                             minimumSize: const Size(32, 32),
                             padding: EdgeInsets.zero,

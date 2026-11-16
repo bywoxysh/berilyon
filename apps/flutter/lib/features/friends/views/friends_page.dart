@@ -48,12 +48,11 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 
   Widget _tabButton(String key, String label, {int? count}) {
+    final style = BerilyonStyle.of(context);
     final active = _selectedTab == key;
     return Material(
       color: active
-          ? (widget.modern
-                ? const Color(0xff4b1b73)
-                : BerilyonStyle.of(context).panelAlt)
+          ? style.accent.withValues(alpha: 0.22)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
@@ -67,8 +66,8 @@ class _FriendsPageState extends State<FriendsPage> {
               fontSize: 13,
               fontWeight: active ? FontWeight.bold : FontWeight.w500,
               color: active
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.6),
+                  ? style.accent
+                  : style.text2,
             ),
           ),
         ),
@@ -209,10 +208,11 @@ class _FriendsPageState extends State<FriendsPage> {
                   FilledButton.icon(
                     onPressed: () => setState(() => _selectedTab = 'add'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: widget.modern
-                          ? homeAccent
-                          : Colors.white,
-                      foregroundColor: widget.modern
+                      backgroundColor: BerilyonStyle.of(context).accent,
+                      foregroundColor: ThemeData.estimateBrightnessForColor(
+                                BerilyonStyle.of(context).accent,
+                              ) ==
+                              Brightness.dark
                           ? Colors.white
                           : Colors.black,
                       shape: RoundedRectangleBorder(
@@ -440,12 +440,15 @@ class _FriendsPageState extends State<FriendsPage> {
                                 }
                               },
                               style: FilledButton.styleFrom(
-                                backgroundColor: widget.modern
-                                    ? homeAccent
-                                    : Colors.white,
-                                foregroundColor: widget.modern
-                                    ? Colors.white
-                                    : Colors.black,
+                                backgroundColor:
+                                    BerilyonStyle.of(context).accent,
+                                foregroundColor:
+                                    ThemeData.estimateBrightnessForColor(
+                                              BerilyonStyle.of(context).accent,
+                                            ) ==
+                                            Brightness.dark
+                                        ? Colors.white
+                                        : Colors.black,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),

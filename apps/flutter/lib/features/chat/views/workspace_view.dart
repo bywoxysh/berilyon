@@ -697,7 +697,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
       Widget? modernScaffold;
       if (modernHome) {
         modernScaffold = Scaffold(
-          backgroundColor: const Color(0xff1f0c45),
+          backgroundColor: BerilyonStyle.of(context).appBg,
           body: Column(
             children: [
               Expanded(
@@ -805,23 +805,26 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                   color: BerilyonStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: BerilyonStyle.of(context).border,
                   ),
                 ),
                 child: TextField(
                   controller: _filter,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 13, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: BerilyonStyle.of(context).text,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Ara...',
                     hintStyle: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: BerilyonStyle.of(context).text2,
                     ),
                     prefixIcon: Icon(
                       Icons.search,
                       size: 16,
-                      color: Colors.white.withValues(alpha: 0.4),
+                      color: BerilyonStyle.of(context).text2,
                     ),
                     border: InputBorder.none,
                     isDense: true,
@@ -893,7 +896,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
                             me.tag,
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.white.withValues(alpha: 0.45),
+                              color: BerilyonStyle.of(context).text2,
                             ),
                           ),
                         ],

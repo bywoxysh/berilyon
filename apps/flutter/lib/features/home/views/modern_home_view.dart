@@ -16,6 +16,7 @@ import 'home_cards.dart';
 import 'home_navigation_icon.dart';
 import 'home_profile_panel.dart';
 import 'home_theme.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 /// Desktop home uses the available space instead of scaling a fixed scene.
 /// Its cards are backed by the existing friends, conversations and call state.
@@ -106,109 +107,123 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       },
       child: Theme(
         data: berilyonWorkspaceTheme(context),
-        child: Focus(
-          autofocus: true,
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Colors.white, fontSize: 13),
-            child: Material(
-              color: homeBackground,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment.topLeft,
-                    radius: 1.5,
-                    colors: [Color(0xff2c103d), homeBackground],
-                    stops: [0, .75],
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    _topBar(),
-                    const Divider(height: 1, color: homeBorder),
-                    if (widget.vm.loading)
-                      const LinearProgressIndicator(
-                        minHeight: 2,
-                        color: homeAccent,
+        child: Builder(
+          builder: (themedContext) {
+            final style = BerilyonStyle.of(themedContext);
+            return Focus(
+              autofocus: true,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: style.text, fontSize: 13),
+                child: Material(
+                  color: style.appBg,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.topLeft,
+                        radius: 1.5,
+                        colors: [
+                          style.panelAlt.withValues(
+                            alpha: style.light ? 0.35 : 0.6,
+                          ),
+                          style.appBg,
+                        ],
+                        stops: const [0, .75],
                       ),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _rail(),
-                            Expanded(
-                              child: widget.content == null
-                                  ? _content()
-                                  : Column(
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            16,
-                                            16,
-                                            16,
-                                            0,
-                                          ),
-                                          child: Align(
-                                            alignment: Alignment.centerLeft,
-                                            child: _search(),
-                                          ),
+                    ),
+                    child: Column(
+                      children: [
+                        _topBar(style),
+                        Divider(height: 1, color: style.border),
+                        if (widget.vm.loading)
+                          LinearProgressIndicator(
+                            minHeight: 2,
+                            color: style.accent,
+                          ),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, box) => Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _rail(style),
+                                Expanded(
+                                  child: widget.content == null
+                                      ? _content(style)
+                                      : Column(
+                                          children: [
+                                            Padding(
+                                              padding: const EdgeInsets.fromLTRB(
+                                                16,
+                                                16,
+                                                16,
+                                                0,
+                                              ),
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: _search(style),
+                                              ),
+                                            ),
+                                            if (widget.vm.error != null)
+                                              MaterialBanner(
+                                                content: Text(widget.vm.error!),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: widget.vm.refresh,
+                                                    child: const Text(
+                                                      'Yeniden dene',
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            Expanded(child: widget.content!),
+                                          ],
                                         ),
-                                        if (widget.vm.error != null)
-                                          MaterialBanner(
-                                            content: Text(widget.vm.error!),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: widget.vm.refresh,
-                                                child: const Text(
-                                                  'Yeniden dene',
-                                                ),
+                                ),
+                                SizedBox(
+                                  width: box.maxWidth >= 1300 ? 320 : 280,
+                                  child: widget.detailPanel == null
+                                      ? _conversations(style)
+                                      : DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: style.panel,
+                                            border: Border(
+                                              left: BorderSide(
+                                                color: style.border,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              Expanded(
+                                                child: widget.detailPanel!,
+                                              ),
+                                              Padding(
+                                                padding: const EdgeInsets.all(10),
+                                                child: _account(style),
                                               ),
                                             ],
                                           ),
-                                        Expanded(child: widget.content!),
-                                      ],
-                                    ),
-                            ),
-                            SizedBox(
-                              width: box.maxWidth >= 1300 ? 320 : 280,
-                              child: widget.detailPanel == null
-                                  ? _conversations()
-                                  : DecoratedBox(
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xff160c23),
-                                        border: Border(
-                                          left: BorderSide(color: homeBorder),
                                         ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Expanded(child: widget.detailPanel!),
-                                          Padding(
-                                            padding: const EdgeInsets.all(10),
-                                            child: _account(),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     ),
   );
 
-  Widget _topBar() => Container(
+  Widget _topBar(BerilyonStyle style) => Container(
     key: const Key('home-titlebar'),
     height: 56,
-    color: const Color(0xff120b20),
+    color: style.panel,
     padding: const EdgeInsets.only(left: 14),
     child: Row(
       children: [
@@ -219,12 +234,12 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           excludeFromSemantics: true,
         ),
         const SizedBox(width: 10),
-        const Text(
+        Text(
           'Berilyon',
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: style.text,
           ),
         ),
         Expanded(
@@ -244,45 +259,45 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     ),
   );
 
-  Widget _search() => Container(
+  Widget _search(BerilyonStyle style) => Container(
     constraints: const BoxConstraints(minWidth: 160, maxWidth: 400),
     decoration: BoxDecoration(
-      color: const Color(0xff251731),
-      border: Border.all(color: const Color(0xff553364)),
+      color: style.panelAlt,
+      border: Border.all(color: style.border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: TextField(
       key: const Key('home-search'),
       controller: widget.search,
       focusNode: _searchFocus,
-      style: const TextStyle(fontSize: 15, color: Colors.white),
+      style: TextStyle(fontSize: 15, color: style.text),
       decoration: InputDecoration(
         hintText: 'Kişi, sohbet veya grup ara',
-        hintStyle: const TextStyle(color: homeMuted, fontSize: 14),
+        hintStyle: TextStyle(color: style.text2, fontSize: 14),
         filled: false,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        prefixIcon: const Icon(
+        prefixIcon: Icon(
           Icons.search_rounded,
-          color: homeMuted,
+          color: style.text2,
           size: 20,
         ),
         suffixIcon: _query.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.only(right: 12),
+            ? Padding(
+                padding: const EdgeInsets.only(right: 12),
                 child: Center(
                   widthFactor: 1,
                   child: Text(
                     'Ctrl K',
-                    style: TextStyle(fontSize: 12, color: homeMuted),
+                    style: TextStyle(fontSize: 12, color: style.text2),
                   ),
                 ),
               )
             : IconButton(
                 tooltip: 'Aramayı temizle',
                 onPressed: widget.search.clear,
-                icon: const Icon(Icons.close, size: 16, color: homeMuted),
+                icon: Icon(Icons.close, size: 16, color: style.text2),
               ),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 13),
@@ -290,17 +305,18 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     ),
   );
 
-  Widget _rail() => Container(
+  Widget _rail(BerilyonStyle style) => Container(
     width: 72,
-    decoration: const BoxDecoration(
-      color: Color(0xff100919),
-      border: Border(right: BorderSide(color: homeBorder)),
+    decoration: BoxDecoration(
+      color: style.panel,
+      border: Border(right: BorderSide(color: style.border)),
     ),
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(8, 16, 7, 8),
       child: Column(
         children: [
           _nav(
+            style,
             HomeDestination.home,
             'Ana sayfa',
             widget.onHome ??
@@ -312,18 +328,21 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             selected: widget.destination == HomeDestination.home,
           ),
           _nav(
+            style,
             HomeDestination.chats,
             'Sohbetler',
             widget.onChats,
             selected: widget.destination == HomeDestination.chats,
           ),
           _nav(
+            style,
             HomeDestination.friends,
             'Arkadaşlar',
             () => widget.onFriends('all'),
             selected: widget.destination == HomeDestination.friends,
           ),
           _nav(
+            style,
             HomeDestination.groups,
             'Gruplar',
             widget.onGroups,
@@ -335,6 +354,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _nav(
+    BerilyonStyle style,
     HomeDestination destination,
     String label,
     VoidCallback onTap, {
@@ -351,17 +371,19 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         child: SizedBox.square(
           dimension: 56,
           child: Material(
-            color: selected ? const Color(0xff4b1b73) : Colors.transparent,
+            color: selected
+                ? style.accent.withValues(alpha: 0.22)
+                : Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
-                color: selected ? const Color(0xff8c39c9) : Colors.transparent,
+                color: selected ? style.accent : Colors.transparent,
               ),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
-              hoverColor: const Color(0xff30203f),
+              hoverColor: style.panelAlt,
               child: Center(
                 child: HomeNavigationIcon(destination, selected: selected),
               ),
@@ -372,7 +394,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     ),
   );
 
-  Widget _content() {
+  Widget _content(BerilyonStyle style) {
     final people = widget.vm
         .friends(widget.me.id)
         .where((p) => _matches('${p.name} ${p.tag}'))
@@ -404,7 +426,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               onAddFriend: () => widget.onFriends('add'),
             ),
             const SizedBox(height: 16),
-            Align(alignment: Alignment.centerLeft, child: _search()),
+            Align(alignment: Alignment.centerLeft, child: _search(style)),
             if (active != null) ...[
               const SizedBox(height: 14),
               HomePanel(
@@ -414,15 +436,15 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.graphic_eq_rounded,
-                      color: Color(0xffd7a4ff),
+                      color: style.accent,
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Görüşmen devam ediyor',
-                        style: TextStyle(color: Colors.white, fontSize: 14),
+                        style: TextStyle(color: style.text, fontSize: 14),
                       ),
                     ),
                     TextButton(
@@ -464,7 +486,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                       for (final person in people)
                         SizedBox(
                           width: width,
-                          child: _personTile(person, width),
+                          child: _personTile(style, person, width),
                         ),
                     ],
                   );
@@ -477,7 +499,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     );
   }
 
-  Widget _personTile(Person person, double width) {
+  Widget _personTile(BerilyonStyle style, Person person, double width) {
     final avatarSize = (width * .7).clamp(72.0, 128.0);
     return Column(
       key: ValueKey('home-person-${person.id}'),
@@ -506,13 +528,13 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               minimumSize: const Size(0, 36),
-              foregroundColor: Colors.white,
+              foregroundColor: style.text,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (person.verified) ...[
-                  const Tooltip(
+                  Tooltip(
                     message: 'Onaylı hesap',
                     child: SizedBox.square(
                       dimension: 18,
@@ -522,9 +544,9 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                           Icon(
                             Icons.verified_rounded,
                             size: 18,
-                            color: Color(0xff9454ff),
+                            color: style.accent,
                           ),
-                          Icon(
+                          const Icon(
                             Icons.check_rounded,
                             size: 11,
                             color: Colors.white,
@@ -540,9 +562,10 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                     person.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
+                      color: style.text,
                     ),
                   ),
                 ),
@@ -554,7 +577,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     );
   }
 
-  Widget _personAvatar(Person person, double size) => Stack(
+  Widget _personAvatar(BerilyonStyle style, Person person, double size) => Stack(
     clipBehavior: Clip.none,
     children: [
       Avatar(person: person, size: size),
@@ -567,7 +590,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           decoration: BoxDecoration(
             color: _presenceColor(widget.vm.presenceFor(person.id)),
             shape: BoxShape.circle,
-            border: Border.all(color: homePanel, width: 1.5),
+            border: Border.all(color: style.panel, width: 1.5),
           ),
         ),
       ),
@@ -575,6 +598,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   );
 
   Widget _panelHeading(
+    BerilyonStyle style,
     String title, {
     required VoidCallback onSearch,
     required VoidCallback onAdd,
@@ -586,10 +610,10 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: style.text,
             ),
           ),
         ),
@@ -597,15 +621,15 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           tooltip: '$title içinde ara',
           onPressed: onSearch,
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.search_rounded, color: homeMuted, size: 18),
+          icon: Icon(Icons.search_rounded, color: style.text2, size: 18),
         ),
         IconButton(
           tooltip: addTooltip,
           onPressed: onAdd,
           visualDensity: VisualDensity.compact,
-          icon: const Icon(
+          icon: Icon(
             Icons.add_rounded,
-            color: Color(0xffdfb7ff),
+            color: style.accent,
             size: 21,
           ),
         ),
@@ -613,7 +637,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     ),
   );
 
-  Widget _conversations() {
+  Widget _conversations(BerilyonStyle style) {
     final matches = widget.vm.conversations
         .where(
           (c) => _matches(
@@ -624,21 +648,22 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     final direct = matches.where((c) => c.kind == 'direct').toList();
     final groups = matches.where((c) => c.kind == 'group').toList();
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xff160c23),
-        border: Border(left: BorderSide(color: homeBorder)),
+      decoration: BoxDecoration(
+        color: style.panel,
+        border: Border(left: BorderSide(color: style.border)),
       ),
       child: Column(
         children: [
           _panelHeading(
+            style,
             'Sohbetlerin',
             onSearch: _searchFocus.requestFocus,
             onAdd: widget.onNewConversation,
             addTooltip: 'Yeni sohbet oluştur',
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Divider(height: 1, color: homeBorder),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: style.border),
           ),
           Expanded(
             flex: 4,
@@ -650,24 +675,26 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                 children: [
                   if (direct.isEmpty)
                     _sideEmpty(
+                      style,
                       _query.isEmpty
                           ? 'Henüz sohbetin yok. Yeni bir sohbet başlat.'
                           : 'Aramanla eşleşen sohbet yok.',
                     ),
-                  for (final c in direct) _conversation(c),
+                  for (final c in direct) _conversation(style, c),
                 ],
               ),
             ),
           ),
           _panelHeading(
+            style,
             'Grupların',
             onSearch: _searchFocus.requestFocus,
             onAdd: widget.onGroups,
             addTooltip: 'Grupları aç',
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Divider(height: 1, color: homeBorder),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: style.border),
           ),
           Expanded(
             flex: 3,
@@ -676,6 +703,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               children: [
                 if (groups.isEmpty) ...[
                   _sideEmpty(
+                    style,
                     _query.isEmpty
                         ? 'Birlikte konuşacak bir yer aç'
                         : 'Aramanla eşleşen grup yok.',
@@ -686,7 +714,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                       child: const Text('Grupları aç'),
                     ),
                 ],
-                for (final c in groups) _conversation(c),
+                for (final c in groups) _conversation(style, c),
               ],
             ),
           ),
@@ -702,8 +730,8 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                   style: TextStyle(fontSize: 12),
                 ),
                 style: TextButton.styleFrom(
-                  backgroundColor: homePanel,
-                  foregroundColor: const Color(0xffd6b0ff),
+                  backgroundColor: style.panelAlt,
+                  foregroundColor: style.accent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -713,22 +741,22 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: _account(),
+            child: _account(style),
           ),
         ],
       ),
     );
   }
 
-  Widget _sideEmpty(String message) => Padding(
+  Widget _sideEmpty(BerilyonStyle style, String message) => Padding(
     padding: const EdgeInsets.all(12),
     child: Text(
       message,
-      style: const TextStyle(color: homeMuted, fontSize: 12, height: 1.5),
+      style: TextStyle(color: style.text2, fontSize: 12, height: 1.5),
     ),
   );
 
-  Widget _conversation(Conversation conversation) {
+  Widget _conversation(BerilyonStyle style, Conversation conversation) {
     final person = conversation.members
         .where((p) => p.id != widget.me.id)
         .firstOrNull;
@@ -744,14 +772,14 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         leading: conversation.kind == 'group'
             ? GroupAvatar(group: conversation, size: 32)
             : person == null
-            ? const Icon(Icons.chat_bubble_outline, color: homeMuted)
-            : _personAvatar(person, 32),
+            ? Icon(Icons.chat_bubble_outline, color: style.text2)
+            : _personAvatar(style, person, 32),
         title: Text(
           conversation.title(widget.me.id),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: style.text,
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -764,14 +792,14 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               : widget.vm.presenceFor(person.id).label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: homeMuted, fontSize: 11),
+          style: TextStyle(color: style.text2, fontSize: 11),
         ),
         onTap: () => widget.onOpen(conversation),
       ),
     );
   }
 
-  Widget _statusMenu() => PopupMenuButton<UserPresence>(
+  Widget _statusMenu(BerilyonStyle style) => PopupMenuButton<UserPresence>(
     tooltip: 'Durumunu değiştir',
     enabled: !widget.vm.statusBusy,
     onSelected: widget.vm.setStatus,
@@ -799,29 +827,29 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           Flexible(
             child: Text(
               widget.vm.effectiveStatus.label,
-              style: const TextStyle(fontSize: 11, color: Color(0xffe0d0ed)),
+              style: TextStyle(fontSize: 11, color: style.text2),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Icon(
+          Icon(
             Icons.keyboard_arrow_down_rounded,
             size: 15,
-            color: homeMuted,
+            color: style.text2,
           ),
         ],
       ),
     ),
   );
 
-  Widget _account() {
+  Widget _account(BerilyonStyle style) {
     final call = widget.call;
     final canControl = call?.active != null && call?.phase == 'connected';
     final inCall = call?.active != null;
     return HomeProfilePanel(
       person: widget.me,
       onProfile: widget.onProfile,
-      status: _statusMenu(),
+      status: _statusMenu(style),
       showControlsAlways: inCall,
       settingsAction: Tooltip(
         message: 'Ayarlar',
@@ -832,8 +860,8 @@ class _ModernHomeViewState extends State<ModernHomeView> {
             size: 19,
           ),
           style: IconButton.styleFrom(
-            backgroundColor: const Color(0xcc291438),
-            foregroundColor: const Color(0xffe2cef1),
+            backgroundColor: style.panelAlt,
+            foregroundColor: style.text,
             fixedSize: const Size(32, 32),
             minimumSize: const Size(32, 32),
             padding: EdgeInsets.zero,
@@ -846,6 +874,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       ),
       controls: [
         _accountButton(
+          style,
           'Mikrofon',
           tooltip: canControl
               ? call!.microphone
@@ -858,6 +887,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           onTap: canControl ? call!.toggleMicrophone : widget.onVoiceSettings,
         ),
         _accountButton(
+          style,
           'Kulaklık',
           tooltip: canControl
               ? call!.deafened
@@ -874,6 +904,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   }
 
   Widget _accountButton(
+    BerilyonStyle style,
     String label, {
     required String tooltip,
     required IconData icon,
@@ -882,11 +913,11 @@ class _ModernHomeViewState extends State<ModernHomeView> {
   }) => Tooltip(
     message: tooltip,
     child: Material(
-      color: accent ? const Color(0xff42275c) : const Color(0xff30213f),
+      color: accent ? style.accent.withValues(alpha: 0.22) : style.panelAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: accent ? const Color(0xff805597) : const Color(0xff493257),
+          color: accent ? style.accent : style.border,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -897,13 +928,13 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 21, color: const Color(0xffe2cef1)),
+              Icon(icon, size: 21, color: style.text),
               const SizedBox(height: 4),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10, color: Color(0xffcebedd)),
+                style: TextStyle(fontSize: 10, color: style.text2),
               ),
             ],
           ),
