@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'message_image_preview.dart';
+import 'message_text.dart';
 
 import '../../../../data/models/app_preferences.dart';
 import '../../../../data/models/chat_message.dart';
@@ -21,6 +22,8 @@ class MessageBubble extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onProfile,
+    this.onReply,
+    this.replyAuthor,
     this.loadImage,
     this.sending = false,
     this.failed = false,
@@ -33,7 +36,8 @@ class MessageBubble extends StatelessWidget {
   final VoidCallback? onRetry;
   final void Function(Attachment) onFile;
   final VoidCallback onEdit, onDelete;
-  final VoidCallback? onProfile;
+  final VoidCallback? onProfile, onReply;
+  final String? replyAuthor;
   final Future<Uint8List> Function(Attachment)? loadImage;
 
   @override
@@ -67,7 +71,7 @@ class MessageBubble extends StatelessWidget {
               SizedBox(width: compact ? 8 : 12),
             ],
             Expanded(child: _content(context, style, kind)),
-            if (mine)
+            if (mine || onReply != null)
               SizedBox.square(
                 dimension: 48,
                 child: sending || failed
@@ -112,10 +116,37 @@ class MessageBubble extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, BerilyonStyle style, MessageStyle kind) {
+  Widget _content(
+    BuildContext context,
+    BerilyonStyle style,
+    MessageStyle kind,
+  ) {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (message.replyToId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                Icon(Icons.reply, size: 16, color: style.text2),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    message.reply == null
+                        ? 'Yanıtlanan mesaj silinmiş veya kullanılamıyor.'
+                        : '${replyAuthor ?? 'Kullanıcı'}: ${message.reply!.text.isEmpty ? 'Dosya eki' : message.reply!.text}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: style.text2,
+                      fontSize: style.messageFontSize * .9,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         _header(context, style),
         if (message.text.isNotEmpty) _text(style),
         for (final a in message.attachments) _attachment(a),
@@ -176,18 +207,14 @@ class MessageBubble extends StatelessWidget {
     return edited ? '$clock · düzenlendi' : clock;
   }
 
-  Widget _text(BerilyonStyle style) => Semantics(
-    container: true,
-    label: message.text,
-    child: ExcludeSemantics(
-      child: SelectableText(
-        message.text,
-        style: TextStyle(
-          fontSize: style.messageFontSize,
-          height: style.messageLineHeight,
-          color: style.text,
-        ),
-      ),
+  Widget _text(BerilyonStyle style) => MessageText(
+    text: message.text,
+    mentions: message.mentions,
+    accent: style.accent,
+    style: TextStyle(
+      fontSize: style.messageFontSize,
+      height: style.messageLineHeight,
+      color: style.text,
     ),
   );
 
@@ -216,10 +243,20 @@ class MessageBubble extends StatelessWidget {
 
   Widget _menu() => PopupMenuButton<String>(
     tooltip: 'Mesaj işlemleri',
-    onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-      PopupMenuItem(value: 'delete', child: Text('Sil')),
+    onSelected: (v) {
+      if (v == 'reply') {
+        onReply?.call();
+      } else if (v == 'edit') {
+        onEdit();
+      } else if (v == 'delete') {
+        onDelete();
+      }
+    },
+    itemBuilder: (_) => [
+      if (onReply != null)
+        const PopupMenuItem(value: 'reply', child: Text('Yanıtla')),
+      if (mine) const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+      if (mine) const PopupMenuItem(value: 'delete', child: Text('Sil')),
     ],
   );
 }

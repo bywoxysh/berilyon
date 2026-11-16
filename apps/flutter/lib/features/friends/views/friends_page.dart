@@ -51,9 +51,7 @@ class _FriendsPageState extends State<FriendsPage> {
     final style = BerilyonStyle.of(context);
     final active = _selectedTab == key;
     return Material(
-      color: active
-          ? style.accent.withValues(alpha: 0.22)
-          : Colors.transparent,
+      color: active ? style.accent.withValues(alpha: 0.22) : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -65,9 +63,7 @@ class _FriendsPageState extends State<FriendsPage> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: active ? FontWeight.bold : FontWeight.w500,
-              color: active
-                  ? style.accent
-                  : style.text2,
+              color: active ? style.accent : style.text2,
             ),
           ),
         ),
@@ -119,9 +115,9 @@ class _FriendsPageState extends State<FriendsPage> {
       try {
         await widget.model.blockPerson(person.id);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${person.name} engellendi.')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('${person.name} engellendi.')));
         }
       } catch (e) {
         widget.model.showError(e);
@@ -130,7 +126,11 @@ class _FriendsPageState extends State<FriendsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.model,
+    builder: (context, _) => _build(context),
+  );
+  Widget _build(BuildContext context) {
     final relationships = widget.model.relationships;
     final acceptedRelationships = relationships
         .where((r) => r.state == 'accepted')
@@ -141,6 +141,9 @@ class _FriendsPageState extends State<FriendsPage> {
     final pendingOutgoing = relationships
         .where((r) => r.state == 'pending' && r.from.id == widget.me.id)
         .toList();
+    final blocked = relationships
+        .where((r) => r.state == 'blocked' && r.from.id == widget.me.id)
+        .toList();
     final totalPending = pendingIncoming.length + pendingOutgoing.length;
 
     List<Relationship> activeList;
@@ -149,6 +152,8 @@ class _FriendsPageState extends State<FriendsPage> {
         final p = r.from.id == widget.me.id ? r.to : r.from;
         return widget.model.online.contains(p.id);
       }).toList();
+    } else if (_selectedTab == 'blocked') {
+      activeList = blocked;
     } else if (_selectedTab == 'pending') {
       activeList = [...pendingIncoming, ...pendingOutgoing];
     } else {
@@ -190,18 +195,18 @@ class _FriendsPageState extends State<FriendsPage> {
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.2,
-                  color: Colors.white.withValues(alpha: 0.45),
+                  color: BerilyonStyle.of(context).text.withValues(alpha: 0.45),
                 ),
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Arkadaşlar',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: BerilyonStyle.of(context).text,
                     ),
                   ),
                   const Spacer(),
@@ -209,7 +214,8 @@ class _FriendsPageState extends State<FriendsPage> {
                     onPressed: () => setState(() => _selectedTab = 'add'),
                     style: FilledButton.styleFrom(
                       backgroundColor: BerilyonStyle.of(context).accent,
-                      foregroundColor: ThemeData.estimateBrightnessForColor(
+                      foregroundColor:
+                          ThemeData.estimateBrightnessForColor(
                                 BerilyonStyle.of(context).accent,
                               ) ==
                               Brightness.dark
@@ -240,20 +246,19 @@ class _FriendsPageState extends State<FriendsPage> {
                 _tabButton('all', 'Tümü'),
                 _tabButton('online', 'Çevrimiçi'),
                 _tabButton('pending', 'Bekleyen', count: totalPending),
+                _tabButton('blocked', 'Engellenenler'),
                 _tabButton('add', 'Arkadaş ekle'),
               ],
             ),
             const SizedBox(height: 16),
-            Divider(color: Colors.white.withValues(alpha: 0.08), height: 1),
+            Divider(color: BerilyonStyle.of(context).border, height: 1),
             const SizedBox(height: 16),
             if (_selectedTab == 'add') ...[
               Container(
                 decoration: BoxDecoration(
                   color: BerilyonStyle.of(context).panelAlt,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
+                  border: Border.all(color: BerilyonStyle.of(context).border),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -262,21 +267,26 @@ class _FriendsPageState extends State<FriendsPage> {
                 child: TextField(
                   controller: _query,
                   onSubmitted: (_) => _search.search(_query.text),
-                  style: const TextStyle(fontSize: 13, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: BerilyonStyle.of(context).text,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'Kullanıcı adı veya ad#0001',
                     hintStyle: TextStyle(
                       fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: BerilyonStyle.of(
+                        context,
+                      ).text.withValues(alpha: 0.35),
                     ),
                     border: InputBorder.none,
                     suffixIcon: IconButton(
                       tooltip: 'Arkadaş ara',
                       onPressed: () => _search.search(_query.text),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.search,
                         size: 20,
-                        color: Colors.white70,
+                        color: BerilyonStyle.of(context).text2,
                       ),
                     ),
                   ),
@@ -292,10 +302,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     _search.error!,
-                    style: const TextStyle(
-                      color: Colors.redAccent,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.redAccent, fontSize: 12),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -308,7 +315,7 @@ class _FriendsPageState extends State<FriendsPage> {
                       color: BerilyonStyle.of(context).panelAlt,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
+                        color: BerilyonStyle.of(context).border,
                       ),
                     ),
                     padding: const EdgeInsets.symmetric(
@@ -329,17 +336,19 @@ class _FriendsPageState extends State<FriendsPage> {
                             children: [
                               Text(
                                 p.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: BerilyonStyle.of(context).text,
                                 ),
                               ),
                               Text(
                                 p.tag,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.45),
+                                  color: BerilyonStyle.of(
+                                    context,
+                                  ).text.withValues(alpha: 0.45),
                                 ),
                               ),
                             ],
@@ -365,6 +374,24 @@ class _FriendsPageState extends State<FriendsPage> {
                   ),
                 ),
               ),
+            ] else if (_selectedTab == 'blocked') ...[
+              if (activeList.isEmpty) const Text('Engellediğin kişi yok.'),
+              for (final relation in activeList)
+                ListTile(
+                  leading: Avatar(person: relation.to, size: 36),
+                  title: Text(relation.to.name),
+                  subtitle: Text(relation.to.tag),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      try {
+                        await widget.model.removeRelationship(relation.id);
+                      } catch (error) {
+                        widget.model.showError(error);
+                      }
+                    },
+                    child: const Text('Engeli kaldır'),
+                  ),
+                ),
             ] else if (_selectedTab == 'pending') ...[
               if (activeList.isEmpty)
                 Padding(
@@ -374,7 +401,9 @@ class _FriendsPageState extends State<FriendsPage> {
                       'Bekleyen arkadaşlık isteği yok.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: BerilyonStyle.of(
+                          context,
+                        ).text.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -391,7 +420,7 @@ class _FriendsPageState extends State<FriendsPage> {
                         color: BerilyonStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
+                          color: BerilyonStyle.of(context).border,
                         ),
                       ),
                       padding: const EdgeInsets.symmetric(
@@ -412,10 +441,10 @@ class _FriendsPageState extends State<FriendsPage> {
                               children: [
                                 Text(
                                   p.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: BerilyonStyle.of(context).text,
                                   ),
                                 ),
                                 Text(
@@ -424,7 +453,9 @@ class _FriendsPageState extends State<FriendsPage> {
                                       : 'İstek gönderildi',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.45),
+                                    color: BerilyonStyle.of(
+                                      context,
+                                    ).text.withValues(alpha: 0.45),
                                   ),
                                 ),
                               ],
@@ -440,15 +471,16 @@ class _FriendsPageState extends State<FriendsPage> {
                                 }
                               },
                               style: FilledButton.styleFrom(
-                                backgroundColor:
-                                    BerilyonStyle.of(context).accent,
+                                backgroundColor: BerilyonStyle.of(
+                                  context,
+                                ).accent,
                                 foregroundColor:
                                     ThemeData.estimateBrightnessForColor(
-                                              BerilyonStyle.of(context).accent,
-                                            ) ==
-                                            Brightness.dark
-                                        ? Colors.white
-                                        : Colors.black,
+                                          BerilyonStyle.of(context).accent,
+                                        ) ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -466,7 +498,9 @@ class _FriendsPageState extends State<FriendsPage> {
                               'Bekliyor',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.white.withValues(alpha: 0.4),
+                                color: BerilyonStyle.of(
+                                  context,
+                                ).text.withValues(alpha: 0.4),
                               ),
                             ),
                         ],
@@ -485,7 +519,9 @@ class _FriendsPageState extends State<FriendsPage> {
                           : 'Henüz bir arkadaşın yok. Yeni arkadaşlar ekleyebilirsin.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: BerilyonStyle.of(
+                          context,
+                        ).text.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -501,7 +537,7 @@ class _FriendsPageState extends State<FriendsPage> {
                         color: BerilyonStyle.of(context).panelAlt,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
+                          color: BerilyonStyle.of(context).border,
                         ),
                       ),
                       padding: const EdgeInsets.symmetric(
@@ -524,10 +560,10 @@ class _FriendsPageState extends State<FriendsPage> {
                                 children: [
                                   Text(
                                     p.name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                      color: BerilyonStyle.of(context).text,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -535,9 +571,9 @@ class _FriendsPageState extends State<FriendsPage> {
                                     '${p.tag} · ${widget.model.presenceFor(p.id).label}',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.45,
-                                      ),
+                                      color: BerilyonStyle.of(
+                                        context,
+                                      ).text.withValues(alpha: 0.45),
                                     ),
                                   ),
                                 ],
@@ -550,16 +586,17 @@ class _FriendsPageState extends State<FriendsPage> {
                               Icons.chat_bubble_outline,
                               size: 18,
                             ),
-                            color: Colors.white.withValues(alpha: 0.65),
+                            color: BerilyonStyle.of(
+                              context,
+                            ).text.withValues(alpha: 0.65),
                             onPressed: () => _openChatWith(p),
                           ),
                           IconButton(
                             tooltip: 'Kişiyi Engelle',
-                            icon: const Icon(
-                              Icons.block_outlined,
-                              size: 18,
-                            ),
-                            color: Colors.white.withValues(alpha: 0.45),
+                            icon: const Icon(Icons.block_outlined, size: 18),
+                            color: BerilyonStyle.of(
+                              context,
+                            ).text.withValues(alpha: 0.45),
                             hoverColor: Colors.red.withValues(alpha: 0.15),
                             onPressed: () => _confirmBlock(p),
                           ),

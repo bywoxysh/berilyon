@@ -8,3 +8,7 @@ bool get supportsNeuralVoiceFilter => platform.supported;
 TrackProcessor<AudioProcessorOptions>? createVoiceFilter({
   bool autoGainControl = false,
 }) => platform.create(autoGainControl: autoGainControl);
+
+Future<void> verifyVoiceCaptureReady(
+  TrackProcessor<AudioProcessorOptions>? processor,
+) => platform.verifyCapture(processor);

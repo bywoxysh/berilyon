@@ -36,7 +36,8 @@ UsePreviousAppDir=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
-MinVersion=10.0
+; Windows 11 (21H2/build 22000) or a newer Windows release.
+MinVersion=10.0.22000
 OutputDir={#OutputDir}
 OutputBaseFilename={#PackageName}-Setup
 SetupIconFile=..\..\apps\flutter\windows\runner\resources\app_icon.ico

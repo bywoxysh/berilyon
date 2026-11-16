@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../core/network/api_transport.dart';
+import '../../core/network/api_problem.dart';
 import '../models/person.dart';
 import '../models/conversation.dart';
 import '../models/chat_message.dart';
@@ -48,10 +49,8 @@ class BerilyonApiService {
     ))['people'],
     Person.fromJson,
   );
-  Future<List<Conversation>> conversations() async => _list(
-    (await transport.get('/v1/conversations'))['conversations'],
-    Conversation.fromJson,
-  );
+  Future<List<Conversation>> conversations() =>
+      _pages('/v1/conversations', 'conversations', Conversation.fromJson);
   Future<Conversation> createConversation(
     String kind,
     List<String> memberIds, {
@@ -76,11 +75,13 @@ class BerilyonApiService {
     String id,
     String text,
     String clientId,
-    List<String> attachments,
-  ) async => ChatMessage.fromJson(
+    List<String> attachments, {
+    String? replyToId,
+  }) async => ChatMessage.fromJson(
     (await transport.post('/v1/conversations/${_id(id)}/messages', {
           'text': text,
           'clientId': clientId,
+          'replyToId': ?replyToId,
           if (attachments.isNotEmpty) 'attachmentIds': attachments,
         }))['message']
         as Map<String, dynamic>,
@@ -89,10 +90,8 @@ class BerilyonApiService {
     (await transport.post('/v1/me/profile', input))['person']
         as Map<String, dynamic>,
   );
-  Future<List<Relationship>> relationships() async => _list(
-    (await transport.get('/v1/relationships'))['relationships'],
-    Relationship.fromJson,
-  );
+  Future<List<Relationship>> relationships() =>
+      _pages('/v1/relationships', 'relationships', Relationship.fromJson);
   Future<Relationship> requestFriend(String id) async => Relationship.fromJson(
     (await transport.post('/v1/relationships', {
           'personId': id,
@@ -223,6 +222,30 @@ class BerilyonApiService {
   Future<MediaAccess> media(String id) async => MediaAccess.fromJson(
     await transport.post('/v1/calls/${_id(id)}/media', {}),
   );
+  Future<List<T>> _pages<T>(
+    String path,
+    String field,
+    T Function(Map<String, dynamic>) decode,
+  ) async {
+    final items = <String, T>{};
+    final seen = <String>{};
+    String? before;
+    do {
+      final page = await transport.get(
+        '$path${before == null ? '' : '?before=${_id(before)}'}',
+      );
+      for (final entry in page[field] as List) {
+        final value = entry as Map<String, dynamic>;
+        items[value['id'] as String] = decode(value);
+      }
+      before = page['before'] as String?;
+      if (before != null && !seen.add(before)) {
+        throw const ApiProblem(503, 'invalid_pagination');
+      }
+    } while (before != null);
+    return List.unmodifiable(items.values);
+  }
+
   List<T> _list<T>(Object? data, T Function(Map<String, dynamic>) decode) =>
       List.unmodifiable(
         (data as List).map((e) => decode(e as Map<String, dynamic>)),

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/app_preferences.dart';
 import '../../data/models/conversation.dart';
 import 'bounded_memory_image.dart';
-import 'data_image.dart';
+import 'profile_image_bytes.dart';
 import 'theme/berilyon_style.dart';
 
 /// A group's profile picture (animated when it is a GIF), or its initials.
@@ -28,16 +28,13 @@ class GroupAvatar extends StatefulWidget {
 }
 
 class _GroupAvatarState extends State<GroupAvatar> {
-  String? _source;
-  Uint8List? _bytes;
-
   @override
-  Widget build(BuildContext context) {
-    final icon = widget.group.icon;
-    if (icon != _source) {
-      _source = icon;
-      _bytes = decodeDataImage(icon);
-    }
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: widget.group.icon,
+    banner: false,
+    builder: (context, bytes) => _build(context, bytes),
+  );
+  Widget _build(BuildContext context, Uint8List? bytes) {
     final name = widget.group.name ?? 'Grup';
     final size = widget.size;
     final initials = Center(
@@ -63,7 +60,7 @@ class _GroupAvatarState extends State<GroupAvatar> {
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox.square(
           dimension: size,
-          child: _bytes == null
+          child: bytes == null
               ? ColoredBox(
                   color: Theme.of(
                     context,
@@ -71,7 +68,7 @@ class _GroupAvatarState extends State<GroupAvatar> {
                   child: initials,
                 )
               : BoundedMemoryImage(
-                  bytes: _bytes!,
+                  bytes: bytes,
                   width: size,
                   height: size,
                   fit: BoxFit.cover,

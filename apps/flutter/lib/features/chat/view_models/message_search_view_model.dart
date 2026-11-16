@@ -25,7 +25,7 @@ class MessageSearchViewModel extends ChangeNotifier {
     _results = const [];
     _error = null;
     _searched = false;
-    if (query.length < 2 || query.length > 100) {
+    if (query.runes.length < 2 || query.runes.length > 100) {
       _error = 'Aramak için 2–100 karakter yaz.';
       _busy = false;
       _notify();

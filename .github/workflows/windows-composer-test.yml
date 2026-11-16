@@ -1,0 +1,124 @@
+name: Windows messaging test 49
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/windows-composer-49]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-composer-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build Windows test installer 0.1.1+49
+    if: github.repository == 'bywoxysh/berilyon' && github.event.repository.private == true && github.ref == 'refs/heads/build/windows-composer-49'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout exact test source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Validate version and read locked Flutter SDK
+        id: sdk
+        run: |
+          $version = (Get-Content apps/flutter/.flutter-version -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Flutter version.' }
+          if (-not (Select-String -LiteralPath apps/flutter/pubspec.yaml -Pattern '^version: 0\.1\.1\+49$' -Quiet)) {
+            throw 'This workflow must only package the 0.1.1+49 test build.'
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install locked Flutter SDK
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+
+      - name: Install Inno Setup
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          }
+          if (-not (Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'ISCC.exe is missing.' }
+
+      - name: Verify native test failures block packaging
+        run: ./scripts/ci/test-windows-dsp-gate.ps1
+
+      - name: Analyze, test, build Windows and require native DSP tests
+        run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview -WithoutAutomaticUpdates
+
+      - name: Record source and test requirements
+        env:
+          BUILD_COMMIT: ${{ github.sha }}
+          BUILD_RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $output = 'dist-release/flutter/windows/preview/0.1.1.49'
+          $installers = @(Get-ChildItem -LiteralPath $output -Filter '*-Setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one test installer.' }
+          $installer = $installers[0]
+          $digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          [ordered]@{
+            version = '0.1.1+49'
+            commit = $env:BUILD_COMMIT
+            run = $env:BUILD_RUN_URL
+            builtAtUtc = [DateTime]::UtcNow.ToString('o')
+            installer = $installer.Name
+            bytes = $installer.Length
+            sha256 = $digest
+            automaticUpdates = $false
+            productionDeployment = $false
+            requiredApiMigration = 6
+          } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'test-build.json') -Encoding utf8
+          Copy-Item -LiteralPath 'docs/builds/WINDOWS-COMPOSER-49.md' -Destination (Join-Path $output 'TEST-BUILD-NOTES.md')
+          "Installer: $($installer.Name)" >> $env:GITHUB_STEP_SUMMARY
+          "SHA256: $digest" >> $env:GITHUB_STEP_SUMMARY
+          'Test package only. Replies and member mentions require the matching API with migration 006.' >> $env:GITHUB_STEP_SUMMARY
+
+      # Actions artifact storage is full. Keep the package in an immutable,
+      # private prerelease, leaving the live preview release/feed untouched.
+      - name: Deliver installer through a verified private test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TEST_COMMIT: ${{ github.sha }}
+          TEST_TAG: test-berilyon-messaging-0.1.1-49-${{ github.run_id }}
+        run: |
+          $output = 'dist-release/flutter/windows/preview/0.1.1.49'
+          $assets = @(Get-ChildItem -LiteralPath $output -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -ne 5) { throw 'Expected installer, portable, checksums, receipt and test notes.' }
+          $receipt = Get-Content -LiteralPath (Join-Path $output 'test-build.json') -Raw | ConvertFrom-Json
+          if ($receipt.commit -ne $env:TEST_COMMIT -or $receipt.version -ne '0.1.1+49') {
+            throw 'Test build source receipt mismatch.'
+          }
+          gh release create $env:TEST_TAG @assets --target $env:TEST_COMMIT --title 'Berilyon mesajlaşma testi — 0.1.1+49' --notes-file 'docs/builds/WINDOWS-COMPOSER-49.md' --draft --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Private draft test release upload failed.' }
+          $verify = Join-Path $env:RUNNER_TEMP 'verify-windows49-download'
+          New-Item -ItemType Directory -Path $verify | Out-Null
+          gh release download $env:TEST_TAG --pattern $receipt.installer --dir $verify
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot download uploaded test installer for verification.' }
+          $downloaded = Join-Path $verify $receipt.installer
+          $digest = (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($digest -ne $receipt.sha256 -or (Get-Item -LiteralPath $downloaded).Length -ne $receipt.bytes) {
+            throw 'Downloaded test installer failed integrity verification.'
+          }
+          gh release edit $env:TEST_TAG --draft=false --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot finalize verified private test prerelease.' }
+          $url = gh release view $env:TEST_TAG --json url --jq .url
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read test download URL.' }
+          "Private test download: $url" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "Verified test installer SHA256: $digest"
+          Write-Host "Private test download: $url"

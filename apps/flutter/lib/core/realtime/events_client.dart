@@ -43,7 +43,10 @@ class EventsClient {
     final generation = ++_generation;
     final uri = config
         .endpoint('/v1/events')
-        .replace(scheme: config.origin.scheme == 'https' ? 'wss' : 'ws');
+        .replace(
+          scheme: config.origin.scheme == 'https' ? 'wss' : 'ws',
+          queryParameters: const {'images': 'links'},
+        );
     try {
       final socket = _factory(uri, config.origin.origin, cookie.header);
       _socket = socket;

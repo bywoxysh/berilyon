@@ -8,6 +8,7 @@ import '../features/chat/views/workspace_view.dart';
 import '../features/settings/views/update_banner.dart';
 import '../data/models/app_preferences.dart';
 import '../ui/core/splash_view.dart';
+import '../ui/core/profile_image_bytes.dart';
 import '../core/migration/device_data.dart';
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/window_caption.dart';
@@ -163,14 +164,18 @@ class _BerilyonAppState extends State<BerilyonApp> {
                 media.disableAnimations ||
                 widget.dependencies.preferences.value.reduceMotion,
           ),
-          child: _withCaption(
-            Column(
-              children: [
-                UpdateBanner(model: widget.dependencies.updates),
-                Expanded(child: child!),
-              ],
+          child: ProfileImagesScope(
+            transport: widget.dependencies.api.transport,
+            account: widget.dependencies.auth.person?.id,
+            child: _withCaption(
+              Column(
+                children: [
+                  UpdateBanner(model: widget.dependencies.updates),
+                  Expanded(child: child!),
+                ],
+              ),
+              custom,
             ),
-            custom,
           ),
         );
       },

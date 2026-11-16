@@ -52,3 +52,7 @@ class _WebVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
   @override
   Future<void> onUnpublish() async {}
 }
+
+Future<void> verifyCapture(
+  TrackProcessor<AudioProcessorOptions>? processor,
+) async {}

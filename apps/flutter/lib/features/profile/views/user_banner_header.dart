@@ -1,10 +1,11 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/app_preferences.dart';
 import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 
 /// Discord tarzı kullanıcı profil başlığı:
@@ -40,9 +41,13 @@ class UserBannerHeader extends StatelessWidget {
   final Widget? bottomContent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProfileImageBytes(
+    value: person.banner,
+    banner: true,
+    builder: (context, bannerBytes) => _build(context, bannerBytes),
+  );
+  Widget _build(BuildContext context, Uint8List? bannerBytes) {
     final style = BerilyonStyle.of(context);
-    final bannerBytes = decodeBannerImage(person.banner);
     final ringRadius = switch (style.avatarShape) {
       AvatarShape.circle => (avatarSize + 8) / 2,
       AvatarShape.rounded => (avatarSize + 8) * 0.3,

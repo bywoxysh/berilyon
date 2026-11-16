@@ -53,12 +53,12 @@ class WorkspaceViewModel extends ChangeNotifier {
     _changed();
   }
 
-  Future<bool> sendDraft(String text) async {
+  Future<bool> sendDraft(String text, {MessageReply? reply}) async {
     if (_sending || _uploading) return false;
     _sending = true;
     final attachments = List<Attachment>.of(_draftAttachments);
     try {
-      final accepted = await _repository.send(text, attachments);
+      final accepted = await _repository.send(text, attachments, reply: reply);
       if (_alive && accepted) {
         _draftAttachments.removeWhere(
           (a) => attachments.any((b) => a.id == b.id),
@@ -135,12 +135,15 @@ class WorkspaceViewModel extends ChangeNotifier {
   Future<void> requestFriend(String id) => _repository.requestFriend(id);
   Future<void> acceptFriend(String id) => _repository.acceptFriend(id);
   Future<void> blockPerson(String id) => _repository.blockPerson(id);
-  Future<void> blockRelationship(String id) => _repository.blockRelationship(id);
-  Future<void> removeRelationship(String id) => _repository.removeRelationship(id);
+  Future<void> blockRelationship(String id) =>
+      _repository.blockRelationship(id);
+  Future<void> removeRelationship(String id) =>
+      _repository.removeRelationship(id);
   bool isBlocked(String me, String other) {
     final rel = relationshipWith(me, other);
-    return rel != null && rel.state == 'blocked';
+    return rel != null && rel.state == 'blocked' && rel.from.id == me;
   }
+
   Future<Conversation> create(String kind, List<String> ids, {String? name}) =>
       _repository.create(kind, ids, name: name);
   Future<Conversation> joinInvite(String raw) {

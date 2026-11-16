@@ -30,6 +30,7 @@ class RemoteCallsRepository extends CallsRepository {
   String? _error;
   bool _alive = true, _toggleBusy = false, _heartbeatBusy = false;
   int _generation = 0, _failures = 0;
+  int? _joiningGeneration;
   Timer? _heartbeat, _ringDeadline, _incomingDeadline;
   final _latest = <String, Call>{};
   int _eventRevision = 0;
@@ -110,7 +111,9 @@ class RemoteCallsRepository extends CallsRepository {
   Future<void> start(Conversation conversation) async {
     if (_phase != 'idle') return;
     final gen = ++_generation;
-    _phase = 'joining';
+    _phase = conversation.kind == 'group' ? 'joining' : 'calling';
+    _incoming = null;
+    _incomingDeadline?.cancel();
     _error = null;
     _notify();
     try {
@@ -161,6 +164,7 @@ class RemoteCallsRepository extends CallsRepository {
   }
 
   Future<void> _join(Call call, int gen) async {
+    if (!_valid(gen)) return;
     final latest = _latest[call.id];
     if (latest?.state == 'ended') {
       await _clear();
@@ -169,16 +173,29 @@ class RemoteCallsRepository extends CallsRepository {
     _active = call.state == 'active' && latest?.state == 'ringing'
         ? call
         : latest ?? call;
-    await preferences?.initialize();
-    if (!_valid(gen)) {
-      await _safeLeave(call.id);
+    // A direct call is an invitation until the recipient accepts. Do not even
+    // construct a media service or request microphone access while it rings.
+    if (_active!.state == 'ringing') {
+      _phase = 'ringing';
+      _setDeadline(_active!, gen);
+      _notify();
       return;
     }
-    final media = _createMedia();
-    _media = media;
-    media.addListener(_mediaChanged);
+    if (_joiningGeneration == gen || _media != null) return;
+    _joiningGeneration = gen;
+    _ringDeadline?.cancel();
+    _phase = 'joining';
     _notify();
     try {
+      await preferences?.initialize();
+      if (!_valid(gen)) {
+        await _safeLeave(call.id);
+        return;
+      }
+      final media = _createMedia();
+      _media = media;
+      media.addListener(_mediaChanged);
+      _notify();
       final access = await _api.media(call.id);
       if (!_valid(gen)) {
         await media.close();
@@ -189,13 +206,11 @@ class RemoteCallsRepository extends CallsRepository {
         await media.close();
         return;
       }
-      final current = _active!;
-      _phase = current.state == 'ringing' ? 'ringing' : 'connected';
+      _phase = 'connected';
       _failures = 0;
       _heartbeat = Timer.periodic(const Duration(seconds: 25), (_) {
         unawaited(_beat(call.id, gen));
       });
-      if (current.state == 'ringing') _setDeadline(current, gen);
       _notify();
     } catch (e) {
       if (_valid(gen)) {
@@ -204,6 +219,8 @@ class RemoteCallsRepository extends CallsRepository {
         await _clear();
         await _safeLeave(call.id);
       }
+    } finally {
+      if (_joiningGeneration == gen) _joiningGeneration = null;
     }
   }
 
@@ -269,6 +286,7 @@ class RemoteCallsRepository extends CallsRepository {
 
   Future<void> _clear() async {
     _generation++;
+    _joiningGeneration = null;
     _toggleBusy = false;
     _heartbeat?.cancel();
     _ringDeadline?.cancel();
@@ -373,8 +391,12 @@ class RemoteCallsRepository extends CallsRepository {
     } else if (_active?.id == call.id) {
       _active = call;
       if (call.state == 'active') {
-        if (_media?.connected == true) _phase = 'connected';
         _ringDeadline?.cancel();
+        if (_media?.connected == true) {
+          _phase = 'connected';
+        } else if (_phase == 'ringing') {
+          unawaited(_join(call, _generation));
+        }
       }
     } else if (call.state == 'ringing' &&
         call.initiatorId != me &&

@@ -23,13 +23,14 @@ class _FriendSearchActionState extends State<FriendSearchAction> {
   @override
   Widget build(BuildContext context) {
     final relation = widget.relationship;
+    final blocked = relation?.state == 'blocked';
     final accepted = relation?.state == 'accepted';
     final outgoing =
         relation?.state == 'pending' && relation?.from.id == widget.me;
     final incoming =
         relation?.state == 'pending' && relation?.to.id == widget.me;
     return FilledButton(
-      onPressed: _busy || accepted || outgoing
+      onPressed: _busy || accepted || outgoing || blocked
           ? null
           : () async {
               setState(() => _busy = true);
@@ -44,6 +45,8 @@ class _FriendSearchActionState extends State<FriendSearchAction> {
       child: Text(
         _busy
             ? 'İşleniyor…'
+            : blocked
+            ? 'Engelli'
             : accepted
             ? 'Arkadaşsınız'
             : outgoing

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/conversation.dart';
 import '../../../ui/core/bounded_memory_image.dart';
-import '../../../ui/core/data_image.dart';
+import '../../../ui/core/profile_image_bytes.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 import '../../profile/views/image_editor_dialog.dart';
@@ -56,7 +56,6 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
         child: ListenableBuilder(
           listenable: Listenable.merge([model, _name]),
           builder: (context, _) {
-            final bannerBytes = decodeBannerImage(model.banner);
             return SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -78,27 +77,31 @@ class _GroupSettingsDialogState extends State<GroupSettingsDialog> {
                     borderRadius: style.borderRadius,
                     child: AspectRatio(
                       aspectRatio: 5,
-                      child: bannerBytes != null
-                          ? BoundedMemoryImage(
-                              bytes: bannerBytes,
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                              height: double.infinity,
-                              playback: GifPlayback.always,
-                              fallback: const SizedBox.shrink(),
-                            )
-                          : ColoredBox(
-                              color: style.panelAlt,
-                              child: Center(
-                                child: Text(
-                                  'Banner yok',
-                                  style: TextStyle(
-                                    color: style.text2,
-                                    fontSize: 13,
+                      child: ProfileImageBytes(
+                        value: model.banner,
+                        banner: true,
+                        builder: (context, bannerBytes) => bannerBytes != null
+                            ? BoundedMemoryImage(
+                                bytes: bannerBytes,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                                playback: GifPlayback.always,
+                                fallback: const SizedBox.shrink(),
+                              )
+                            : ColoredBox(
+                                color: style.panelAlt,
+                                child: Center(
+                                  child: Text(
+                                    'Banner yok',
+                                    style: TextStyle(
+                                      color: style.text2,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
                   ),
                   Row(

@@ -4,7 +4,11 @@ import '../models/sound_preferences.dart';
 
 abstract class NotificationAudio {
   Future<void> play(NotificationCue cue, NotificationTone tone, double volume);
-  Future<void> ring(NotificationTone tone, double volume);
+  Future<void> ring(
+    NotificationTone tone,
+    double volume, {
+    NotificationCue cue = NotificationCue.incomingCall,
+  });
   Future<void> stop();
   Future<void> dispose();
 }
@@ -29,15 +33,16 @@ class PlayerNotificationAudio implements NotificationAudio {
   }
 
   @override
-  Future<void> ring(NotificationTone tone, double volume) {
+  Future<void> ring(
+    NotificationTone tone,
+    double volume, {
+    NotificationCue cue = NotificationCue.incomingCall,
+  }) {
     final next = _ringQueue.then((_) async {
       if (_closed) return;
       final player = _ringtone ??= AudioPlayer();
       await player.setReleaseMode(ReleaseMode.loop);
-      await player.play(
-        AssetSource(_asset(NotificationCue.incomingCall, tone)),
-        volume: volume,
-      );
+      await player.play(AssetSource(_asset(cue, tone)), volume: volume);
     });
     _ringQueue = next.catchError((Object _) {});
     return next;

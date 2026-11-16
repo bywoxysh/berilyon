@@ -32,7 +32,7 @@ void main() {
             ),
           );
         final calls = RemoteCallsRepository(
-          BerilyonApiService(FakeTransport()),
+          BerilyonApiService(FakeTransport(callState: 'active')),
           () => media,
           me: 'me',
           onUnauthorized: () {},

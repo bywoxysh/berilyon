@@ -1,4 +1,5 @@
 #include "voice_denoiser.h"
+#include "capture_status.h"
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -13,6 +14,15 @@ void Require(bool condition, const char* message) {
 }
 
 int main(int argc, char** argv) {
+  berilyon::CaptureStatus status;
+  Require(!status.ready(), "Attachment must not imply DSP readiness");
+  status.Set(48000, 2, true);
+  Require(!status.ready(), "Stereo callbacks must not claim mono filtering");
+  status.Set(44100, 1, false);
+  Require(!status.ready(), "Unsupported callback format must not claim readiness");
+  status.Set(16000, 1, true);
+  Require(status.ready() && status.rate() == 16000 && status.channels() == 1,
+          "Initialized mono callback must report its actual format");
   berilyon::VoiceDenoiser filter;
   if (argc == 4) {
     const int rate = std::stoi(argv[3]);

@@ -13,7 +13,7 @@ void main() {
     tester,
   ) async {
     var requests = 0;
-    for (final state in ['accepted', 'pending']) {
+    for (final state in ['accepted', 'pending', 'blocked']) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -30,7 +30,13 @@ void main() {
         ),
       );
       expect(
-        find.text(state == 'accepted' ? 'Arkadaşsınız' : 'İstek gönderildi'),
+        find.text(
+          state == 'accepted'
+              ? 'Arkadaşsınız'
+              : state == 'blocked'
+              ? 'Engelli'
+              : 'İstek gönderildi',
+        ),
         findsOneWidget,
       );
       expect(

@@ -32,6 +32,8 @@ class HttpTransport implements ApiTransport {
       config.endpoint(path),
       abortTrigger: cancelled.future,
     )..followRedirects = false;
+    request.headers['x-berilyon-images'] = 'links';
+    request.headers['x-berilyon-media'] = 'generations';
     if (native) {
       request.headers['Origin'] = config.origin.origin;
       if (cookie?.header case final String value) {

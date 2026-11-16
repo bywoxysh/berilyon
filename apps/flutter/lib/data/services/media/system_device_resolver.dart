@@ -24,15 +24,21 @@ class SystemDeviceResolver {
         final id = ids?[kind.name];
         if (id != null && id.isNotEmpty) {
           final idLower = id.toLowerCase();
-          final system = candidates
+          final exact = candidates
               .where((d) => d.id.toLowerCase() == idLower)
-              .firstOrNull ??
-              candidates
-                  .where((d) =>
-                      d.id.toLowerCase().contains(idLower) ||
-                      idLower.contains(d.id.toLowerCase()))
-                  .firstOrNull;
-          return system;
+              .firstOrNull;
+          if (exact != null) return exact;
+          final matches = candidates
+              .where(
+                (d) =>
+                    d.id.isNotEmpty &&
+                    (d.id.toLowerCase().contains(idLower) ||
+                        idLower.contains(d.id.toLowerCase())),
+              )
+              .toList();
+          // A short/empty/ambiguous device ID must never pick the wrong mic.
+          if (matches.length == 1) return matches.single;
+          return candidates.where((d) => d.id == 'default').firstOrNull;
         }
       } catch (_) {
         // Fallback to default candidate below.

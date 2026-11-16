@@ -36,7 +36,7 @@ class CreateGroupViewModel extends ChangeNotifier {
 
   Future<Conversation?> create(String name) async {
     if (!_alive || _busy) return null;
-    if (name.trim().isEmpty || name.trim().length > 80) {
+    if (name.trim().isEmpty || name.trim().runes.length > 80) {
       _error = 'Grup adını yaz (en fazla 80 karakter).';
       notifyListeners();
       return null;

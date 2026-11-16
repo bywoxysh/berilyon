@@ -152,16 +152,7 @@ try {
             $buildArgs += "--dart-define=BERILYON_UPDATE_KEY_ID=$UpdateKeyId"
         }
         Invoke-Flutter -FlutterArgs $buildArgs
-        try {
-            & cmake --build build/windows/x64 --config Release --target berilyon_voice_filter_test
-            $testExe = Get-ChildItem -Path build/windows/x64 -Filter "berilyon_voice_filter_test.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($testExe) {
-                & $testExe.FullName
-                if ($LASTEXITCODE -ne 0) { Write-Warning "Voice filter native test exited with code $LASTEXITCODE" }
-            }
-        } catch {
-            Write-Warning "Voice filter test check encountered an error: $_"
-        }
+        & (Join-Path $PSScriptRoot 'ci/test-windows-dsp.ps1') -BuildDirectory 'build/windows/x64'
     }
     finally { Pop-Location }
 

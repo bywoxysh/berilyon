@@ -73,13 +73,40 @@ void main() {
       );
     },
   );
+  test('missing OS endpoint does not select an unrelated microphone', () async {
+    microphone = 'unplugged';
+    final resolved = await resolver.resolve(
+      MediaDeviceKind.microphone,
+      devices,
+    );
+    expect(resolved, isNull);
+    expect(await resolver.resolve(MediaDeviceKind.microphone, []), isNull);
+  });
   test(
-    'missing defaults gracefully fall back to first available device without crashing',
+    'ambiguous or empty endpoint IDs never select the wrong microphone',
     () async {
-      microphone = 'unplugged';
-      final resolved = await resolver.resolve(MediaDeviceKind.microphone, devices);
-      expect(resolved, isNull);
-      expect(await resolver.resolve(MediaDeviceKind.microphone, []), isNull);
+      microphone = 'system';
+      const ambiguous = [
+        MediaDeviceInfo('system-a', 'A', MediaDeviceKind.microphone),
+        MediaDeviceInfo('system-b', 'B', MediaDeviceKind.microphone),
+        MediaDeviceInfo('', 'Unknown', MediaDeviceKind.microphone),
+      ];
+      expect(
+        await resolver.resolve(MediaDeviceKind.microphone, ambiguous),
+        isNull,
+      );
+      microphone = 'not-enumerated';
+      expect(
+        (await resolver.resolve(MediaDeviceKind.microphone, [
+          ...ambiguous,
+          const MediaDeviceInfo(
+            'default',
+            'System',
+            MediaDeviceKind.microphone,
+          ),
+        ]))?.id,
+        'default',
+      );
     },
   );
   test(

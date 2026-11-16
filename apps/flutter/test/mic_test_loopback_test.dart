@@ -1,66 +1,180 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:berilyon_flutter/data/models/media_device.dart';
 import 'package:berilyon_flutter/data/repositories/devices_repository.dart';
 import 'package:berilyon_flutter/data/services/media/devices_service.dart';
+import 'package:berilyon_flutter/data/services/media/microphone_test.dart';
 import 'package:berilyon_flutter/features/settings/view_models/devices_view_model.dart';
 
-class _FakeDevicesService implements DevicesService {
+class _Devices implements DevicesService {
   @override
   bool supportsSelection(MediaDeviceKind kind) => true;
-
   @override
   Future<void> requestMicrophonePermission() async {}
-
   @override
   Future<List<MediaDeviceInfo>> enumerate() async => const [
-    MediaDeviceInfo('mic-1', 'Mikrofon 1', MediaDeviceKind.microphone),
-    MediaDeviceInfo('spk-1', 'Kulaklık 1', MediaDeviceKind.speaker),
+    MediaDeviceInfo('mic-1', 'Mikrofon', MediaDeviceKind.microphone),
+    MediaDeviceInfo('spk-1', 'Kulaklık', MediaDeviceKind.speaker),
   ];
-
   @override
   Future<void> select(MediaDeviceInfo device) async {}
 }
 
+class _Test implements MicrophoneTest {
+  Completer<void>? opening, closing;
+  Completer<double?>? reading;
+  bool fail = false, playback = true;
+  int starts = 0, closes = 0;
+  double? measured = 0.42;
+  String? mic, speaker;
+  bool? echo, noise, gain;
+  @override
+  Future<void> start({
+    String? microphoneId,
+    String? speakerId,
+    required bool echoCancellation,
+    required bool noiseSuppression,
+    required bool autoGainControl,
+  }) async {
+    starts++;
+    mic = microphoneId;
+    speaker = speakerId;
+    echo = echoCancellation;
+    noise = noiseSuppression;
+    gain = autoGainControl;
+    if (opening != null) await opening!.future;
+    if (fail) throw StateError('Permission denied');
+  }
+
+  @override
+  Future<double?> level() async => reading != null ? reading!.future : measured;
+  @override
+  void setPlayback(bool enabled) {
+    playback = enabled;
+  }
+
+  @override
+  Future<void> close() async {
+    closes++;
+    if (closing != null) await closing!.future;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  DevicesViewModel model(_Test session) {
+    final repo = DevicesRepository(_Devices());
+    addTearDown(repo.dispose);
+    final vm = DevicesViewModel(repo, microphoneTestFactory: () => session);
+    addTearDown(vm.dispose);
+    return vm;
+  }
 
-  test('DevicesViewModel mic test loopback lifecycle and settings', () async {
-    final service = _FakeDevicesService();
-    final repo = DevicesRepository(service);
-    final model = DevicesViewModel(repo);
-
-    expect(model.isTestingMic, isFalse);
-    expect(model.playbackLoopback, isTrue);
-    expect(model.micLevel, 0.0);
-
-    // Toggle loopback on/off
-    model.setPlaybackLoopback(false);
-    expect(model.playbackLoopback, isFalse);
-    model.setPlaybackLoopback(true);
-    expect(model.playbackLoopback, isTrue);
-
-    // Start mic test with echo cancellation and noise suppression
-    await model.startMicTest(
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
+  testWidgets(
+    'real meter and selected devices; no synthetic level without stats',
+    (tester) async {
+      final session = _Test(), vm = model(session);
+      await vm.refresh();
+      await vm.select(MediaDeviceKind.microphone, 'mic-1');
+      await vm.select(MediaDeviceKind.speaker, 'spk-1');
+      await vm.startMicTest(
+        echoCancellation: false,
+        noiseSuppression: true,
+        autoGainControl: false,
+      );
+      expect([session.mic, session.speaker], ['mic-1', 'spk-1']);
+      expect([session.echo, session.noise, session.gain], [false, true, false]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(vm.micLevel, .42);
+      vm.setPlaybackLoopback(false);
+      expect(session.playback, isFalse);
+      session.measured = null;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(vm.micLevel, 0);
+      await vm.stopMicTest();
+      expect(vm.isTestingMic, isFalse);
+      expect(session.closes, 1);
+    },
+  );
+  testWidgets('active call prevents opening a competing microphone capture', (
+    tester,
+  ) async {
+    final repo = DevicesRepository(_Devices());
+    final session = _Test();
+    final vm = DevicesViewModel(
+      repo,
+      microphoneTestFactory: () => session,
+      canStartMicTest: () => false,
     );
-    expect(model.isTestingMic, isTrue);
-
-    // Restart with updated settings
-    await model.restartMicTest(
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    );
-    expect(model.isTestingMic, isTrue);
-
-    // Stop mic test
-    await model.stopMicTest();
-    expect(model.isTestingMic, isFalse);
-    expect(model.micLevel, 0.0);
-
-    model.dispose();
+    await vm.startMicTest();
+    expect(session.starts, 0);
+    expect(vm.isTestingMic, isFalse);
+    expect(vm.micTestError, contains('görüşmeyi sonlandır'));
+    vm.dispose();
     repo.dispose();
+  });
+  testWidgets('capture failure is reported and never looks like success', (
+    tester,
+  ) async {
+    final session = _Test()..fail = true;
+    final vm = model(session);
+    await vm.startMicTest();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(vm.isTestingMic, isFalse);
+    expect(vm.micTestError, contains('başlatılamadı'));
+    expect(vm.micLevel, 0);
+    expect(session.closes, 1);
+  });
+  testWidgets('stop while permission is pending closes late capture', (
+    tester,
+  ) async {
+    final session = _Test()..opening = Completer<void>();
+    final vm = model(session);
+    final start = vm.startMicTest();
+    await vm.stopMicTest();
+    session.opening!.complete();
+    await start;
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(vm.isTestingMic, isFalse);
+    expect(vm.micLevel, 0);
+    expect(session.closes, 2);
+  });
+  testWidgets('stop cancels a queued settings restart', (tester) async {
+    final session = _Test(), vm = model(session);
+    await vm.startMicTest();
+    session.closing = Completer<void>();
+    final restart = vm.restartMicTest(noiseSuppression: false);
+    await vm.stopMicTest();
+    session.closing!.complete();
+    await restart;
+    expect(session.starts, 1);
+    expect(vm.isTestingMic, isFalse);
+  });
+  testWidgets(
+    'dispose during permission request never notifies a disposed model',
+    (tester) async {
+      final repo = DevicesRepository(_Devices());
+      final session = _Test()..opening = Completer<void>();
+      final vm = DevicesViewModel(repo, microphoneTestFactory: () => session);
+      final start = vm.startMicTest();
+      vm.dispose();
+      session.opening!.complete();
+      await start;
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      expect(session.closes, greaterThanOrEqualTo(1));
+      repo.dispose();
+    },
+  );
+  testWidgets('late stats cannot repaint a stopped test', (tester) async {
+    final session = _Test()..reading = Completer<double?>();
+    final vm = model(session);
+    await vm.startMicTest();
+    await tester.pump(const Duration(milliseconds: 100));
+    await vm.stopMicTest();
+    session.reading!.complete(.9);
+    await tester.pump();
+    expect(vm.micLevel, 0);
+    expect(vm.isTestingMic, isFalse);
   });
 }

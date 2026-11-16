@@ -52,6 +52,7 @@ ThemeData appTheme(
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'BerilyonSans',
+    fontFamilyFallback: const ['BerilyonEmoji', 'Segoe UI Emoji'],
     colorScheme: colors,
     scaffoldBackgroundColor: style.appBg,
     canvasColor: style.panel,
@@ -97,7 +98,11 @@ TextTheme _textTheme(AppPreferences prefs, BerilyonStyle style, bool dark) {
   final scaled = base.apply(
     fontSizeFactor: prefs.fontSize / 14,
     fontFamily: _family(prefs.fontFamily),
-    fontFamilyFallback: const ['BerilyonSans'],
+    fontFamilyFallback: const [
+      'BerilyonSans',
+      'BerilyonEmoji',
+      'Segoe UI Emoji',
+    ],
     bodyColor: style.text,
     displayColor: style.text,
   );

@@ -139,6 +139,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   final _pending = <String, PendingMessage>{};
   final _sending = <String>{};
   final _changes = <String, int>{};
+  final _deleted = <String, int>{};
   Timer? _poll, _snapshotRetry;
   int _snapshotConflicts = 0;
   bool _presenceBusy = false;
@@ -284,12 +285,50 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
       // Tombstones are bounded; discard a snapshot older than that guard window.
       if (_mutation - start > 5000) return;
       final target = _messages.putIfAbsent(id, () => {});
-      for (final message in page.items) {
-        if ((_changes[message.id] ?? 0) > start) continue;
-        target[message.id] = message;
-        _pending.remove(message.clientId);
+      // A page is authoritative only for the interval it covers. The latest
+      // page covers [oldest, infinity); an exhausted page also covers all older
+      // positions. Preserve events received while this request was in flight.
+      final snapshotIds = {for (final m in page.items) m.id};
+      final lower = page.before == null || page.items.isEmpty
+          ? null
+          : page.items
+                .map((m) => BigInt.parse(m.position))
+                .reduce((a, b) => a < b ? a : b);
+      final upper = cursor == null ? null : BigInt.parse(cursor);
+      final removed = target.values
+          .where((m) {
+            final position = BigInt.parse(m.position);
+            return !snapshotIds.contains(m.id) &&
+                (_changes[m.id] ?? 0) <= start &&
+                (lower == null || position >= lower) &&
+                (upper == null || position < upper);
+          })
+          .map((m) => m.id)
+          .toList();
+      for (final messageId in removed) {
+        _deleteMessage(id, messageId);
       }
-      _cursors[id] = page.before;
+      for (final message in page.items) {
+        if ((_changes[message.id] ?? 0) > start) {
+          final local = target[message.id];
+          // A newer server revision can supersede an event received during
+          // the request; unversioned snapshots still obey the mutation guard.
+          if (local?.revision == null ||
+              message.revision == null ||
+              message.revision! <= local!.revision!) {
+            continue;
+          }
+        }
+        _putMessage(message, authoritative: true);
+      }
+      final hasOlderCache =
+          page.before != null &&
+          target.values.any(
+            (m) => BigInt.parse(m.position) < BigInt.parse(page.before!),
+          );
+      if (cursor != null || !hasOlderCache || !_cursors.containsKey(id)) {
+        _cursors[id] = page.before;
+      }
       _trim(id);
       // This preview keeps a bounded history window instead of repeatedly
       // requesting pages that would immediately be evicted.
@@ -312,7 +351,11 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   }
 
   @override
-  Future<bool> send(String text, List<Attachment> attachments) async {
+  Future<bool> send(
+    String text,
+    List<Attachment> attachments, {
+    MessageReply? reply,
+  }) async {
     final id = _selectedId;
     if (id == null || text.trim().isEmpty && attachments.isEmpty) return false;
     if (_pending.length >= maxPending) {
@@ -321,7 +364,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
       _notify();
       return false;
     }
-    if (text.trim().length > 4000 || attachments.length > 5) {
+    if (text.trim().runes.length > 4000 || attachments.length > 5) {
       _error = 'Mesaj veya dosya sınırı aşıldı.';
       _notify();
       return false;
@@ -331,6 +374,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
       conversationId: id,
       text: text.trim(),
       attachments: attachments,
+      reply: reply,
     );
     _pending[item.clientId] = item;
     _notify();
@@ -343,6 +387,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     final p = _pending[clientId];
     if (p == null || !_sending.add(clientId)) return;
     final gen = _generation;
+    final startMutation = _mutation;
     _pending[clientId] = p.withFailure(false);
     _notify();
     try {
@@ -351,15 +396,22 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
         p.text,
         p.clientId,
         p.attachments.map((a) => a.id).toList(),
+        replyToId: p.reply?.id,
       );
       if (_alive && gen == _generation) {
-        _putMessage(message);
+        // A request older than the bounded tombstone window cannot safely
+        // repopulate the cache. Recovery will fetch the authoritative state.
+        if (_mutation - startMutation <= 5000) _putMessage(message);
         _pending.remove(clientId);
         _error = null;
       }
     } catch (e) {
       if (_alive && gen == _generation && _pending.containsKey(clientId)) {
-        _pending[clientId] = p.withFailure(true);
+        if (e is ApiProblem && e.status == 410 && e.code == 'message_deleted') {
+          _pending.remove(clientId);
+        } else {
+          _pending[clientId] = p.withFailure(true);
+        }
         _handle(e);
       }
     } finally {
@@ -368,11 +420,74 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     }
   }
 
-  void _putMessage(ChatMessage m) {
-    _messages.putIfAbsent(m.conversationId, () => {})[m.id] = m;
+  bool _putMessage(ChatMessage m, {bool authoritative = false}) {
+    if (_deleted.containsKey(m.id)) return false;
+    if (_deleted.containsKey(m.replyToId)) m = m.withoutReplyPreview();
+    final target = _messages.putIfAbsent(m.conversationId, () => {});
+    final quoted = target[m.replyToId];
+    if (quoted != null && !_deleted.containsKey(quoted.id)) {
+      m = m.withReplyPreview(
+        MessageReply(
+          id: quoted.id,
+          authorId: quoted.authorId,
+          text: String.fromCharCodes(quoted.text.runes.take(240)),
+        ),
+      );
+    }
+    final current = target[m.id];
+    if (current != null && !_isNewerEdit(m, current)) {
+      // The reply's own revision does not change when its target is deleted.
+      // Only an authoritative snapshot may refresh that dependent projection.
+      if (authoritative &&
+          current.revision == m.revision &&
+          current.replyToId == m.replyToId &&
+          current.text == m.text) {
+        target[m.id] = current.withReplyPreview(m.reply);
+      }
+      _pending.remove(m.clientId);
+      return false;
+    }
+    target[m.id] = m;
+    for (final reply in target.values.toList()) {
+      if (reply.replyToId == m.id) {
+        target[reply.id] = reply.withReplyPreview(
+          MessageReply(
+            id: m.id,
+            authorId: m.authorId,
+            text: String.fromCharCodes(m.text.runes.take(240)),
+          ),
+        );
+      }
+    }
     _changes[m.id] = ++_mutation;
     _pending.remove(m.clientId);
     _trim(m.conversationId);
+    return true;
+  }
+
+  bool _isNewerEdit(ChatMessage incoming, ChatMessage existing) {
+    if (incoming.revision != null && existing.revision != null) {
+      return incoming.revision! > existing.revision!;
+    }
+    if (existing.revision != null) return false;
+    if (incoming.revision != null) return true;
+    if (existing.editedAt != null) {
+      return incoming.editedAt != null &&
+          incoming.editedAt!.isAfter(existing.editedAt!);
+    }
+    return true;
+  }
+
+  void _deleteMessage(String conversation, String id) {
+    final cached = _messages[conversation];
+    cached?.remove(id);
+    if (cached != null) {
+      for (final m in cached.values.toList()) {
+        if (m.replyToId == id) cached[m.id] = m.withoutReplyPreview();
+      }
+    }
+    _deleted[id] = _changes[id] = ++_mutation;
+    _trim(conversation);
   }
 
   void _trim(String id) {
@@ -397,7 +512,9 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     }
     // Covers late snapshots without retaining every event for the session.
     while (_changes.length > 5000) {
-      _changes.remove(_changes.keys.first);
+      final expired = _changes.keys.first;
+      _changes.remove(expired);
+      _deleted.remove(expired);
     }
   }
 
@@ -604,8 +721,7 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
   Future<void> delete(ChatMessage message) async {
     await _authorized(() => _api.deleteMessage(message.id));
     if (_alive) {
-      _messages[message.conversationId]?.remove(message.id);
-      _changes[message.id] = ++_mutation;
+      _deleteMessage(message.conversationId, message.id);
       _notify();
     }
   }
@@ -629,16 +745,18 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
           final known =
               _messages[message.conversationId]?.containsKey(message.id) ??
               false;
-          _putMessage(message);
-          if (!known) onMessageCreated?.call(message);
+          final accepted = _putMessage(message);
+          if (accepted && !known) onMessageCreated?.call(message);
         case 'message.updated':
-          _putMessage(
-            ChatMessage.fromJson(data['message'] as Map<String, dynamic>),
+          final incoming = ChatMessage.fromJson(
+            data['message'] as Map<String, dynamic>,
           );
+          _putMessage(incoming);
         case 'message.deleted':
-          final id = data['messageId'] as String;
-          _messages[data['conversationId']]?.remove(id);
-          _changes[id] = ++_mutation;
+          _deleteMessage(
+            data['conversationId'] as String,
+            data['messageId'] as String,
+          );
         case 'conversation.created':
         case 'conversation.updated':
           final c = Conversation.fromJson(
@@ -713,6 +831,8 @@ class RemoteWorkspaceRepository extends WorkspaceRepository {
     _events.stop();
     _messages.clear();
     _pending.clear();
+    _changes.clear();
+    _deleted.clear();
     super.dispose();
   }
 }

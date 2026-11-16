@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
-import 'package:livekit_client/livekit_client.dart' as lk;
 
 import '../../../data/models/media_device.dart';
 import '../../../data/repositories/devices_repository.dart';
-import '../../../data/services/media/noise/voice_capture_options.dart';
-import '../../../data/services/media/noise/voice_filter.dart';
+import '../../../data/services/media/microphone_test.dart';
 
 class DevicesViewModel extends ChangeNotifier {
-  DevicesViewModel(this._repository) {
+  DevicesViewModel(
+    this._repository, {
+    MicrophoneTest Function()? microphoneTestFactory,
+    bool Function()? canStartMicTest,
+  }) : _canStartMicTest = canStartMicTest ?? (() => true),
+       _microphoneTestFactory =
+           microphoneTestFactory ?? WebRtcMicrophoneTest.new {
     _repository.addListener(notifyListeners);
   }
   final DevicesRepository _repository;
@@ -26,49 +29,52 @@ class DevicesViewModel extends ChangeNotifier {
   Future<void> select(MediaDeviceKind kind, String id) =>
       _repository.select(kind, id);
 
-  bool _testingMic = false;
-  bool get isTestingMic => _testingMic;
-  double _micLevel = 0.0;
-  double get micLevel => _micLevel;
+  bool _alive = true, _testingMic = false, _polling = false;
+  int _generation = 0;
+  double _micLevel = 0;
   bool _playbackLoopback = true;
-  bool get playbackLoopback => _playbackLoopback;
-  lk.LocalAudioTrack? _testTrack;
-  rtc.RTCPeerConnection? _localPc;
-  rtc.RTCPeerConnection? _remotePc;
-  rtc.MediaStreamTrack? _remoteTrack;
+  String? _micError;
+  MicrophoneTest? _test;
   Timer? _levelTimer;
+  final bool Function() _canStartMicTest;
+  final MicrophoneTest Function() _microphoneTestFactory;
+  bool get isTestingMic => _testingMic;
+  double get micLevel => _micLevel;
+  bool get playbackLoopback => _playbackLoopback;
+  String? get micTestError => _micError;
+
+  void _notify() {
+    if (_alive) notifyListeners();
+  }
 
   void setPlaybackLoopback(bool value) {
     _playbackLoopback = value;
-    try {
-      _remoteTrack?.enabled = value;
-    } catch (_) {}
-    notifyListeners();
+    _test?.setPlayback(value);
+    _notify();
   }
 
   Future<void> toggleMicTest({
     bool? echoCancellation,
     bool? noiseSuppression,
     bool? autoGainControl,
-  }) async {
-    if (_testingMic) {
-      await stopMicTest();
-    } else {
-      await startMicTest(
-        echoCancellation: echoCancellation,
-        noiseSuppression: noiseSuppression,
-        autoGainControl: autoGainControl,
-      );
-    }
-  }
+  }) => _testingMic
+      ? stopMicTest()
+      : startMicTest(
+          echoCancellation: echoCancellation,
+          noiseSuppression: noiseSuppression,
+          autoGainControl: autoGainControl,
+        );
 
   Future<void> restartMicTest({
     bool? echoCancellation,
     bool? noiseSuppression,
     bool? autoGainControl,
   }) async {
-    if (!_testingMic) return;
-    await stopMicTest();
+    if (!_alive || !_testingMic) return;
+    final generation = ++_generation;
+    await _stop();
+    // Closing a dialog or pressing Stop during cleanup cancels a queued restart.
+    if (!_alive || generation != _generation) return;
     await startMicTest(
       echoCancellation: echoCancellation,
       noiseSuppression: noiseSuppression,
@@ -81,184 +87,89 @@ class DevicesViewModel extends ChangeNotifier {
     bool? noiseSuppression,
     bool? autoGainControl,
   }) async {
-    if (_testingMic) return;
+    if (!_alive || _testingMic) return;
+    if (!_canStartMicTest()) {
+      _micError = 'Mikrofon testinden önce görüşmeyi sonlandır.';
+      _notify();
+      return;
+    }
+    final generation = ++_generation;
+    final session = _test = _microphoneTestFactory();
+    _testingMic = true;
+    _micLevel = 0;
+    _micError = null;
+    _notify();
+    String? device(MediaDeviceKind kind) {
+      final id = selected(kind);
+      return id == MediaDeviceInfo.automaticId ? null : id;
+    }
+
     try {
-      _testingMic = true;
-      _micLevel = 0.0;
-      notifyListeners();
-
-      final micId = selected(MediaDeviceKind.microphone);
-      final resolvedMicId =
-          (micId == null || micId == MediaDeviceInfo.automaticId) ? null : micId;
-
-      final bool useEcho = echoCancellation ?? true;
-      final bool useNoise = noiseSuppression ?? true;
-      final bool useAgc = autoGainControl ?? true;
-
-      final captureOpts = VoiceCaptureOptions(
-        lk.AudioCaptureOptions(
-          deviceId: resolvedMicId,
-          voiceIsolation: false,
-          processor: useNoise ? createVoiceFilter(autoGainControl: useAgc) : null,
-          echoCancellation: useEcho,
-          noiseSuppression: useNoise && !supportsNeuralVoiceFilter,
-          autoGainControl: useAgc,
-          highPassFilter: useNoise && !supportsNeuralVoiceFilter,
-          typingNoiseDetection: useNoise && !supportsNeuralVoiceFilter,
-        ),
+      session.setPlayback(_playbackLoopback);
+      await session.start(
+        microphoneId: device(MediaDeviceKind.microphone),
+        speakerId: device(MediaDeviceKind.speaker),
+        echoCancellation: echoCancellation ?? true,
+        noiseSuppression: noiseSuppression ?? true,
+        autoGainControl: autoGainControl ?? false,
       );
-
-      try {
-        _testTrack = await lk.LocalAudioTrack.create(captureOpts);
-      } catch (_) {
-        // Fallback for mock or headless test environments
+      if (!_alive || generation != _generation) {
+        await session.close();
+        return;
       }
-
-      final speakerId = selected(MediaDeviceKind.speaker);
-      if (speakerId != null && speakerId != MediaDeviceInfo.automaticId) {
-        try {
-          await rtc.Helper.selectAudioOutput(speakerId);
-        } catch (_) {}
-      }
-
-      if (_testTrack != null) {
-        try {
-          final pc1 = await rtc.createPeerConnection({
-            'iceServers': <Map<String, dynamic>>[],
-            'sdpSemantics': 'unified-plan',
-          });
-          final pc2 = await rtc.createPeerConnection({
-            'iceServers': <Map<String, dynamic>>[],
-            'sdpSemantics': 'unified-plan',
-          });
-
-          _localPc = pc1;
-          _remotePc = pc2;
-
-          pc1.onIceCandidate = (candidate) {
-            if (candidate.candidate != null && _remotePc != null) {
-              _remotePc?.addCandidate(candidate);
-            }
-          };
-          pc2.onIceCandidate = (candidate) {
-            if (candidate.candidate != null && _localPc != null) {
-              _localPc?.addCandidate(candidate);
-            }
-          };
-
-          pc2.onTrack = (event) {
-            if (event.track.kind == 'audio') {
-              _remoteTrack = event.track;
-              _remoteTrack?.enabled = _playbackLoopback;
-            }
-          };
-
-          final stream = _testTrack!.mediaStream;
-          for (final track in stream.getAudioTracks()) {
-            await pc1.addTrack(track, stream);
-          }
-
-          final offer = await pc1.createOffer({
-            'mandatory': {
-              'OfferToReceiveAudio': true,
-              'OfferToReceiveVideo': false,
-            },
-          });
-          await pc1.setLocalDescription(offer);
-          await pc2.setRemoteDescription(offer);
-
-          final answer = await pc2.createAnswer({
-            'mandatory': {
-              'OfferToReceiveAudio': true,
-              'OfferToReceiveVideo': false,
-            },
-          });
-          await pc2.setLocalDescription(answer);
-          await pc1.setRemoteDescription(answer);
-        } catch (_) {
-          // Graceful fallback for environments without peer connection support
-        }
-      }
-
-      _levelTimer?.cancel();
-      _levelTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
-        if (!_testingMic) {
-          timer.cancel();
-          return;
-        }
-        double? level;
-        if (_localPc != null) {
-          try {
-            final reports = await _localPc!.getStats();
-            for (final report in reports) {
-              if (report.values.containsKey('audioLevel')) {
-                final val = report.values['audioLevel'];
-                if (val is num) {
-                  level = val.toDouble();
-                } else if (val != null) {
-                  level = double.tryParse(val.toString());
-                }
-                if (level != null) break;
-              }
-            }
-          } catch (_) {}
-        }
-        if (level != null) {
-          _micLevel = level.clamp(0.0, 1.0);
-        } else if (_testTrack == null) {
-          _micLevel = (_micLevel > 0.0) ? 0.0 : 0.35;
-        } else {
-          _micLevel = (_micLevel * 0.7).clamp(0.0, 1.0);
-        }
-        notifyListeners();
+      _levelTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        unawaited(_poll(session, generation));
       });
     } catch (_) {
-      await stopMicTest();
+      if (_alive && generation == _generation) {
+        _micError =
+            'Mikrofon testi başlatılamadı. Mikrofon iznini, aygıtı ve ses çıkışını kontrol et.';
+        await _stop();
+      } else {
+        await session.close();
+      }
+    }
+  }
+
+  Future<void> _poll(MicrophoneTest session, int generation) async {
+    if (_polling || !_alive || generation != _generation) return;
+    _polling = true;
+    try {
+      final level = await session.level();
+      if (!_alive || generation != _generation) return;
+      _micLevel = level != null && level.isFinite ? level.clamp(0, 1) : 0;
+      _notify();
+    } catch (_) {
+      if (_alive && generation == _generation) {
+        _micError =
+            'Mikrofon testi sırasında aygıt bağlantısı kesildi. Yeniden deneyebilirsin.';
+        await _stop();
+      }
+    } finally {
+      _polling = false;
     }
   }
 
   Future<void> stopMicTest() async {
+    ++_generation;
+    await _stop();
+  }
+
+  Future<void> _stop() async {
     _testingMic = false;
-    _micLevel = 0.0;
+    _micLevel = 0;
     _levelTimer?.cancel();
     _levelTimer = null;
-
-    if (_remoteTrack != null) {
-      try {
-        _remoteTrack?.enabled = false;
-      } catch (_) {}
-      _remoteTrack = null;
-    }
-
-    if (_localPc != null) {
-      try {
-        await _localPc?.close();
-        await _localPc?.dispose();
-      } catch (_) {}
-      _localPc = null;
-    }
-
-    if (_remotePc != null) {
-      try {
-        await _remotePc?.close();
-        await _remotePc?.dispose();
-      } catch (_) {}
-      _remotePc = null;
-    }
-
-    if (_testTrack != null) {
-      try {
-        await _testTrack?.stop();
-        await _testTrack?.dispose();
-      } catch (_) {}
-      _testTrack = null;
-    }
-    notifyListeners();
+    final session = _test;
+    _test = null;
+    _notify();
+    if (session != null) await session.close();
   }
 
   @override
   void dispose() {
-    stopMicTest();
+    _alive = false;
+    unawaited(stopMicTest());
     _repository.removeListener(notifyListeners);
     super.dispose();
   }

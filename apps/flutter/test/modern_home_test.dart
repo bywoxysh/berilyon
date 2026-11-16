@@ -596,8 +596,12 @@ void main() {
           );
           expect(fixture.actions, contains('open:direct1'));
         } else if (destination == HomeDestination.friends) {
+          await tester.ensureVisible(
+            find.byTooltip('Fearlews profilini aç').first,
+          );
           await tester.tap(find.byTooltip('Fearlews profilini aç').first);
           expect(fixture.actions, contains('profile:fearlews'));
+          await tester.ensureVisible(find.text('Bekleyen (0)'));
           await tester.tap(find.text('Bekleyen (0)'));
           await tester.pumpAndSettle();
           expect(find.text('Bekleyen arkadaşlık isteği yok.'), findsOneWidget);
@@ -625,7 +629,7 @@ void main() {
     testWidgets('$id conversation keeps the shared shell and composer', (
       tester,
     ) async {
-      await _pump(
+      final fixture = await _pump(
         tester,
         size: const Size(1280, 720),
         conversation: id,
@@ -634,6 +638,9 @@ void main() {
             : HomeDestination.chats,
       );
       expect(find.byKey(const Key('home-profile-panel')), findsOneWidget);
+      expect(find.text('Davet koduyla katıl'), findsOneWidget);
+      await tester.tap(find.text('Davet koduyla katıl'));
+      expect(fixture.actions, contains('invite'));
       expect(find.widgetWithText(TextField, 'Mesaj yaz'), findsOneWidget);
       expect(find.byTooltip('Gönder'), findsOneWidget);
       await _capturePage(tester, '$id-conversation');

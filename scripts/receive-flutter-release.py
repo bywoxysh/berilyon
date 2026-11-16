@@ -73,6 +73,22 @@ def load_module(name, path):
     return module
 
 
+def release_fingerprint(stage):
+    # Bind the Windows package, source metadata and every web asset together.
+    # ZIP timestamps/compression may vary when the same release is retried.
+    digest = hashlib.sha256()
+    for file in sorted(stage.rglob('*')):
+        if not file.is_file() or file == stage / 'bundle.zip':
+            continue
+        name = file.relative_to(stage).as_posix().encode()
+        with file.open('rb') as binary:
+            checksum = hashlib.file_digest(binary, 'sha256').digest()
+        digest.update(len(name).to_bytes(8, 'big'))
+        digest.update(name)
+        digest.update(checksum)
+    return digest.hexdigest()
+
+
 def main():
     RUN.mkdir(exist_ok=True)
     with (RUN / 'release.lock').open('a') as lock:
@@ -88,11 +104,42 @@ def main():
                         raise ValueError('Release upload exceeds limit.')
                     output.write(chunk)
             metadata, installer, digest = validate_archive(archive, stage)
+            fingerprint = release_fingerprint(stage)
             state = RUN / 'published-flutter.json'
-            if state.exists():
-                prior = json.loads(state.read_text())
-                if metadata['build'] <= prior['build']:
-                    raise ValueError('Increase the build number before publishing.')
+            journal = RUN / 'flutter-publication.json'
+            preview = load_module('berilyon_preview', ROOT / 'scripts/preview.py')
+            prior = json.loads(state.read_text()) if state.exists() else None
+            pending = json.loads(journal.read_text()) if journal.exists() else None
+            if pending and prior and pending['releaseFingerprint'] == prior.get('releaseFingerprint'):
+                # The final state write may have succeeded just before a crash
+                # while recording the last journal checkpoint.
+                pending['phase'] = 'complete'
+                preview.atomic(journal, json.dumps(pending) + '\n')
+            if prior and metadata['build'] <= prior['build']:
+                if (metadata['build'] == prior['build'] and
+                        prior.get('releaseFingerprint') == fingerprint):
+                    print(f"Preview build {metadata['build']} was already published; artifacts unchanged.")
+                    return
+                raise ValueError('Increase the build number before publishing.')
+            destination = PUBLIC / installer.name
+            if destination.exists() or destination.is_symlink():
+                if not destination.is_file() or destination.is_symlink():
+                    raise ValueError('Installer destination must be a regular file.')
+                with destination.open('rb') as binary:
+                    if hashlib.file_digest(binary, 'sha256').hexdigest() != digest:
+                        raise ValueError('Installer already exists with a different checksum; releases are immutable.')
+            if pending and pending['phase'] != 'complete':
+                if pending['releaseFingerprint'] != fingerprint:
+                    raise ValueError('A different release is incomplete; retry its original bundle first.')
+            else:
+                pending = {**metadata, 'sha256': digest,
+                           'releaseFingerprint': fingerprint, 'phase': 'prepared'}
+                preview.atomic(journal, json.dumps(pending) + '\n')
+
+            def checkpoint(phase):
+                pending['phase'] = phase
+                preview.atomic(journal, json.dumps(pending) + '\n')
+
             config = json.loads((ROOT / 'scripts/windows/update-preview.json').read_text())
             manifest = stage / 'latest.json'
             subprocess.run([str(ROOT / '.runtime/bin/node'), str(ROOT / 'scripts/flutter-update-release.mjs'),
@@ -104,21 +151,37 @@ def main():
             for directory in [PUBLIC, *list(PUBLIC.parents)[:3]]:
                 directory.chmod(0o755)
             destination = PUBLIC / installer.name
-            if destination.exists():
-                raise ValueError('Installer already exists; releases are immutable.')
-            shutil.copy2(installer, destination)
+            if destination.exists() or destination.is_symlink():
+                if not destination.is_file() or destination.is_symlink():
+                    raise ValueError('Installer destination must be a regular file.')
+                with destination.open('rb') as binary:
+                    existing_digest = hashlib.file_digest(binary, 'sha256').hexdigest()
+                if existing_digest != digest:
+                    raise ValueError('Installer already exists with a different checksum; releases are immutable.')
+            else:
+                # Never expose a truncated installer if the copy is interrupted.
+                temporary = PUBLIC / ('.' + installer.name + '.new')
+                try:
+                    shutil.copy2(installer, temporary)
+                    temporary.chmod(0o644)
+                    temporary.replace(destination)
+                finally:
+                    temporary.unlink(missing_ok=True)
             destination.chmod(0o644)
-            # Activate web only after both artifacts and the signature validate.
-            deploy = load_module('berilyon_deploy', ROOT / 'scripts/deploy-flutter-web.py')
-            try:
+            if pending['phase'] == 'prepared':
+                checkpoint('installer')
+            # Failures leave durable, hash-bound progress. A retry either repeats
+            # the same web activation or resumes after it; never remove an asset
+            # that an already activated feed may reference.
+            if pending['phase'] == 'installer':
+                deploy = load_module('berilyon_deploy', ROOT / 'scripts/deploy-flutter-web.py')
                 deploy.main(stage / 'web')
-            except Exception:
-                # This file was created by this attempt and is not in the feed yet.
-                destination.unlink()
-                raise
-            preview = load_module('berilyon_preview', ROOT / 'scripts/preview.py')
+                checkpoint('web')
             preview.atomic(PUBLIC / 'latest.json', manifest.read_text(), 0o644)
-            preview.atomic(state, json.dumps({**metadata, 'sha256': digest}) + '\n')
+            checkpoint('manifest')
+            preview.atomic(state, json.dumps({**metadata, 'sha256': digest,
+                           'releaseFingerprint': fingerprint}) + '\n')
+            checkpoint('complete')
             print(f"Published web and signed Windows Preview build {metadata['build']}.")
 
 

@@ -21,13 +21,13 @@ class PeopleSearchViewModel extends ChangeNotifier {
     final query = raw.trim();
     _error = null;
     _results = const [];
-    if (query.length < 2) {
+    if (query.runes.length < 2) {
       _results = const [];
       _busy = false;
       _notify();
       return;
     }
-    if (query.length > 37) {
+    if (query.runes.length > 37) {
       _error = 'Arama en fazla 37 karakter olabilir.';
       _busy = false;
       _notify();

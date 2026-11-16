@@ -2,7 +2,7 @@ use crate::{App, auth::Identity, error::Result};
 use axum::{
     Extension,
     extract::{
-        State, WebSocketUpgrade,
+        Query, State, WebSocketUpgrade,
         ws::{CloseFrame, Message, WebSocket},
     },
     response::Response,
@@ -38,6 +38,10 @@ impl Hub {
             }
         })
         .await;
+    }
+    /// Last observed connection state of this process's pub/sub subscription.
+    pub fn is_online(&self) -> bool {
+        self.online.load(std::sync::atomic::Ordering::SeqCst)
     }
 }
 impl Drop for Hub {
@@ -166,12 +170,14 @@ pub async fn upgrade(
     State(app): State<App>,
     Extension(id): Extension<Identity>,
     ws: WebSocketUpgrade,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Response {
+    let links = query.get("images").is_some_and(|v| v == "links");
     ws.max_message_size(4096)
         .max_frame_size(4096)
-        .on_upgrade(move |socket| serve(app, id, socket))
+        .on_upgrade(move |socket| serve(app, id, socket, links))
 }
-async fn serve(app: App, id: Identity, socket: WebSocket) {
+async fn serve(app: App, id: Identity, socket: WebSocket, links: bool) {
     let Some(mut subscription) = app.realtime.subscribe(id.person) else {
         return;
     };
@@ -208,7 +214,7 @@ async fn serve(app: App, id: Identity, socket: WebSocket) {
             break;
           };
           if let Ok(v)=serde_json::from_str::<Value>(&text) && v["type"]=="session.revoked" && v["data"]["sessionId"]==id.session.to_string(){let _=writer.send(Message::Close(Some(CloseFrame{code:4001,reason:"Session ended".into()}))).await;break;}
-          if !matches!(tokio::time::timeout(std::time::Duration::from_secs(5),writer.send(Message::Text(text.to_string().into()))).await,Ok(Ok(()))){break;}
+          if !matches!(tokio::time::timeout(std::time::Duration::from_secs(5),writer.send(Message::Text(if links {crate::images::linked_event(&text).into()} else {text.to_string().into()}))).await,Ok(Ok(()))){break;}
          },
          _=timer.tick()=>{
           if !alive{break;}alive=false;
@@ -239,25 +245,39 @@ pub async fn deliver(app: &App) -> Result<usize> {
     use sqlx::Row;
     let mut tx = app.db.begin().await?;
     let mut cache = app.cache.clone();
-    let rows=sqlx::query("select d.event_id,d.person_id,e.payload from berilyon_deliveries d join berilyon_events e on e.id=d.event_id where d.delivered_at is null order by e.created_at,d.person_id limit 1000 for update of d skip locked").fetch_all(&mut *tx).await?;
-    let count = rows.len();
+    let mut count = 0;
     let mut pipeline = redis::pipe();
-    let mut people = Vec::new();
-    let mut events = Vec::new();
-    for row in rows {
-        let pid: Uuid = row.get("person_id");
-        let eid: Uuid = row.get("event_id");
-        let payload: Value = row.get("payload");
-        pipeline
-            .publish(format!("berilyon-next:user:{pid}"), payload.to_string())
-            .ignore();
-        people.push(pid);
-        events.push(eid);
-    }
-    if !events.is_empty() {
-        let _: () = pipeline.query_async(&mut cache).await?;
+    loop {
+        // Stage each person's oldest committed delivery. A locked older row
+        // blocks newer ones. Transaction-local marks let this worker gather
+        // subsequent heads into one Redis pipeline without exposing them to
+        // another worker before publication succeeds and the transaction commits.
+        let rows=sqlx::query("select d.event_id,d.person_id,e.payload from berilyon_deliveries d join berilyon_events e on e.id=d.event_id where d.delivered_at is null and not exists(select 1 from berilyon_deliveries older join berilyon_events oe on oe.id=older.event_id where older.person_id=d.person_id and older.delivered_at is null and oe.sequence<e.sequence) order by e.sequence,d.person_id limit $1 for update of d skip locked")
+            .bind((1000-count) as i64).fetch_all(&mut *tx).await?;
+        if rows.is_empty() {
+            break;
+        }
+        count += rows.len();
+        let mut people = Vec::new();
+        let mut events = Vec::new();
+        for row in rows {
+            let pid: Uuid = row.get("person_id");
+            let eid: Uuid = row.get("event_id");
+            let payload: Value = row.get("payload");
+            pipeline
+                .publish(format!("berilyon-next:user:{pid}"), payload.to_string())
+                .ignore();
+            people.push(pid);
+            events.push(eid);
+        }
         sqlx::query("update berilyon_deliveries d set delivered_at=now() from unnest($1::uuid[],$2::uuid[]) as batch(event_id,person_id) where d.event_id=batch.event_id and d.person_id=batch.person_id")
             .bind(events).bind(people).execute(&mut *tx).await?;
+        if count >= 1000 {
+            break;
+        }
+    }
+    if count > 0 {
+        let _: () = pipeline.query_async(&mut cache).await?;
     }
     tx.commit().await?;
     Ok(count)
@@ -270,7 +290,7 @@ pub fn workers(app: App) -> Vec<tokio::task::JoinHandle<()>> {
             ticks.tick().await;
             loop {
                 match deliver(&delivery).await {
-                    Ok(1000) => tokio::task::yield_now().await,
+                    Ok(n) if n > 0 => tokio::task::yield_now().await,
                     Ok(_) => break,
                     Err(e) => {
                         eprintln!("event delivery failed: {}", e.code);

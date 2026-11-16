@@ -7,11 +7,13 @@ import '../../../ui/core/avatar.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/draft_edit.dart';
+import '../../../ui/core/emoji_text.dart';
 import '../../../ui/core/theme/berilyon_style.dart';
 import '../../calls/view_models/call_view_model.dart';
 import '../../groups/views/group_header.dart';
 import '../view_models/workspace_view_model.dart';
 import 'widgets/message_bubble.dart';
+import 'widgets/message_composer.dart';
 import 'widgets/emoji_picker_dialog.dart';
 
 class ChatView extends StatefulWidget {
@@ -38,8 +40,9 @@ class ChatView extends StatefulWidget {
 }
 
 class _ChatViewState extends State<ChatView> {
-  final _draft = TextEditingController(), _scroll = ScrollController();
+  final _draft = EmojiTextEditingController(), _scroll = ScrollController();
   final _draftFocus = FocusNode();
+  ChatMessage? _reply;
   @override
   void dispose() {
     _draft.dispose();
@@ -53,9 +56,22 @@ class _ChatViewState extends State<ChatView> {
     // odak yazı alanında kalır.
     _draftFocus.requestFocus();
     final text = _draft.text;
-    final accepted = await widget.model.sendDraft(text);
+    final reply = _reply;
+    final accepted = await widget.model.sendDraft(
+      text,
+      reply: reply == null
+          ? null
+          : MessageReply(
+              id: reply.id,
+              authorId: reply.authorId,
+              text: reply.text,
+            ),
+    );
     if (!mounted) return;
-    if (accepted && _draft.text == text) _draft.clear();
+    if (accepted) {
+      if (_draft.text == text) _draft.clear();
+      if (identical(_reply, reply)) setState(() => _reply = null);
+    }
     _draftFocus.requestFocus();
   }
 
@@ -132,7 +148,7 @@ class _ChatViewState extends State<ChatView> {
   }
 
   Future<void> _edit(ChatMessage m) async {
-    final input = TextEditingController(text: m.text);
+    final input = EmojiTextEditingController(text: m.text);
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -376,7 +392,10 @@ class _ChatViewState extends State<ChatView> {
                           position: '0',
                           createdAt: p.createdAt,
                           attachments: p.attachments,
+                          replyToId: p.reply?.id,
+                          reply: p.reply,
                         ),
+                        replyAuthor: people[p.reply?.authorId]?.name,
                         author: widget.me,
                         mine: true,
                         sending: !p.failed,
@@ -411,6 +430,11 @@ class _ChatViewState extends State<ChatView> {
                     return MessageBubble(
                       key: messageKeys[index],
                       message: m,
+                      replyAuthor: people[m.reply?.authorId]?.name,
+                      onReply: () {
+                        setState(() => _reply = m);
+                        _draftFocus.requestFocus();
+                      },
                       author: people[m.authorId],
                       mine: m.authorId == widget.me.id,
                       onFile: _file,
@@ -445,51 +469,39 @@ class _ChatViewState extends State<ChatView> {
                 )
                 .toList(),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                tooltip: 'Resim veya dosya ekle',
-                onPressed: widget.model.uploading
-                    ? null
-                    : widget.model.pickDraftAttachment,
-                icon: widget.model.uploading
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add_circle_outline),
+        if (_reply != null)
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: ListTile(
+              dense: true,
+              leading: const Icon(Icons.reply),
+              title: Text(
+                '${people[_reply!.authorId]?.name ?? 'Kullanıcı'} kişisine yanıt',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              Expanded(
-                child: TextField(
-                  controller: _draft,
-                  focusNode: _draftFocus,
-                  minLines: 1,
-                  maxLines: 5,
-                  maxLength: 4000,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  decoration: const InputDecoration(
-                    labelText: 'Mesaj yaz',
-                    counterText: '',
-                  ),
-                ),
+              subtitle: Text(
+                _reply!.text.isEmpty ? 'Dosya eki' : _reply!.text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              IconButton(
-                tooltip: 'Emoji seç',
-                onPressed: _emoji,
-                icon: const Icon(Icons.emoji_emotions_outlined),
+              trailing: IconButton(
+                tooltip: 'Yanıtlamayı iptal et',
+                onPressed: () => setState(() => _reply = null),
+                icon: const Icon(Icons.close),
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: 'Gönder',
-                onPressed: widget.model.uploading ? null : _send,
-                icon: const Icon(Icons.send_rounded),
-              ),
-            ],
+            ),
           ),
+        MessageComposer(
+          controller: _draft,
+          focusNode: _draftFocus,
+          members: c.members,
+          uploading: widget.model.uploading,
+          onAttach: widget.model.uploading
+              ? null
+              : widget.model.pickDraftAttachment,
+          onEmoji: _emoji,
+          onSend: _send,
         ),
       ],
     );

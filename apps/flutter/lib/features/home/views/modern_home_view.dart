@@ -151,12 +151,13 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                                       : Column(
                                           children: [
                                             Padding(
-                                              padding: const EdgeInsets.fromLTRB(
-                                                16,
-                                                16,
-                                                16,
-                                                0,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    16,
+                                                    16,
+                                                    16,
+                                                    0,
+                                                  ),
                                               child: Align(
                                                 alignment: Alignment.centerLeft,
                                                 child: _search(style),
@@ -167,7 +168,8 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                                                 content: Text(widget.vm.error!),
                                                 actions: [
                                                   TextButton(
-                                                    onPressed: widget.vm.refresh,
+                                                    onPressed:
+                                                        widget.vm.refresh,
                                                     child: const Text(
                                                       'Yeniden dene',
                                                     ),
@@ -196,8 +198,11 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                                               Expanded(
                                                 child: widget.detailPanel!,
                                               ),
+                                              _joinGroupButton(style),
                                               Padding(
-                                                padding: const EdgeInsets.all(10),
+                                                padding: const EdgeInsets.all(
+                                                  10,
+                                                ),
                                                 child: _account(style),
                                               ),
                                             ],
@@ -278,11 +283,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          color: style.text2,
-          size: 20,
-        ),
+        prefixIcon: Icon(Icons.search_rounded, color: style.text2, size: 20),
         suffixIcon: _query.isEmpty
             ? Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -436,10 +437,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.graphic_eq_rounded,
-                      color: style.accent,
-                    ),
+                    Icon(Icons.graphic_eq_rounded, color: style.accent),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -577,25 +575,26 @@ class _ModernHomeViewState extends State<ModernHomeView> {
     );
   }
 
-  Widget _personAvatar(BerilyonStyle style, Person person, double size) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Avatar(person: person, size: size),
-      Positioned(
-        right: 0,
-        bottom: 0,
-        child: Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(
-            color: _presenceColor(widget.vm.presenceFor(person.id)),
-            shape: BoxShape.circle,
-            border: Border.all(color: style.panel, width: 1.5),
+  Widget _personAvatar(BerilyonStyle style, Person person, double size) =>
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Avatar(person: person, size: size),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: _presenceColor(widget.vm.presenceFor(person.id)),
+                shape: BoxShape.circle,
+                border: Border.all(color: style.panel, width: 1.5),
+              ),
+            ),
           ),
-        ),
-      ),
-    ],
-  );
+        ],
+      );
 
   Widget _panelHeading(
     BerilyonStyle style,
@@ -627,11 +626,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
           tooltip: addTooltip,
           onPressed: onAdd,
           visualDensity: VisualDensity.compact,
-          icon: Icon(
-            Icons.add_rounded,
-            color: style.accent,
-            size: 21,
-          ),
+          icon: Icon(Icons.add_rounded, color: style.accent, size: 21),
         ),
       ],
     ),
@@ -718,27 +713,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: widget.onInvite,
-                icon: const Icon(Icons.link_rounded, size: 16),
-                label: const Text(
-                  'Davet koduyla katıl',
-                  style: TextStyle(fontSize: 12),
-                ),
-                style: TextButton.styleFrom(
-                  backgroundColor: style.panelAlt,
-                  foregroundColor: style.accent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _joinGroupButton(style),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: _account(style),
@@ -747,6 +722,28 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       ),
     );
   }
+
+  Widget _joinGroupButton(BerilyonStyle style) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+    child: SizedBox(
+      width: double.infinity,
+      child: TextButton.icon(
+        onPressed: widget.onInvite,
+        icon: const Icon(Icons.link_rounded, size: 16),
+        label: const Text(
+          'Davet koduyla katıl',
+          style: TextStyle(fontSize: 12),
+        ),
+        style: TextButton.styleFrom(
+          backgroundColor: style.panelAlt,
+          foregroundColor: style.accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _sideEmpty(BerilyonStyle style, String message) => Padding(
     padding: const EdgeInsets.all(12),
@@ -832,11 +829,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 15,
-            color: style.text2,
-          ),
+          Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: style.text2),
         ],
       ),
     ),
@@ -855,10 +848,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
         message: 'Ayarlar',
         child: IconButton.filled(
           onPressed: widget.onSettings,
-          icon: const Icon(
-            Icons.settings_outlined,
-            size: 19,
-          ),
+          icon: const Icon(Icons.settings_outlined, size: 19),
           style: IconButton.styleFrom(
             backgroundColor: style.panelAlt,
             foregroundColor: style.text,
@@ -916,9 +906,7 @@ class _ModernHomeViewState extends State<ModernHomeView> {
       color: accent ? style.accent.withValues(alpha: 0.22) : style.panelAlt,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: accent ? style.accent : style.border,
-        ),
+        side: BorderSide(color: accent ? style.accent : style.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

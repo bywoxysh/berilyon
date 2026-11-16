@@ -79,7 +79,10 @@ class AppDependencies {
       devicesService,
       preferences: mediaPreferences,
     );
-    devices = DevicesViewModel(devicesRepository);
+    devices = DevicesViewModel(
+      devicesRepository,
+      canStartMicTest: () => !updatesRepository.blocked,
+    );
     updatesRepository = UpdateRepository(createUpdateService());
     updates = UpdateViewModel(updatesRepository);
     updatesRepository.start();
@@ -129,7 +132,10 @@ class WorkspaceScope {
         devices: d.devicesService,
         audioPreferences: d.preferencesRepository.value,
         initialParticipantVolumes: d.mediaPreferences.volumes(me.id),
-        prepareDevices: d.devicesRepository.prepareForCall,
+        prepareDevices: () async {
+          await d.devices.stopMicTest();
+          await d.devicesRepository.prepareForCall();
+        },
       ),
       me: me.id,
       preferences: d.mediaPreferences,
@@ -175,6 +181,10 @@ class WorkspaceScope {
       unawaited(calls.updateAudioPreferences(_preferences.value));
   void _callSoundsChanged() => _sounds.updateCall(
     incomingId: calls.incoming?.id,
+    outgoingId:
+        calls.phase == 'ringing' && calls.active?.initiatorId == calls.me
+        ? calls.active?.id
+        : null,
     connected: calls.phase == 'connected',
     deafened: calls.deafened,
   );

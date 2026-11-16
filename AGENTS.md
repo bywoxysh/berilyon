@@ -501,3 +501,10 @@ beş ignored API testi, bir ignored marka geçişi ve bir opt-in kapasite testi 
 Testlerin bu incelemede çalıştırılmamış olması nedeniyle bunları yeni bir
 "geçti" sonucu olarak raporlamayın. İnceleme sonunda yalnız bu `AGENTS.md`
 dosyasının değişmiş olması gerekir.
+
+## 16 Kasım 2026 — +50 / +55 uzlaştırması
+
+Windows 11 (en az build 22000) hedefini, tam çevrimdışı emoji kataloğunu ve
+lisanslarını koruyun. DM görüşmesinde karşı taraf kabul etmeden medya veya token
+oluşturmayın. Grup odası davranışı ayrıdır. Güncel inceleme ve doğrulama sınırları:
+`docs/audits/BUILDS_51_55_REVIEW.md`. Eski tarihli gözlemleri bugünkü durum saymayın.

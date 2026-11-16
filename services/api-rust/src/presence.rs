@@ -55,7 +55,7 @@ pub async fn get(
     Extension(id): Extension<Identity>,
 ) -> Result<Json<Value>> {
     let ids:Vec<Uuid>=sqlx::query_scalar("select $1::uuid union select person_id from berilyon_members where conversation_id in (select conversation_id from berilyon_members where person_id=$1) union select sender_id from berilyon_relationships where recipient_id=$1 and state='accepted' union select recipient_id from berilyon_relationships where sender_id=$1 and state='accepted'").bind(id.person).fetch_all(&app.db).await?;
-    let people=sqlx::query("select p.id,coalesce(v.status,'online') as status from berilyon_people p left join berilyon_presence_preferences v on v.person_id=p.id where p.id=any($1)").bind(&ids).fetch_all(&app.db).await?;
+    let people=sqlx::query("select p.id,coalesce(v.status,'online') as status from berilyon_people p left join berilyon_presence_preferences v on v.person_id=p.id where p.id=any($1) and (p.id=$2 or not exists(select 1 from berilyon_blocks b where (b.blocker_id=$2 and b.blocked_id=p.id) or (b.blocker_id=p.id and b.blocked_id=$2)))").bind(&ids).bind(id.person).fetch_all(&app.db).await?;
     let sessions = sqlx::query(
         "select id,person_id from berilyon_sessions where person_id=any($1) and expires_at>now()",
     )

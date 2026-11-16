@@ -99,8 +99,8 @@ class ProfileViewModel extends ChangeNotifier {
   }) async {
     if (_busy) return false;
     if (name.trim().isEmpty ||
-        name.trim().length > 60 ||
-        bio.trim().length > 500 ||
+        name.trim().runes.length > 60 ||
+        bio.trim().runes.length > 500 ||
         !RegExp(r'^[A-Za-z][A-Za-z0-9_]{2,31}$').hasMatch(username.trim()) ||
         !RegExp(r'^[0-9]{4}$').hasMatch(discriminator)) {
       _error = 'Adı, açıklamayı ve kullanıcı etiketini kontrol et.';

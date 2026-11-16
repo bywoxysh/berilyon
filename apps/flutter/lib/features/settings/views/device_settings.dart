@@ -220,10 +220,9 @@ class _DeviceSettingsState extends State<DeviceSettings> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHighest
-                  .withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
@@ -246,12 +245,19 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       ),
                     ),
                     FilledButton.tonalIcon(
-                      onPressed: model.devices(MediaDeviceKind.microphone).isEmpty
+                      onPressed:
+                          model.devices(MediaDeviceKind.microphone).isEmpty
                           ? null
                           : () => model.toggleMicTest(
-                              echoCancellation: widget.preferences?.value.echoCancellation ?? true,
-                              noiseSuppression: widget.preferences?.value.noiseSuppression ?? true,
-                              autoGainControl: widget.preferences?.value.autoGainControl ?? true,
+                              echoCancellation:
+                                  widget.preferences?.value.echoCancellation ??
+                                  true,
+                              noiseSuppression:
+                                  widget.preferences?.value.noiseSuppression ??
+                                  true,
+                              autoGainControl:
+                                  widget.preferences?.value.autoGainControl ??
+                                  false,
                             ),
                       icon: Icon(
                         model.isTestingMic ? Icons.stop : Icons.play_arrow,
@@ -265,6 +271,16 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                     ),
                   ],
                 ),
+                if (model.micTestError case final error?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      error,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
                 if (model.isTestingMic) ...[
                   const SizedBox(height: 10),
                   Row(

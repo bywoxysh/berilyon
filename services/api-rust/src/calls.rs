@@ -1,7 +1,7 @@
 use crate::{
     App,
     auth::Identity,
-    chat::{member, members},
+    chat::{ensure_direct_unblocked, member, members},
     error::{Error, Result},
     events::record,
 };
@@ -20,6 +20,14 @@ async fn value(db: &mut PgConnection, id: Uuid) -> Result<Value> {
     Ok(v)
 }
 async fn locked(db: &mut PgConnection, call: Uuid, person: Uuid) -> Result<sqlx::postgres::PgRow> {
+    let cid: Uuid = sqlx::query_scalar("select conversation_id from berilyon_calls where id=$1")
+        .bind(call)
+        .fetch_optional(&mut *db)
+        .await?
+        .ok_or(Error::new(404, "call_unavailable"))?;
+    // Lock the pair before the call row, consistently with relationship writes.
+    // Terminal operations (reject/leave/end) must remain possible while blocked.
+    member(db, cid, person).await?;
     let row = sqlx::query(
         "select *,expires_at<=now() as expired from berilyon_calls where id=$1 for update",
     )
@@ -65,13 +73,23 @@ pub async fn list(
     State(app): State<App>,
     Extension(id): Extension<Identity>,
 ) -> Result<Json<Value>> {
-    let mut db = app.db.acquire().await?;
-    let calls:Vec<Uuid>=sqlx::query_scalar("select c.id from berilyon_calls c join berilyon_members m on m.conversation_id=c.conversation_id where m.person_id=$1 and c.state<>'ended' order by c.created_at desc limit 100").bind(id.person).fetch_all(&mut *db).await?;
-    let mut values = vec![];
-    for c in calls {
-        values.push(value(&mut db, c).await?);
+    let q = format!(
+        "select {CALL} from berilyon_calls where conversation_id in(select conversation_id from berilyon_members where person_id=$1) and state<>'ended' order by created_at desc limit 100"
+    );
+    let rows: Vec<(Value,)> = sqlx::query_as(&q)
+        .bind(id.person)
+        .fetch_all(&app.db)
+        .await?;
+    Ok(Json(
+        json!({"calls":rows.into_iter().map(|r|r.0).collect::<Vec<_>>()}),
+    ))
+}
+fn media_identity(id: &Identity) -> String {
+    if id.media_generations {
+        format!("{}:{}", id.person, Uuid::new_v4())
+    } else {
+        id.person.to_string()
     }
-    Ok(Json(json!({"calls":values})))
 }
 pub async fn create(
     State(app): State<App>,
@@ -80,6 +98,7 @@ pub async fn create(
 ) -> Result<Json<Value>> {
     let mut tx = app.db.begin().await?;
     member(&mut tx, cid, id.person).await?;
+    ensure_direct_unblocked(&mut tx, cid, id.person).await?;
     sqlx::query("select pg_advisory_xact_lock(hashtext($1))")
         .bind(cid.to_string())
         .execute(&mut *tx)
@@ -103,10 +122,11 @@ pub async fn create(
     let call = Uuid::new_v4();
     sqlx::query("insert into berilyon_calls(id,conversation_id,initiator_id,state,expires_at) values($1,$2,$3,$4,case when $5 then null else now()+interval '60 seconds' end)").bind(call).bind(cid).bind(id.person).bind(if group{"active"}else{"ringing"}).bind(group).execute(&mut *tx).await?;
     sqlx::query(
-        "insert into berilyon_call_participants(call_id,person_id,state) values($1,$2,'accepted')",
+        "insert into berilyon_call_participants(call_id,person_id,state,media_identity) values($1,$2,'accepted',$3)",
     )
     .bind(call)
     .bind(id.person)
+    .bind(media_identity(&id))
     .execute(&mut *tx)
     .await?;
     let v = updated(
@@ -129,13 +149,24 @@ pub async fn accept(
     Path(call): Path<Uuid>,
 ) -> Result<Json<Value>> {
     let mut tx = app.db.begin().await?;
+    let cid: Uuid = sqlx::query_scalar("select conversation_id from berilyon_calls where id=$1")
+        .bind(call)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Error::new(404, "call_unavailable"))?;
+    member(&mut tx, cid, id.person).await?;
+    ensure_direct_unblocked(&mut tx, cid, id.person).await?;
     let row = locked(&mut tx, call, id.person).await?;
     if row.get::<String, _>("state") == "ended"
         || row.get::<Option<bool>, _>("expired") == Some(true)
     {
         return Err(Error::new(409, "call_ended"));
     }
-    sqlx::query("insert into berilyon_call_participants(call_id,person_id,state) values($1,$2,'accepted') on conflict(call_id,person_id) do update set state='accepted',last_seen=now()").bind(call).bind(id.person).execute(&mut *tx).await?;
+    if row.get::<String, _>("state") == "ringing" && row.get::<Uuid, _>("initiator_id") == id.person
+    {
+        return Err(Error::new(409, "call_waiting_for_answer"));
+    }
+    sqlx::query("insert into berilyon_call_participants(call_id,person_id,state,media_identity) values($1,$2,'accepted',$3) on conflict(call_id,person_id) do update set media_identity=case when berilyon_call_participants.state='accepted' then berilyon_call_participants.media_identity else excluded.media_identity end,state='accepted',last_seen=now()").bind(call).bind(id.person).bind(media_identity(&id)).execute(&mut *tx).await?;
     sqlx::query("update berilyon_calls set state='active',expires_at=null where id=$1")
         .bind(call)
         .execute(&mut *tx)
@@ -201,8 +232,11 @@ pub async fn leave(
         tx.rollback().await?;
         end_inner(&app, id.person, call).await?;
     } else {
-        sqlx::query("update berilyon_call_participants set state='left',last_seen=now() where call_id=$1 and person_id=$2").bind(call).bind(id.person).execute(&mut *tx).await?;
-        sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id) values($1,$2,$3) on conflict do nothing").bind(format!("{call}:{}",id.person)).bind(call).bind(id.person).execute(&mut *tx).await?;
+        let identity:Option<String>=sqlx::query_scalar("update berilyon_call_participants set state='left',last_seen=now() where call_id=$1 and person_id=$2 returning media_identity").bind(call).bind(id.person).fetch_optional(&mut *tx).await?;
+        if let Some(identity) = identity {
+            sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id,media_identity) values($1,$2,$3,$4) on conflict do nothing")
+                .bind(format!("{call}:{}:{identity}",id.person)).bind(call).bind(id.person).bind(identity).execute(&mut *tx).await?;
+        }
         tx.commit().await?;
         app.media_jobs.notify_one();
     }
@@ -231,19 +265,28 @@ pub async fn media(
         return Err(Error::new(503, "media_not_configured"));
     };
     let mut tx = app.db.begin().await?;
+    let cid: Uuid = sqlx::query_scalar("select conversation_id from berilyon_calls where id=$1")
+        .bind(call)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Error::new(404, "call_unavailable"))?;
+    member(&mut tx, cid, id.person).await?;
+    ensure_direct_unblocked(&mut tx, cid, id.person).await?;
     let row = locked(&mut tx, call, id.person).await?;
     if row.get::<String, _>("state") == "ended"
         || row.get::<Option<bool>, _>("expired") == Some(true)
     {
         return Err(Error::new(409, "call_ended"));
     }
-    let n=sqlx::query("update berilyon_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted'").bind(call).bind(id.person).execute(&mut *tx).await?;
-    if n.rows_affected() == 0 {
-        return Err(Error::new(403, "call_not_accepted"));
+    let identity:Option<String>=sqlx::query_scalar("update berilyon_call_participants set last_seen=now() where call_id=$1 and person_id=$2 and state='accepted' returning media_identity")
+        .bind(call).bind(id.person).fetch_optional(&mut *tx).await?;
+    let identity = identity.ok_or(Error::new(403, "call_not_accepted"))?;
+    if row.get::<String, _>("state") != "active" {
+        return Err(Error::new(409, "call_waiting_for_answer"));
     }
     tx.commit().await?;
     let now = chrono::Utc::now().timestamp();
-    let token=encode(&Header::default(),&json!({"iss":lk.key,"sub":id.person,"nbf":now,"exp":now+300,"video":{"room":format!("berilyon_{call}"),"roomJoin":true,"canPublish":true,"canSubscribe":true,"canPublishData":true}}),&EncodingKey::from_secret(lk.secret.as_bytes())).map_err(|_|Error::new(500,"service_error"))?;
+    let token=encode(&Header::default(),&json!({"iss":lk.key,"sub":identity,"nbf":now,"exp":now+300,"video":{"room":format!("berilyon_{call}"),"roomJoin":true,"canPublish":true,"canSubscribe":true,"canPublishData":true}}),&EncodingKey::from_secret(lk.secret.as_bytes())).map_err(|_|Error::new(500,"service_error"))?;
     Ok(Json(
         json!({"endpoint":lk.endpoint,"token":token,"expiresIn":300}),
     ))
@@ -262,6 +305,7 @@ pub async fn flush(app: &App) -> Result<()> {
         let call: Uuid = job.get("call_id");
         let person: Option<Uuid> = job.get("person_id");
         let key: String = job.get("job_key");
+        let target_identity: Option<String> = job.get("media_identity");
         let now = chrono::Utc::now().timestamp();
         let grant = if person.is_some() {
             json!({"room":format!("berilyon_{call}"),"roomAdmin":true})
@@ -274,6 +318,26 @@ pub async fn flush(app: &App) -> Result<()> {
             &EncodingKey::from_secret(lk.secret.as_bytes()),
         )
         .map_err(|_| Error::new(500, "service_error"))?;
+        // For leave-cleanup jobs, verify the participant has not rejoined before evicting.
+        if let Some(p) = person {
+            let still_left: bool = sqlx::query_scalar(
+                "select not (state='accepted' and media_identity=$3) from berilyon_call_participants where call_id=$1 and person_id=$2",
+            )
+            .bind(call)
+            .bind(p)
+            .bind(target_identity.clone().unwrap_or_else(||p.to_string()))
+            .fetch_optional(&app.db)
+            .await?
+            .unwrap_or(true);
+            if !still_left {
+                sqlx::query("delete from berilyon_media_jobs where job_key=$1 and attempts=$2")
+                    .bind(&key)
+                    .bind(job.get::<i32, _>("attempts"))
+                    .execute(&app.db)
+                    .await?;
+                continue;
+            }
+        }
         let method = if person.is_some() {
             "RemoveParticipant"
         } else {
@@ -281,7 +345,7 @@ pub async fn flush(app: &App) -> Result<()> {
         };
         let mut payload = json!({"room":format!("berilyon_{call}")});
         if let Some(p) = person {
-            payload["identity"] = json!(p);
+            payload["identity"] = json!(target_identity.unwrap_or_else(|| p.to_string()));
         }
         let response = app
             .http
@@ -319,7 +383,7 @@ pub async fn flush(app: &App) -> Result<()> {
 }
 pub async fn sweep(app: &App) -> Result<()> {
     let mut tx = app.db.begin().await?;
-    sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id) select call_id::text||':'||person_id::text,call_id,person_id from berilyon_call_participants where state='accepted' and last_seen<now()-interval '90 seconds' on conflict do nothing").execute(&mut *tx).await?;
+    sqlx::query("insert into berilyon_media_jobs(job_key,call_id,person_id,media_identity) select call_id::text||':'||person_id::text||':'||media_identity,call_id,person_id,media_identity from berilyon_call_participants where state='accepted' and last_seen<now()-interval '90 seconds' on conflict do nothing").execute(&mut *tx).await?;
     sqlx::query("update berilyon_call_participants set state='left' where state='accepted' and last_seen<now()-interval '90 seconds'").execute(&mut *tx).await?;
     let rows=sqlx::query("select id,conversation_id from berilyon_calls c where state<>'ended' and ((state='ringing' and expires_at<=now()) or (state='active' and ((not exists(select 1 from berilyon_call_participants p where p.call_id=c.id and p.state='accepted')) or (exists(select 1 from berilyon_conversations room where room.id=c.conversation_id and room.kind='direct') and (select count(*) from berilyon_call_participants p where p.call_id=c.id and p.state='accepted')<2)))) for update skip locked").fetch_all(&mut *tx).await?;
     for row in rows {

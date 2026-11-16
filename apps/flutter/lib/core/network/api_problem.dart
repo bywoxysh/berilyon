@@ -15,14 +15,22 @@ String readableProblem(Object error) {
   }
   if (error is ApiProblem) {
     return switch (error.code) {
+      'person_blocked' => 'Bu kişiyle engelleme nedeniyle işlem yapılamıyor.',
+      'block_owner_required' =>
+        'Yalnızca kendi koyduğun engeli kaldırabilirsin.',
       'invalid_credentials' => 'Kullanıcı adı veya parola yanlış.',
       'origin_rejected' =>
         'Önizleme adresi sunucuyla uyuşmuyor. IDE’de yönlendirdiğin portun adresinden yeniden aç.',
       'authentication_required' => 'Oturumun sona erdi. Yeniden giriş yap.',
       'user_tag_taken' => 'Bu arkadaş etiketi kullanılıyor.',
       'rate_limited' => 'Çok sık işlem yaptın. Biraz bekleyip yeniden dene.',
+      'reply_unavailable' =>
+        'Yanıtlamak istediğin mesaj silinmiş veya bu sohbette değil.',
+      'message_deleted' => 'Bu mesaj silinmiş; yeniden gönderilmedi.',
       'conversation_unavailable' => 'Bu sohbete erişilemiyor.',
       'call_ended' => 'Görüşme sona ermiş.',
+      'call_waiting_for_answer' =>
+        'Karşı tarafın aramayı yanıtlaması bekleniyor.',
       'file_too_large' => 'Dosya en fazla 10 MB olabilir.',
       'empty_file' => 'Boş bir dosya gönderilemez.',
       'profile_image_too_large' =>

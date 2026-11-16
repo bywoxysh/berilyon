@@ -13,13 +13,15 @@ use rand::RngCore;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use sqlx::Row;
+use sqlx::{PgConnection, Row};
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 #[derive(Clone, Debug)]
 pub struct Identity {
     pub person: Uuid,
     pub session: Uuid,
+    pub image_links: bool,
+    pub media_generations: bool,
 }
 pub fn digest(token: &str) -> String {
     hex::encode(Sha256::digest(token.as_bytes()))
@@ -55,6 +57,14 @@ pub async fn identify(app: &App, headers: &HeaderMap) -> Result<Identity> {
     Ok(Identity {
         person: row.get("person_id"),
         session: row.get("id"),
+        media_generations: headers
+            .get("x-berilyon-media")
+            .and_then(|h| h.to_str().ok())
+            == Some("generations"),
+        image_links: headers
+            .get("x-berilyon-images")
+            .and_then(|h| h.to_str().ok())
+            == Some("links"),
     })
 }
 pub async fn guard(State(app): State<App>, mut req: Request, next: Next) -> Response {
@@ -73,8 +83,19 @@ pub async fn guard(State(app): State<App>, mut req: Request, next: Next) -> Resp
     next.run(req).await
 }
 pub async fn persons(app: &App, ids: &[Uuid]) -> Result<std::collections::HashMap<Uuid, Value>> {
-    let rows: Vec<(Uuid,Value)> = sqlx::query_as("select id,jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color)) from berilyon_people where id=any($1)")
-        .bind(ids).fetch_all(&app.db).await?;
+    persons_mode(app, ids, false).await
+}
+pub async fn persons_mode(
+    app: &App,
+    ids: &[Uuid],
+    links: bool,
+) -> Result<std::collections::HashMap<Uuid, Value>> {
+    let mut query = "select id,jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color,'profileRevision',profile_revision::text)) from berilyon_people where id=any($1)".to_owned();
+    if links {
+        query = query.replace("'avatar',avatar", "'avatar',case when avatar is not null then '/v1/people/'||id||'/images/avatar?revision='||profile_revision end")
+                     .replace("'banner',banner", "'banner',case when banner is not null then '/v1/people/'||id||'/images/banner?revision='||profile_revision end");
+    }
+    let rows: Vec<(Uuid, Value)> = sqlx::query_as(&query).bind(ids).fetch_all(&app.db).await?;
     Ok(rows.into_iter().collect())
 }
 pub async fn person(app: &App, id: Uuid) -> Result<Value> {
@@ -82,6 +103,14 @@ pub async fn person(app: &App, id: Uuid) -> Result<Value> {
         .await?
         .remove(&id)
         .ok_or(Error::new(401, "authentication_required"))
+}
+pub async fn person_conn(db: &mut PgConnection, id: Uuid) -> Result<Value> {
+    let (v,): (Value,) = sqlx::query_as("select jsonb_strip_nulls(jsonb_build_object('id',id,'handle',handle,'username',username,'discriminator',discriminator,'tag',username||'#'||discriminator,'name',name,'bio',bio,'avatar',avatar,'banner',banner,'color',color,'profileRevision',profile_revision::text)) from berilyon_people where id=$1")
+        .bind(id)
+        .fetch_optional(db)
+        .await?
+        .ok_or(Error::new(401, "authentication_required"))?;
+    Ok(v)
 }
 pub async fn me(State(app): State<App>, Extension(id): Extension<Identity>) -> Result<Json<Value>> {
     Ok(Json(json!({"person":person(&app,id.person).await?})))

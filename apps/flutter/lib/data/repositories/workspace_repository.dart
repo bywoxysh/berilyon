@@ -30,7 +30,11 @@ abstract class WorkspaceRepository extends ChangeNotifier {
   Future<void> refresh();
   Future<void> select(String id);
   Future<void> loadHistory();
-  Future<bool> send(String text, List<Attachment> attachments);
+  Future<bool> send(
+    String text,
+    List<Attachment> attachments, {
+    MessageReply? reply,
+  });
   Future<void> retry(String clientId);
   Future<Attachment?> pickAttachment();
   Future<void> saveFile(Attachment attachment);
