@@ -98,3 +98,19 @@ ile +49/+50 test dalları değiştirilmedi. PR #21 ve #22, `main`, canlı servis
 yayın kanalının dosyaları ve kullanıcı verileri bu çalışmada değiştirilmedi.
 İnceleme sonunda altı `berilyon-next-*` servisi aktifti. Geçici test hizmetleri
 ayrı süreçlerdir; doğrulamadan sonra yalnız bunlar kapatılır.
+
+## Yetkili PR/EXE yayını takibi
+
+Kullanıcının sonraki açık onayıyla düzeltme dalı gönderildi ve
+[PR #23](https://github.com/bywoxysh/berilyon/pull/23) açıldı; taban #22'nin
+dalıdır. PR #21/#22 veya main birleştirilmedi; canlı API/DB dağıtılmadı.
+
+İlk Windows işi `43790569458` gerçek fontla emoji piksel testini geçti.
+Paketleme, screenshot modu açıkken iki sohbet testi paint tamamlanmadan
+`RepaintBoundary.toImage` çağırdığı için durdu; o işten EXE yayımlanmadı.
+Aynı hata yerelde `BERILYON_CAPTURE_HOME=1` ile iki testte yeniden üretildi.
+Ekran görüntüsü yardımcısı kareleri `pumpAndSettle` ile tamamlar; screenshot
+modunda modern home dosyasının 23 testi artık başarılıdır. Test atlanmadı,
+çizim/emoji doğrulaması veya native DSP kapısı gevşetilmedi. Windows işi bu
+küçük test düzeltmesiyle yeniden çalıştırılır; son yayın kanıtı Actions ve
+özel test prerelease'idir. Fiziksel Windows 11/iki cihaz kabulü ayrıca gerekir.

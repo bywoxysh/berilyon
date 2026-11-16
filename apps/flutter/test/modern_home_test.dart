@@ -305,6 +305,9 @@ _pump(
 
 Future<void> _capturePage(WidgetTester tester, String name) async {
   if (Platform.environment['BERILYON_CAPTURE_HOME'] != '1') return;
+  // Taps can leave an InkWell ripple or focus highlight awaiting its paint.
+  // A screenshot must flush those frames before reading the boundary.
+  await tester.pumpAndSettle();
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const Key('home-review-capture')),
   );
