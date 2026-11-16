@@ -46,9 +46,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Windows ve webde RNNoise ile klavye, tıklama ve ortam seslerini cihazında azaltır. Diğer platformlarda standart filtre kullanılır.',
                     ),
                     value: preferences.value.noiseSuppression,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(noiseSuppression: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(noiseSuppression: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          noiseSuppression: value,
+                          echoCancellation: preferences.value.echoCancellation,
+                          autoGainControl: preferences.value.autoGainControl,
+                        );
+                      }
+                    },
                   ),
                   SwitchListTile(
                     title: const Text('Yankı engelleme'),
@@ -56,9 +65,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Hoparlörden çıkan sesin mikrofona geri dönmesini azaltır. Karşı taraf kendi sesini geri duyuyorsa aç.',
                     ),
                     value: preferences.value.echoCancellation,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(echoCancellation: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(echoCancellation: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          echoCancellation: value,
+                          noiseSuppression: preferences.value.noiseSuppression,
+                          autoGainControl: preferences.value.autoGainControl,
+                        );
+                      }
+                    },
                   ),
                   SwitchListTile(
                     title: const Text('Otomatik mikrofon kazancı'),
@@ -66,9 +84,18 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                       'Kısık mikrofonu yükseltir; klavye ve fare seslerini de artırabilir.',
                     ),
                     value: preferences.value.autoGainControl,
-                    onChanged: (value) => preferences.update(
-                      (p) => p.copyWith(autoGainControl: value),
-                    ),
+                    onChanged: (value) {
+                      preferences.update(
+                        (p) => p.copyWith(autoGainControl: value),
+                      );
+                      if (model.isTestingMic) {
+                        model.restartMicTest(
+                          autoGainControl: value,
+                          echoCancellation: preferences.value.echoCancellation,
+                          noiseSuppression: preferences.value.noiseSuppression,
+                        );
+                      }
+                    },
                   ),
                   const Text(
                     'Değişiklikler görüşme sırasında da uygulanır; mikrofon kısa süreli yeniden başlatılır. Gürültü ve yankı azaltmanın etkisi aygıta ve platforma bağlıdır.',
@@ -167,8 +194,20 @@ class _DeviceSettingsState extends State<DeviceSettings> {
               ),
           ],
           onChanged: supported && !model.busy && devices.isNotEmpty
-              ? (id) {
-                  if (id != null) model.select(kind, id);
+              ? (id) async {
+                  if (id != null) {
+                    await model.select(kind, id);
+                    if (model.isTestingMic) {
+                      await model.restartMicTest(
+                        echoCancellation:
+                            widget.preferences?.value.echoCancellation,
+                        noiseSuppression:
+                            widget.preferences?.value.noiseSuppression,
+                        autoGainControl:
+                            widget.preferences?.value.autoGainControl,
+                      );
+                    }
+                  }
                 }
               : null,
         ),
@@ -209,7 +248,11 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                     FilledButton.tonalIcon(
                       onPressed: model.devices(MediaDeviceKind.microphone).isEmpty
                           ? null
-                          : model.toggleMicTest,
+                          : () => model.toggleMicTest(
+                              echoCancellation: widget.preferences?.value.echoCancellation ?? true,
+                              noiseSuppression: widget.preferences?.value.noiseSuppression ?? true,
+                              autoGainControl: widget.preferences?.value.autoGainControl ?? true,
+                            ),
                       icon: Icon(
                         model.isTestingMic ? Icons.stop : Icons.play_arrow,
                         size: 16,
