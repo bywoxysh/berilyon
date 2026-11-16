@@ -130,8 +130,103 @@ try {
     $global:FakeRevision = 'wrong-revision'
     Assert-Throws { Ensure-Flutter -Tools $temporary } 'revizyonu'
     Assert-True (Test-Path -LiteralPath $expected) 'Mismatched SDK was overwritten or removed.'
+    # Visual Studio scenarios use fake setup/query responses. They neither run
+    # installers nor inspect a real Visual Studio installation on this host.
+    . $bootstrap
+    $global:FakeVs = $null; $global:FakeVsComplete = $false
+    $global:FakeVsInstallRegisters = $true; $global:FakeVsInstallComplete = $false
+    $global:FakeVsRepairCompletes = $true; $global:FakeVsRepairCode = 0
+    $global:FakeVsInstallCount = 0; $global:FakeVsRepairCount = 0
+    $global:FakeVsQueries = @(); $global:FakeVsRepairArguments = ''
+    $global:FakeVsTemplate = [pscustomobject]@{
+        installationPath = 'C:\custom VS tools'
+        installationVersion = '17.14.36912.1'
+        productId = 'Microsoft.VisualStudio.Product.BuildTools'
+        channelId = 'VisualStudio.17.Release'
+        isComplete = $false; isLaunchable = $false; isRebootRequired = $false
+    }
+    function Get-VisualStudioInstances {
+        param([string[]] $Requires = @(), [switch] $All)
+        $global:FakeVsQueries += [pscustomobject]@{All = [bool]$All; Requires = $Requires}
+        if (-not $global:FakeVs) { return }
+        if ($All -or $global:FakeVsComplete) { return $global:FakeVs }
+    }
+    function Install-Tool {
+        param([string] $Id, [string] $Override = '', [string[]] $AdditionalArguments = @())
+        Assert-True ($Id -eq 'Microsoft.VisualStudio.2022.BuildTools') 'Unexpected VS install package.'
+        Assert-True ($Override.Contains('--wait')) 'Initial bootstrapper must wait for installation.'
+        $global:FakeVsInstallCount++
+        if ($global:FakeVsInstallRegisters) {
+            $global:FakeVs = $global:FakeVsTemplate
+            $global:FakeVsComplete = $global:FakeVsInstallComplete
+        }
+    }
+    function Start-Process {
+        param($FilePath, $ArgumentList, $WorkingDirectory, $Verb, [switch] $Wait, [switch] $PassThru)
+        Assert-True ($FilePath.EndsWith('Microsoft Visual Studio/Installer/setup.exe')) 'Wrong VS maintenance installer.'
+        Assert-True ($Wait -and $PassThru) 'VS installer was not awaited.'
+        Assert-True ($WorkingDirectory -ne (Split-Path $FilePath -Parent)) 'Cannot run installer from its own folder.'
+        Assert-True (-not $ArgumentList.Contains('--wait')) 'setup.exe does not support --wait.'
+        Assert-True (-not $ArgumentList.Contains('--force')) 'Other developer processes must not be force-closed.'
+        $global:FakeVsRepairCount++
+        $global:FakeVsRepairArguments = $ArgumentList
+        if ($global:FakeVsRepairCompletes -and $global:FakeVsRepairCode -eq 0) { $global:FakeVsComplete = $true }
+        return [pscustomobject]@{ExitCode = $global:FakeVsRepairCode}
+    }
+    $oldProgramFiles = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)', 'Process')
+    try {
+        [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $temporary, 'Process')
+        $setupDirectory = Join-Path $temporary 'Microsoft Visual Studio/Installer'
+        New-Item -ItemType Directory -Path $setupDirectory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $setupDirectory 'setup.exe') -Value 'synthetic setup fixture'
+        $global:FakeVs = $global:FakeVsTemplate; $global:FakeVsComplete = $true
+        $result = @(Ensure-VisualStudio)
+        Assert-True ($result.Count -eq 1 -and $result[0] -eq $global:FakeVs.installationPath) 'VS path must be a single clean string.'
+        Assert-True ($global:FakeVsInstallCount -eq 0 -and $global:FakeVsRepairCount -eq 0) 'Complete installation was modified.'
+
+        # Reproduce the user log: winget says success, components are incomplete.
+        $global:FakeVs = $null; $global:FakeVsComplete = $false
+        Assert-True ((Ensure-VisualStudio) -eq $global:FakeVsTemplate.installationPath) 'First incomplete installation was not fixed in the same run.'
+        Assert-True ($global:FakeVsInstallCount -eq 1 -and $global:FakeVsRepairCount -eq 1) 'Expected exactly one initial installation and one component addition.'
+        Assert-True ($global:FakeVsRepairArguments.Contains('--installPath "C:\custom VS tools"')) 'Custom installation path quoting lost.'
+        Assert-True ($global:FakeVsRepairArguments.Contains('--add Microsoft.VisualStudio.Workload.VCTools')) 'Build Tools custom directory selected the wrong workload.'
+        Assert-True ($global:FakeVsRepairArguments.Contains('--channelId VisualStudio.17.Release')) 'Installation channel lost.'
+        foreach ($component in @(Get-VisualStudioComponents)) {
+            Assert-True ($global:FakeVsRepairArguments.Contains("--add $component")) "Missing explicit component: $component"
+        }
+        Assert-True (@($global:FakeVsQueries | Where-Object { $_.All -and $_.Requires.Count -eq 1 }).Count -ge 3) 'Individual component diagnostics not queried.'
+
+        # An incomplete registered instance is repaired without reinstalling VS.
+        $global:FakeVsComplete = $false
+        $global:FakeVs.productId = 'Microsoft.VisualStudio.Product.Community'
+        Ensure-VisualStudio | Out-Null
+        Assert-True ($global:FakeVsInstallCount -eq 1 -and $global:FakeVsRepairCount -eq 2) 'Existing incomplete instance was reinstalled.'
+        Assert-True ($global:FakeVsRepairArguments.Contains('--add Microsoft.VisualStudio.Workload.NativeDesktop')) 'Full VS selected the wrong workload.'
+        $global:FakeVs.isRebootRequired = $true
+        Assert-Throws { Ensure-VisualStudio } 'yeniden baslat'
+        Assert-True ($global:FakeVsRepairCount -eq 2) 'Reboot-pending installation was modified.'
+        $global:FakeVs.isRebootRequired = $false
+        $global:FakeVsComplete = $false; $global:FakeVsRepairCompletes = $false
+        Assert-Throws { Ensure-VisualStudio } 'hala dogrulanamadi'
+        Assert-True ($global:FakeVsRepairCount -eq 3) 'Failed verification must not loop component installation.'
+        $global:FakeVsRepairCode = 3010
+        Assert-Throws { Ensure-VisualStudio } 'yeniden baslat'
+        $global:FakeVsRepairCode = 1618
+        Assert-Throws { Ensure-VisualStudio } 'Baska bir kurulum'
+        $global:FakeVsRepairCode = 5
+        Assert-Throws { Ensure-VisualStudio } 'kod 5'
+        $global:FakeVsRepairCode = 0; $global:FakeVsRepairCompletes = $true
+        $global:FakeVs = $null; $global:FakeVsInstallRegisters = $false
+        Assert-Throws { Ensure-VisualStudio } 'kurulumu kayitli degil'
+        $global:FakeVsInstallRegisters = $true; $global:FakeVsInstallComplete = $true
+        $before = $global:FakeVsRepairCount
+        Assert-True ((Ensure-VisualStudio) -eq $global:FakeVsTemplate.installationPath) 'Complete new installation was not accepted.'
+        Assert-True ($global:FakeVsRepairCount -eq $before) 'Successful first installation unnecessarily modified.'
+    } finally {
+        [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
+    }
 } finally {
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes.'

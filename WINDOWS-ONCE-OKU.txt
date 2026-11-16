@@ -11,6 +11,9 @@ Bu bir hazir EXE degil, kendi bilgisayarinizda EXE ureten kaynak paketidir.
 GitHub Actions calistirilmaz; GitHub odeme/butce ayarlariniz degistirilmez.
 Derlemede Git, PowerShell 7, Inno Setup 6, Visual Studio 2022 C++/ATL/CMake ve
 sabit Flutter 3.44.7 kullanilir. Eksik araclar winget ile hazirlanir.
+Visual Studio varsa yeniden kurulmaz; eksik C++/ATL/CMake bilesenleri mevcut
+kuruluma eklenir. Ilk kurulum eksik kalirsa ayni calistirmada bir kez denenir.
+Bilesenler dogrulanmadan Flutter derlemesine gecilmez.
 Araclarin kendi kurulum/lisans kosullari gecerlidir. Flutter resmi GitHub
 kaynagindan 3.44.7 etiketiyle alinir ve kaynak commit'i dogrulanir.
 
@@ -22,4 +25,4 @@ GitHub parolanizi, token'inizi veya kart bilgilerinizi gondermeyin.
 Mevcut Flutter ve native DSP testleri atlanmaz; model, codec ve sunucu
 ayarlari degistirilmez. Bu test paketinde otomatik guncelleme kapalidir.
 Daha once uretilmis +58 dosyalari varsa uzerine yazilmaz.
-Bu baslatici fiziksel Windows cihazinda henuz dogrulanmamistir.
+Bu baslaticiyla fiziksel Windows cihazinda tam derleme henuz dogrulanmamistir.

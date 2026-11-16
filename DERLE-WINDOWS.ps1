@@ -86,41 +86,118 @@ function Ensure-InnoSetup {
     return $compiler
 }
 
-function Find-VisualStudio {
-    param([switch] $Complete)
+function Get-VisualStudioInstances {
+    param([string[]] $Requires = @(), [switch] $All)
+    # VS ships vswhere at this fixed location, including for custom product
+    # install paths. The downstream packager uses the same locator.
     $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-    if (-not (Test-Path -LiteralPath $where)) { return $null }
-    $arguments = @('-latest', '-products', '*', '-version', '[17.0,18.0)', '-property', 'installationPath')
-    if ($Complete) {
-        $arguments += @('-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
-            'Microsoft.VisualStudio.Component.VC.ATL', 'Microsoft.VisualStudio.Component.VC.CMake.Project')
+    if (-not (Test-Path -LiteralPath $where -PathType Leaf)) { return }
+    $arguments = @('-products', '*', '-version', '[17.0,18.0)', '-format', 'json', '-nologo')
+    # Default vswhere queries hide incomplete installations. They must remain
+    # visible for component installation, but cannot pass the readiness check.
+    if ($All) { $arguments += '-all' }
+    if ($Requires.Count -gt 0) { $arguments += '-requires'; $arguments += $Requires }
+    $json = @(& $where @arguments) -join [Environment]::NewLine
+    if ($LASTEXITCODE -ne 0) { throw "Visual Studio sorgusu basarisiz (vswhere kod $LASTEXITCODE)." }
+    if (-not $json.Trim()) { return }
+    $json | ConvertFrom-Json | ForEach-Object { $_ }
+}
+
+function Get-VisualStudioComponents {
+    return @('Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+        'Microsoft.VisualStudio.Component.VC.ATL', 'Microsoft.VisualStudio.Component.VC.CMake.Project')
+}
+
+function Write-VisualStudioStatus {
+    param($Instance)
+    Write-Host 'Visual Studio 2022 kurulum tanilamasi:'
+    if (-not $Instance) {
+        $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+        Write-Host ("vswhere mevcut: " + (Test-Path -LiteralPath $where -PathType Leaf))
+        Write-Host 'Kayitli Visual Studio 2022 kurulumu bulunamadi (tamamlanmamis kurulumlar da arandi).'
+        return
     }
-    $found = @(& $where @arguments)
-    if ($LASTEXITCODE -ne 0 -or $found.Count -eq 0) { return $null }
-    return [string]$found[0]
+    foreach ($name in @('installationPath', 'installationVersion', 'productId', 'channelId',
+        'isComplete', 'isLaunchable', 'isRebootRequired')) {
+        $property = $Instance.PSObject.Properties[$name]
+        if ($property) { Write-Host ("{0}: {1}" -f $name, $property.Value) }
+    }
+    foreach ($component in @(Get-VisualStudioComponents)) {
+        $matches = @(Get-VisualStudioInstances -All -Requires @($component) |
+            Where-Object { $_.installationPath -eq $Instance.installationPath })
+        $state = 'EKSIK'
+        if ($matches.Count -gt 0) { $state = 'kayitli' }
+        Write-Host ("{0}: {1}" -f $component, $state)
+    }
+}
+
+function Assert-VisualStudioRestart {
+    param($Instance)
+    if ($Instance) {
+        $restart = $Instance.PSObject.Properties['isRebootRequired']
+        if ($restart -and $restart.Value -eq $true) {
+            throw 'Visual Studio kurulumu Windows yeniden baslatilmali diyor. Bilgisayari yeniden baslatip DERLE-WINDOWS.cmd dosyasini tekrar acin.'
+        }
+    }
 }
 
 function Ensure-VisualStudio {
-    $complete = Find-VisualStudio -Complete
-    if ($complete) { return $complete }
-    $existing = Find-VisualStudio
-    if ($existing) {
-        # The installed VS edition needs components added, rather than silently
-        # skipping it as already installed through winget.
-        $setup = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/setup.exe'
-        $workload = 'Microsoft.VisualStudio.Workload.NativeDesktop'
-        if ($existing -match 'BuildTools') { $workload = 'Microsoft.VisualStudio.Workload.VCTools' }
-        $arguments = 'modify --installPath "{0}" --add {1} --includeRecommended --add Microsoft.VisualStudio.Component.VC.ATL --add Microsoft.VisualStudio.Component.VC.CMake.Project --passive --norestart' -f $existing, $workload
-        Write-Host 'Visual Studio C++, Windows SDK, CMake ve ATL bilesenleri hazirlaniyor. Windows yonetici izni sorabilir.'
-        $process = Start-Process -FilePath $setup -ArgumentList $arguments -Verb RunAs -Wait -PassThru
-        if ($process.ExitCode -eq 3010) { throw 'Windows yeniden baslatilmali. Sonra DERLE-WINDOWS.cmd dosyasini tekrar acin.' }
-        if ($process.ExitCode -ne 0) { throw "Visual Studio bilesen kurulumu durdu: $($process.ExitCode)." }
-    } else {
-        Install-Tool -Id 'Microsoft.VisualStudio.2022.BuildTools' -Override '--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --add Microsoft.VisualStudio.Component.VC.ATL --add Microsoft.VisualStudio.Component.VC.CMake.Project'
+    $required = @(Get-VisualStudioComponents)
+    $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+    if ($complete) {
+        Assert-VisualStudioRestart -Instance $complete
+        Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
+        return [string]$complete.installationPath
     }
-    $complete = Find-VisualStudio -Complete
-    if (-not $complete) { throw 'Visual Studio 2022 C++, ATL veya CMake kurulumu dogrulanamadi.' }
-    return $complete
+    $existing = Get-VisualStudioInstances -All | Select-Object -First 1
+    if (-not $existing) {
+        Install-Tool -Id 'Microsoft.VisualStudio.2022.BuildTools' -Override '--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.VC.ATL --add Microsoft.VisualStudio.Component.VC.CMake.Project'
+        $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+        if ($complete) {
+            Assert-VisualStudioRestart -Instance $complete
+            Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
+            return [string]$complete.installationPath
+        }
+        # A successful winget exit alone does not prove all components are
+        # present. Rediscover even an incomplete instance and add them once.
+        $existing = Get-VisualStudioInstances -All | Select-Object -First 1
+    }
+    Write-VisualStudioStatus -Instance $existing
+    if (-not $existing) {
+        throw 'Visual Studio yukleyicisi basarili dondu ancak 2022 kurulumu kayitli degil. Visual Studio Installer uygulamasindaki kurulum durumunu kontrol edin. Derlemeye gecilmedi.'
+    }
+    Assert-VisualStudioRestart -Instance $existing
+    $setup = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/setup.exe'
+    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "Visual Studio Installer bulunamadi: $setup" }
+    $workload = 'Microsoft.VisualStudio.Workload.NativeDesktop'
+    # Product metadata is authoritative; a custom Build Tools directory need
+    # not contain the word BuildTools.
+    if ($existing.productId -eq 'Microsoft.VisualStudio.Product.BuildTools') {
+        $workload = 'Microsoft.VisualStudio.Workload.VCTools'
+    }
+    $channel = $existing.channelId
+    if ($channel -notmatch '^VisualStudio\.17\.[A-Za-z0-9.]+$') {
+        throw "Visual Studio 2022 kurulum kanali dogrulanamadi: $channel"
+    }
+    $arguments = 'modify --installPath "{0}" --channelId {1} --add {2} --includeRecommended' -f $existing.installationPath, $channel, $workload
+    foreach ($component in $required) { $arguments += " --add $component" }
+    $arguments += ' --passive --norestart'
+    Write-Host 'Visual Studio mevcut kurulumuna eksik C++, Windows SDK, ATL ve CMake bilesenleri ekleniyor. Indirme uzun surebilir.'
+    # setup.exe does not accept --wait. Start-Process waits for it and its
+    # children on Windows. Never force-close another developer process.
+    $process = Start-Process -FilePath $setup -ArgumentList $arguments -WorkingDirectory $PSScriptRoot -Verb RunAs -Wait -PassThru
+    Write-Host ("Visual Studio bilesen kurulumu cikis kodu: " + $process.ExitCode)
+    if ($process.ExitCode -in @(3010, 1641)) { throw 'Windows yeniden baslatilmali. Sonra DERLE-WINDOWS.cmd dosyasini tekrar acin.' }
+    if ($process.ExitCode -in @(1618, 1001)) { throw 'Baska bir kurulum calisiyor. Visual Studio Installer isleminin bitmesini bekleyip DERLE-WINDOWS.cmd dosyasini tekrar acin.' }
+    if ($process.ExitCode -ne 0) { throw "Visual Studio bilesen kurulumu durdu (kod $($process.ExitCode)). Ayrintilar Windows gecici klasorundeki dd_setup gunluklerindedir." }
+    $complete = Get-VisualStudioInstances -Requires $required | Select-Object -First 1
+    if (-not $complete) {
+        Write-VisualStudioStatus -Instance (Get-VisualStudioInstances -All | Select-Object -First 1)
+        throw 'Visual Studio 2022 bilesen ekleme tamamlandi ancak C++, ATL veya CMake hala dogrulanamadi. Yukaridaki tanilamayi paylasin. Derlemeye gecilmedi.'
+    }
+    Assert-VisualStudioRestart -Instance $complete
+    Write-Host ("Visual Studio C++, ATL ve CMake dogrulandi: " + $complete.installationPath)
+    return [string]$complete.installationPath
 }
 
 function Ensure-Flutter {
@@ -180,6 +257,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
+    Write-Host 'Yerel baslatici: VS-onarim-2'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
