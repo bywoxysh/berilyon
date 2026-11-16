@@ -319,8 +319,37 @@ try {
     } finally {
         [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
     }
+    # A real child shell verifies stream capture. It only prints synthetic
+    # markers and exits; it never runs Flutter, installers or network commands.
+    $child = Join-Path $temporary 'synthetic-build.ps1'
+    Set-Content -LiteralPath $child -Value @'
+param([string] $Flutter, [string] $Iscc, [switch] $WithoutAutomaticUpdates)
+Write-Output 'BUILD_STDOUT_PROBE'
+[Console]::Error.WriteLine('BUILD_STDERR_PROBE')
+exit ([int]$env:BERILYON_TEST_CHILD_EXIT)
+'@
+    $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    $streamLog = Join-Path $temporary 'stream-capture.log'
+    $oldChildExit = $env:BERILYON_TEST_CHILD_EXIT
+    $beforePreference = $ErrorActionPreference
+    try {
+        Start-Transcript -LiteralPath $streamLog -Force | Out-Null
+        try {
+            $env:BERILYON_TEST_CHILD_EXIT = '0'
+            Invoke-WindowsBuildProcess -PowerShell $shell -BuildScript $child -Flutter 'fake' -Iscc 'fake'
+            $env:BERILYON_TEST_CHILD_EXIT = '17'
+            Assert-Throws { Invoke-WindowsBuildProcess -PowerShell $shell -BuildScript $child -Flutter 'fake' -Iscc 'fake' } 'kod 17'
+        } finally { Stop-Transcript | Out-Null }
+        $captured = Get-Content -LiteralPath $streamLog -Raw
+        Assert-True ($captured.Contains('BUILD_STDOUT_PROBE')) 'Child stdout missing from transcript.'
+        Assert-True ($captured.Contains('BUILD_STDERR_PROBE')) 'Child stderr missing from transcript.'
+        Assert-True ($captured.Contains('cikis kodu: 0') -and $captured.Contains('cikis kodu: 17')) 'Child exit codes not preserved.'
+        Assert-True ($ErrorActionPreference -eq $beforePreference) 'Stream capture changed caller error policy.'
+    } finally {
+        $env:BERILYON_TEST_CHILD_EXIT = $oldChildExit
+    }
 } finally {
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations; matching CMake generator/instance pair and invalid selection preservation.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations; matching CMake generator/instance pair and invalid selection preservation; real child stdout/stderr transcript capture and success/failure exit codes.'

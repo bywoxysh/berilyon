@@ -310,6 +310,27 @@ function Get-VerifiedInstaller {
     return $installer
 }
 
+function Invoke-WindowsBuildProcess {
+    param([string] $PowerShell, [string] $BuildScript, [string] $Flutter, [string] $Iscc)
+    if (-not (Test-Path -LiteralPath $PowerShell -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $BuildScript -PathType Leaf)) {
+        throw 'Windows derleme araci veya paket betigi bulunamadi.'
+    }
+    # Windows PowerShell 5.1 does not reliably transcribe a native child's
+    # stderr unless it is redirected. Native stderr then becomes error records;
+    # Continue is local to this function so those lines cannot abort the pipe.
+    # Failure is decided explicitly from the process exit code after draining
+    # BOTH streams, never by whether a compiler wrote warnings to stderr.
+    $ErrorActionPreference = 'Continue'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $global:LASTEXITCODE = 1
+    & $PowerShell -NoProfile -ExecutionPolicy Bypass -File $BuildScript -Flutter $Flutter -Iscc $Iscc -WithoutAutomaticUpdates 2>&1 |
+        ForEach-Object { Write-Host ([string]$_) }
+    $code = $LASTEXITCODE
+    Write-Host "Windows paket islemi cikis kodu: $code"
+    if ($code -ne 0) { throw "Windows derlemesi tamamlanamadi (kod $code). Gunluk dosyasini paylasin." }
+}
+
 function Start-LocalBuild {
     $os = [Environment]::OSVersion.Version
     if ($env:OS -ne 'Windows_NT' -or $os.Build -lt 22000 -or
@@ -330,7 +351,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: CMake-secim-4'
+    Write-Host 'Yerel baslatici: Tam-gunluk-5'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
@@ -348,8 +369,7 @@ function Start-LocalBuild {
     $powershell = (Get-Command pwsh.exe -ErrorAction Stop).Source
     $build = Join-Path $repo 'scripts/build-flutter-windows.ps1'
     Write-Host 'Hazirlik tamamlandi. Flutter testleri, Windows derlemesi ve native DSP testleri calisacak.'
-    & $powershell -NoProfile -ExecutionPolicy Bypass -File $build -Flutter $flutter -Iscc $iscc -WithoutAutomaticUpdates | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "Windows derlemesi tamamlanamadi (kod $LASTEXITCODE). Gunluk dosyasini paylasin." }
+    Invoke-WindowsBuildProcess -PowerShell $powershell -BuildScript $build -Flutter $flutter -Iscc $iscc
     $installer = Get-VerifiedInstaller -Output $output
     Write-Host 'BASARILI: +58 Windows test kurulum dosyasi olustu.' -ForegroundColor Green
     Write-Host $installer
