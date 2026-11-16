@@ -5,6 +5,7 @@ import '../../../data/models/screen_source.dart';
 import '../../../data/repositories/screen_sources_repository.dart';
 import '../../../data/models/conversation.dart';
 import '../../../data/models/media_participant.dart';
+import '../../../data/models/stream_quality.dart';
 import '../../../data/repositories/calls_repository.dart';
 
 class CallViewModel extends ChangeNotifier {
@@ -47,12 +48,25 @@ class CallViewModel extends ChangeNotifier {
   Future<void> toggleMicrophone() => _repository.toggleMicrophone();
   Future<void> toggleCamera() => _repository.toggleCamera();
   Future<void> toggleDeafened() => _repository.toggleDeafened();
-  Future<void> toggleSharing({String? sourceId, String? expectedCallId}) async {
+  StreamQualityPreset _quality = StreamQualityPreset.fhd30;
+  StreamQualityPreset get quality => _quality;
+  void setQuality(StreamQualityPreset q) {
+    _quality = q;
+    notifyListeners();
+  }
+
+  Future<void> toggleSharing({
+    String? sourceId,
+    String? expectedCallId,
+    StreamQualityPreset? quality,
+  }) async {
     if (expectedCallId != null && active?.id != expectedCallId) return;
     if (!sharing && !kIsWeb && !screenSources.any((s) => s.id == sourceId)) {
       return;
     }
-    await _repository.toggleSharing(sourceId: sourceId);
+    final q = quality ?? _quality;
+    _quality = q;
+    await _repository.toggleSharing(sourceId: sourceId, quality: q);
   }
 
   void _changed() {

@@ -36,10 +36,10 @@ ses/video bağlantısı değiştirilmedi.
 ## Dağıtım
 
 Tam PostgreSQL yedeği özel `.runtime/backups` altında alındı. Rust binary'si
-SHA-256 ile sürümlü runtime klasörüne kuruldu. `qubecord-next-api` artık aynı
+SHA-256 ile sürümlü runtime klasörüne kuruldu. `berilyon-next-api` artık aynı
 127.0.0.1:3106 portunda Rust binary'sini çalıştırır. Hazırlık yanıtında
 `runtime: rust`, veritabanı ve realtime hazır; yanıt başlığında
-`X-QubeCord-Runtime: rust` doğrulandı. Flutter web build 36 korunmuştur;
+`X-Berilyon-Runtime: rust` doğrulandı. Flutter web build 36 korunmuştur;
 Windows istemcisinin API değişimi için yeniden kurulması gerekmez.
 
 Kaynak ve testler için [Rust API](../services/api-rust/README.md).

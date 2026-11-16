@@ -1,21 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/config/service_config.dart';
-import 'package:qubecord_flutter/core/realtime/events_client.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/models/conversation.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/features/chat/views/widgets/message_bubble.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/repositories/remote_calls_repository.dart';
-import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/features/calls/view_models/call_view_model.dart';
-import 'package:qubecord_flutter/features/chat/view_models/workspace_view_model.dart';
-import 'package:qubecord_flutter/features/chat/views/chat_view.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/core/config/service_config.dart';
+import 'package:berilyon_flutter/core/realtime/events_client.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/models/conversation.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/features/chat/views/widgets/message_bubble.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/repositories/remote_calls_repository.dart';
+import 'package:berilyon_flutter/data/repositories/remote_workspace_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/features/calls/view_models/call_view_model.dart';
+import 'package:berilyon_flutter/features/chat/view_models/workspace_view_model.dart';
+import 'package:berilyon_flutter/features/chat/views/chat_view.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 import 'support/fakes.dart';
 
@@ -85,7 +85,7 @@ Future<CallViewModel> _pumpGroupChat(
     };
   final config = ServiceConfig('https://qubezone.com');
   final repository = RemoteWorkspaceRepository(
-    QubeCordApiService(transport),
+    BerilyonApiService(transport),
     EventsClient(
       config,
       SessionCookie(config.origin, MemorySessionStore()),
@@ -97,7 +97,7 @@ Future<CallViewModel> _pumpGroupChat(
     onPerson: (_) {},
   );
   final calls = RemoteCallsRepository(
-    QubeCordApiService(transport),
+    BerilyonApiService(transport),
     FakeMedia.new,
     me: 'me',
     onUnauthorized: () {},

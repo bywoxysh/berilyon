@@ -69,14 +69,14 @@ class AuthCardFrame extends StatelessWidget {
   );
 }
 
-/// Yuvarlak logo ve iki renkli "QubeCord" yazısı.
+/// Yuvarlak logo ve iki renkli "Berilyon" yazısı.
 class AuthBrandHeader extends StatelessWidget {
   const AuthBrandHeader({super.key, required this.compact});
 
   final bool compact;
 
-  static const _logoAsset = 'assets/branding/qubecord-fox-logo.png';
-  static const _logoFallbackAsset = 'assets/branding/qubecord-logo.png';
+  static const _logoAsset = 'assets/branding/berilyon-fox-logo.png';
+  static const _logoFallbackAsset = 'assets/branding/berilyon-logo.png';
 
   @override
   Widget build(BuildContext context) {
@@ -118,15 +118,15 @@ class AuthBrandHeader extends StatelessWidget {
               fontSize: compact ? 32 : 38,
               fontWeight: FontWeight.bold,
               letterSpacing: -0.5,
-              fontFamily: 'QubeSans',
+              fontFamily: 'BerilyonSans',
             ),
             children: const [
               TextSpan(
-                text: 'Qube',
+                text: 'Beri',
                 style: TextStyle(color: Colors.white),
               ),
               TextSpan(
-                text: 'Cord',
+                text: 'lyon',
                 style: TextStyle(color: authAccent),
               ),
             ],

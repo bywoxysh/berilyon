@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/screen_source.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../data/models/stream_quality.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../view_models/call_view_model.dart';
 
 /// Paylaşılacak ekran veya pencereyi seçtiren pencere: üstte ekranlar, altta
@@ -32,7 +33,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
     mainAxisSpacing: 12,
   );
 
-  Widget _section(QubeStyle style, String title, int count) => Padding(
+  Widget _section(BerilyonStyle style, String title, int count) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 10),
     child: Text(
       '$title · $count',
@@ -45,7 +46,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
     ),
   );
 
-  Widget _tile(QubeStyle style, ScreenSource source, bool busy) {
+  Widget _tile(BerilyonStyle style, ScreenSource source, bool busy) {
     final chosen = source.id == _selected;
     final fallback = Center(
       child: Icon(
@@ -131,7 +132,7 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       backgroundColor: style.panel,
@@ -229,6 +230,58 @@ class _ScreenSourcePickerState extends State<ScreenSourcePicker> {
                                   ),
                                 ),
                               ],
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.high_quality, size: 16),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Yayın Kalitesi:',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: style.text2,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Wrap(
+                                          spacing: 4,
+                                          runSpacing: 2,
+                                          children: [
+                                            for (final preset
+                                                in StreamQualityPreset.values)
+                                              ChoiceChip(
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                materialTapTargetSize:
+                                                    MaterialTapTargetSize.shrinkWrap,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 4,
+                                                ),
+                                                label: Text(
+                                                  preset.label,
+                                                  style: const TextStyle(
+                                                    fontSize: 10,
+                                                  ),
+                                                ),
+                                                selected: model.quality == preset,
+                                                onSelected: (selected) {
+                                                  if (selected) {
+                                                    model.setQuality(preset);
+                                                  }
+                                                },
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                               const SliverToBoxAdapter(
                                 child: SizedBox(height: 8),
                               ),

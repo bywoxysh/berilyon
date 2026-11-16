@@ -10,7 +10,7 @@ use axum::{
 pub async fn index(State(app): State<App>) -> Result<Response> {
     match tokio::fs::read(app.config.root.join("packages/web/dist/index.html")).await{
   Ok(bytes)=>{let mut r=bytes.into_response();r.headers_mut().insert("content-type",HeaderValue::from_static("text/html; charset=utf-8"));r.headers_mut().insert("cache-control",HeaderValue::from_static("no-store"));Ok(r)},
-  Err(_)=>Ok(axum::Json(serde_json::json!({"service":"QubeCord","apiVersion":1,"runtime":"rust","independentImplementation":true})).into_response())
+  Err(_)=>Ok(axum::Json(serde_json::json!({"service":"Berilyon","apiVersion":1,"runtime":"rust","independentImplementation":true})).into_response())
  }
 }
 pub async fn asset(State(app): State<App>, Path(file): Path<String>) -> Result<Response> {

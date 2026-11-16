@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 /// yerde hiçbir şey yapmaz.
 class WindowService {
   WindowService({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel('qubecord/window');
+    : _channel = channel ?? const MethodChannel('berilyon/window');
 
   final MethodChannel _channel;
 

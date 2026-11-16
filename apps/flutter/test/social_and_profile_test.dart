@@ -5,19 +5,19 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:qubecord_flutter/features/groups/views/create_group_dialog.dart';
-import 'package:qubecord_flutter/core/config/service_config.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/core/realtime/events_client.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/data/repositories/remote_workspace_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/data/services/profile_image_service.dart';
-import 'package:qubecord_flutter/features/profile/view_models/profile_view_model.dart';
-import 'package:qubecord_flutter/features/groups/view_models/create_group_view_model.dart';
-import 'package:qubecord_flutter/features/chat/view_models/people_search_view_model.dart';
+import 'package:berilyon_flutter/features/groups/views/create_group_dialog.dart';
+import 'package:berilyon_flutter/core/config/service_config.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/core/realtime/events_client.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/data/repositories/remote_workspace_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/data/services/profile_image_service.dart';
+import 'package:berilyon_flutter/features/profile/view_models/profile_view_model.dart';
+import 'package:berilyon_flutter/features/groups/view_models/create_group_view_model.dart';
+import 'package:berilyon_flutter/features/chat/view_models/people_search_view_model.dart';
 
 import 'support/fakes.dart';
 
@@ -31,7 +31,7 @@ void main() {
     transport = FakeTransport();
     final config = ServiceConfig('https://qubezone.com');
     repository = RemoteWorkspaceRepository(
-      QubeCordApiService(transport),
+      BerilyonApiService(transport),
       EventsClient(
         config,
         SessionCookie(config.origin, MemorySessionStore()),

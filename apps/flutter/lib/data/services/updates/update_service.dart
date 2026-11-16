@@ -29,15 +29,15 @@ class UnavailableUpdateService implements UpdateService {
   bool get enabled => false;
   @override
   String get currentVersion => const String.fromEnvironment(
-    'QUBECORD_BUILD_NAME',
+    'BERILYON_BUILD_NAME',
     defaultValue: '0.1.0',
   );
   @override
   int get currentBuild =>
-      const int.fromEnvironment('QUBECORD_BUILD_NUMBER', defaultValue: 1);
+      const int.fromEnvironment('BERILYON_BUILD_NUMBER', defaultValue: 1);
   @override
   String get channel => const String.fromEnvironment(
-    'QUBECORD_UPDATE_CHANNEL',
+    'BERILYON_UPDATE_CHANNEL',
     defaultValue: 'preview',
   );
   @override

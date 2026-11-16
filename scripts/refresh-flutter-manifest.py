@@ -21,12 +21,12 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX)
         metadata = json.loads(state.read_text())
         config = json.loads((ROOT / 'scripts/windows/update-preview.json').read_text())
-        public = Path('/var/www/html/qubecord-client/flutter-updates/preview/windows-x64')
-        installer = public / f"QubeCord-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
+        public = Path('/var/www/html/berilyon-client/flutter-updates/preview/windows-x64')
+        installer = public / f"Berilyon-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
         with tempfile.TemporaryDirectory(dir=RUN) as temporary:
             output = Path(temporary) / 'latest.json'
             subprocess.run([str(ROOT / '.runtime/bin/node'), str(ROOT / 'scripts/flutter-update-release.mjs'),
-                'sign', '--private-key', str(Path.home() / '.local/share/qubecord-signing/preview-2026-10.pem'),
+                'sign', '--private-key', str(Path.home() / '.local/share/berilyon-signing/preview-2026-10.pem'),
                 '--public-key', config['publicKey'], '--key-id', config['keyId'],
                 '--installer', str(installer), '--channel', 'preview', '--version', metadata['version'],
                 '--build', str(metadata['build']), '--base-url', config['feed'].rsplit('/', 1)[0] + '/',

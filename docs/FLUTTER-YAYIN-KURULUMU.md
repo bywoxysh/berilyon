@@ -16,13 +16,13 @@ anahtarla kimlik doğrulama doğrulandı. GitHub secret kurulumu henüz gereklid
    `authorized_keys` içinde aşağıdaki kısıtlarla eklenir:
 
    ```text
-   restrict,command="/usr/bin/python3 /home/qubezone/QubeCord/next/scripts/receive-flutter-release.py" ssh-ed25519 PUBLIC_KEY
+   restrict,command="/usr/bin/python3 /home/qubezone/Berilyon/scripts/receive-flutter-release.py" ssh-ed25519 PUBLIC_KEY
    ```
 
 3. GitHub deposunda `preview-release` environment'ına mümkünse kullanıcı yayın
    onayı eklenir. Hesap planının environment korumalarını desteklemesi gerekir.
-4. Tek Repository Actions Secret: `QUBECORD_DEPLOY_CONFIG`. İçeriği bu hostta
-   `/home/qubezone/.local/share/qubecord-deploy/github-deploy-config.json`
+4. Tek Repository Actions Secret: `BERILYON_DEPLOY_CONFIG`. İçeriği bu hostta
+   `/home/qubezone/.local/share/berilyon-deploy/github-deploy-config.json`
    dosyasındadır (0600, Git dışında). Bu JSON private SSH key içerir;
    sohbete/kaynak koduna yazılmaz. GitHub secret alanına güvenli biçimde aktarılır.
    Manifest imza anahtarı GitHub'a verilmez, sunucuda kalır.

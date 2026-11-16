@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/update_release.dart';
-import 'package:qubecord_flutter/data/repositories/update_repository.dart';
-import 'package:qubecord_flutter/features/settings/view_models/update_view_model.dart';
-import 'package:qubecord_flutter/features/settings/views/update_settings.dart';
-import 'package:qubecord_flutter/features/settings/views/update_banner.dart';
+import 'package:berilyon_flutter/data/models/update_release.dart';
+import 'package:berilyon_flutter/data/repositories/update_repository.dart';
+import 'package:berilyon_flutter/features/settings/view_models/update_view_model.dart';
+import 'package:berilyon_flutter/features/settings/views/update_settings.dart';
+import 'package:berilyon_flutter/features/settings/views/update_banner.dart';
 
 import 'support/update_fixture.dart';
 

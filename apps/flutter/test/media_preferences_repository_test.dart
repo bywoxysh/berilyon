@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/models/media_device.dart';
-import 'package:qubecord_flutter/data/repositories/media_preferences_repository.dart';
-import 'package:qubecord_flutter/data/services/media/participant_volume.dart';
+import 'package:berilyon_flutter/data/models/media_device.dart';
+import 'package:berilyon_flutter/data/repositories/media_preferences_repository.dart';
+import 'package:berilyon_flutter/data/services/media/participant_volume.dart';
 
 import 'support/fake_preferences.dart';
 

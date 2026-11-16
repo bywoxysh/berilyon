@@ -11,9 +11,11 @@ class Person {
     this.banner,
     this.color = '#8b7cf8',
     this.joinedAt,
+    this.verified = false,
   });
   final String id, handle, username, discriminator, tag, name, bio, color;
   final String? avatar, banner;
+  final bool verified;
 
   /// Katılım tarihi. Sunucu `createdAt` (veya `joinedAt`) gönderirse dolar;
   /// göndermezse profil kartı bu bilgiyi göstermez.
@@ -29,6 +31,7 @@ class Person {
     avatar: j['avatar'] as String?,
     banner: j['banner'] as String?,
     color: j['color'] as String? ?? '#8b7cf8',
+    verified: j['verified'] == true,
     joinedAt: DateTime.tryParse(
       (j['createdAt'] ?? j['joinedAt'])?.toString() ?? '',
     ),

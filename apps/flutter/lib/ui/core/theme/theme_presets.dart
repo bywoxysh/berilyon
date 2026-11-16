@@ -22,7 +22,7 @@ class ThemePreset {
 const List<ThemePreset> themePresets = [
   ThemePreset(
     'classic',
-    'QubeCord Klasik',
+    'Berilyon Klasik',
     'Grafit ve yumuşak lavanta',
     false,
     Color(0xff18191d),

@@ -40,8 +40,8 @@ Başarılı çalışmada mevcut `0.1.0+1` sürümü için çıktılar:
 
 ```text
 dist-release/flutter/windows/preview/0.1.0.1/
-  QubeCord-Flutter-Preview-0.1.0.1-win-x64-Setup.exe
-  QubeCord-Flutter-Preview-0.1.0.1-win-x64-portable.zip
+  Berilyon-Flutter-Preview-0.1.0.1-win-x64-Setup.exe
+  Berilyon-Flutter-Preview-0.1.0.1-win-x64-portable.zip
   SHA256SUMS.txt
 ```
 

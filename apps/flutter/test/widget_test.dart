@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/core/network/api_problem.dart';
-import 'package:qubecord_flutter/core/session/session_cookie.dart';
-import 'package:qubecord_flutter/core/session/session_store.dart';
-import 'package:qubecord_flutter/data/repositories/remote_session_repository.dart';
-import 'package:qubecord_flutter/data/services/qubecord_api_service.dart';
-import 'package:qubecord_flutter/features/auth/view_models/auth_view_model.dart';
-import 'package:qubecord_flutter/features/auth/views/login_view.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/core/network/api_problem.dart';
+import 'package:berilyon_flutter/core/session/session_cookie.dart';
+import 'package:berilyon_flutter/core/session/session_store.dart';
+import 'package:berilyon_flutter/data/repositories/remote_session_repository.dart';
+import 'package:berilyon_flutter/data/services/berilyon_api_service.dart';
+import 'package:berilyon_flutter/features/auth/view_models/auth_view_model.dart';
+import 'package:berilyon_flutter/features/auth/views/login_view.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 import 'support/fakes.dart';
 
-import 'package:qubecord_flutter/features/chat/views/widgets/message_bubble.dart';
-import 'package:qubecord_flutter/data/models/chat_message.dart';
-import 'package:qubecord_flutter/ui/core/accessible_selectable_text.dart';
+import 'package:berilyon_flutter/features/chat/views/widgets/message_bubble.dart';
+import 'package:berilyon_flutter/data/models/chat_message.dart';
+import 'package:berilyon_flutter/ui/core/accessible_selectable_text.dart';
 
 void main() {
   testWidgets('profile identifiers and bio remain selectable accessible text', (
@@ -75,7 +75,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final t = FakeTransport();
     final session = RemoteSessionRepository(
-      QubeCordApiService(t),
+      BerilyonApiService(t),
       SessionCookie(Uri.parse('https://qubezone.com'), MemorySessionStore()),
     );
     await session.restore();
@@ -102,7 +102,7 @@ void main() {
       ..onPost = (_, _) async =>
           throw const ApiProblem(401, 'invalid_credentials');
     final session = RemoteSessionRepository(
-      QubeCordApiService(t),
+      BerilyonApiService(t),
       SessionCookie(Uri.parse('https://qubezone.com'), MemorySessionStore()),
     );
     await session.restore();

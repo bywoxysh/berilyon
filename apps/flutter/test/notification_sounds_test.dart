@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/app_preferences.dart';
-import 'package:qubecord_flutter/data/models/sound_preferences.dart';
-import 'package:qubecord_flutter/data/repositories/notification_sounds.dart';
-import 'package:qubecord_flutter/data/repositories/preferences_repository.dart';
-import 'package:qubecord_flutter/features/settings/view_models/preferences_view_model.dart';
+import 'package:berilyon_flutter/data/models/app_preferences.dart';
+import 'package:berilyon_flutter/data/models/sound_preferences.dart';
+import 'package:berilyon_flutter/data/repositories/notification_sounds.dart';
+import 'package:berilyon_flutter/data/repositories/preferences_repository.dart';
+import 'package:berilyon_flutter/features/settings/view_models/preferences_view_model.dart';
 
 import 'support/fake_preferences.dart';
 import 'support/fake_notification_audio.dart';

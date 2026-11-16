@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/services/window/window_service.dart';
-import 'package:qubecord_flutter/ui/core/window_caption.dart';
+import 'package:berilyon_flutter/data/services/window/window_service.dart';
+import 'package:berilyon_flutter/ui/core/window_caption.dart';
 
 void main() {
   const channel = MethodChannel('test/window');

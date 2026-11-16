@@ -9,3 +9,5 @@ packages/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
+
+.tools/

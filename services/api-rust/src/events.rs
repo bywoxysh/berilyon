@@ -66,7 +66,7 @@ impl Drop for Subscription {
 impl Hub {
     pub async fn connect(client: redis::Client) -> redis::RedisResult<std::sync::Arc<Self>> {
         let mut sub = client.get_async_pubsub().await?;
-        sub.psubscribe("qc-next:user:*").await?;
+        sub.psubscribe("berilyon-next:user:*").await?;
         let hub = std::sync::Arc::new(Self {
             users: Default::default(),
             online: true.into(),
@@ -81,7 +81,7 @@ impl Hub {
                         let Some(hub) = weak.upgrade() else { return };
                         let Some(person) = msg
                             .get_channel_name()
-                            .strip_prefix("qc-next:user:")
+                            .strip_prefix("berilyon-next:user:")
                             .and_then(|s| s.parse::<Uuid>().ok())
                         else {
                             continue;
@@ -109,7 +109,7 @@ impl Hub {
                         return;
                     }
                     if let Ok(mut next) = client.get_async_pubsub().await
-                        && next.psubscribe("qc-next:user:*").await.is_ok()
+                        && next.psubscribe("berilyon-next:user:*").await.is_ok()
                     {
                         sub = next;
                         if let Some(hub) = weak.upgrade() {
@@ -147,7 +147,7 @@ pub async fn record(
 ) -> Result<()> {
     let id = Uuid::new_v4();
     let event = json!({"version":1,"id":id,"type":kind,"at":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"data":data});
-    sqlx::query("insert into qc_events(id,payload) values($1,$2)")
+    sqlx::query("insert into berilyon_events(id,payload) values($1,$2)")
         .bind(id)
         .bind(event)
         .execute(&mut **tx)
@@ -155,7 +155,7 @@ pub async fn record(
     let mut ids = recipients.to_vec();
     ids.sort();
     ids.dedup();
-    sqlx::query("insert into qc_deliveries(event_id,person_id) select $1,unnest($2::uuid[])")
+    sqlx::query("insert into berilyon_deliveries(event_id,person_id) select $1,unnest($2::uuid[])")
         .bind(id)
         .bind(ids)
         .execute(&mut **tx)
@@ -176,7 +176,7 @@ async fn serve(app: App, id: Identity, socket: WebSocket) {
         return;
     };
     let member = Uuid::new_v4().to_string();
-    let session_key = format!("qc-rust:session-connections:{}", id.session);
+    let session_key = format!("berilyon-rust:session-connections:{}", id.session);
     let mut cache = app.cache.clone();
     let mut shutdown = app.shutdown.subscribe();
     let (mut writer, mut reader) = socket.split();
@@ -212,10 +212,10 @@ async fn serve(app: App, id: Identity, socket: WebSocket) {
          },
          _=timer.tick()=>{
           if !alive{break;}alive=false;
-          let valid=sqlx::query_scalar::<_,bool>("select exists(select 1 from qc_sessions where id=$1 and person_id=$2 and expires_at>now())").bind(id.session).bind(id.person).fetch_one(&app.db).await.unwrap_or(false);
+          let valid=sqlx::query_scalar::<_,bool>("select exists(select 1 from berilyon_sessions where id=$1 and person_id=$2 and expires_at>now())").bind(id.session).bind(id.person).fetch_one(&app.db).await.unwrap_or(false);
           if !valid{let _=writer.send(Message::Close(Some(CloseFrame{code:4001,reason:"Session ended".into()}))).await;break;}
           let now=chrono::Utc::now().timestamp_millis();
-          let result:redis::RedisResult<()>=redis::pipe().zadd(&session_key,&member,now).expire(&session_key,120).zadd("qc-next:sessions",id.session.to_string(),now).zadd("qc-next:presence",id.person.to_string(),now).ignore().query_async(&mut cache).await;
+          let result:redis::RedisResult<()>=redis::pipe().zadd(&session_key,&member,now).expire(&session_key,120).zadd("berilyon-next:sessions",id.session.to_string(),now).zadd("berilyon-next:presence",id.person.to_string(),now).ignore().query_async(&mut cache).await;
           if result.is_err(){break;}
           if writer.send(Message::Ping(vec![].into())).await.is_err(){break;}
          }
@@ -227,7 +227,7 @@ async fn serve(app: App, id: Identity, socket: WebSocket) {
     );
     let _: redis::RedisResult<i64> = script
         .key(&session_key)
-        .key("qc-next:sessions")
+        .key("berilyon-next:sessions")
         .arg(&member)
         .arg(chrono::Utc::now().timestamp_millis() - 60000)
         .arg(id.session.to_string())
@@ -239,7 +239,7 @@ pub async fn deliver(app: &App) -> Result<usize> {
     use sqlx::Row;
     let mut tx = app.db.begin().await?;
     let mut cache = app.cache.clone();
-    let rows=sqlx::query("select d.event_id,d.person_id,e.payload from qc_deliveries d join qc_events e on e.id=d.event_id where d.delivered_at is null order by e.created_at,d.person_id limit 1000 for update of d skip locked").fetch_all(&mut *tx).await?;
+    let rows=sqlx::query("select d.event_id,d.person_id,e.payload from berilyon_deliveries d join berilyon_events e on e.id=d.event_id where d.delivered_at is null order by e.created_at,d.person_id limit 1000 for update of d skip locked").fetch_all(&mut *tx).await?;
     let count = rows.len();
     let mut pipeline = redis::pipe();
     let mut people = Vec::new();
@@ -249,14 +249,14 @@ pub async fn deliver(app: &App) -> Result<usize> {
         let eid: Uuid = row.get("event_id");
         let payload: Value = row.get("payload");
         pipeline
-            .publish(format!("qc-next:user:{pid}"), payload.to_string())
+            .publish(format!("berilyon-next:user:{pid}"), payload.to_string())
             .ignore();
         people.push(pid);
         events.push(eid);
     }
     if !events.is_empty() {
         let _: () = pipeline.query_async(&mut cache).await?;
-        sqlx::query("update qc_deliveries d set delivered_at=now() from unnest($1::uuid[],$2::uuid[]) as batch(event_id,person_id) where d.event_id=batch.event_id and d.person_id=batch.person_id")
+        sqlx::query("update berilyon_deliveries d set delivered_at=now() from unnest($1::uuid[],$2::uuid[]) as batch(event_id,person_id) where d.event_id=batch.event_id and d.person_id=batch.person_id")
             .bind(events).bind(people).execute(&mut *tx).await?;
     }
     tx.commit().await?;

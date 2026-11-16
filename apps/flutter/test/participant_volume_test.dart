@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/services/media/participant_volume.dart';
-import 'package:qubecord_flutter/features/calls/views/participant_volume_control.dart';
+import 'package:berilyon_flutter/data/services/media/participant_volume.dart';
+import 'package:berilyon_flutter/features/calls/views/participant_volume_control.dart';
 
 class _Track extends Fake implements RemoteAudioTrack {
   _Track(this.id);

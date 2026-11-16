@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/services/gif_cropper.dart';
+import 'package:berilyon_flutter/data/services/gif_cropper.dart';
 
 Uint8List _solid(int size, int r, int g, int b) {
   final out = Uint8List(size * size * 4);

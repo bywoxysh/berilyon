@@ -1,0 +1,49 @@
+name: Berilyon Windows
+on:
+  push:
+    branches: [rename/berilyon]
+    paths:
+      - 'apps/flutter/**'
+      - 'scripts/build-flutter-windows.ps1'
+      - 'scripts/send-flutter-release.py'
+      - 'scripts/windows/**'
+      - '.github/workflows/windows-berilyon.yml'
+permissions:
+  contents: read
+concurrency:
+  group: berilyon-windows
+  cancel-in-progress: true
+jobs:
+  package:
+    if: github.event.repository.private == true
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: sdk
+        run: '"version=$((Get-Content apps/flutter/.flutter-version -Raw).Trim())" >> $env:GITHUB_OUTPUT'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ steps.sdk.outputs.version }}
+          channel: stable
+          cache: false
+      - run: choco install innosetup --yes --no-progress
+      - run: ./scripts/build-flutter-windows.ps1 -UpdateChannel preview
+      - name: Build matching web bundle
+        run: |
+          Push-Location apps/flutter
+          try {
+            flutter build web --release --no-pub --base-href /flutter/
+            if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
+          } finally { Pop-Location }
+      - name: Publish signed installer through restricted receiver
+        env:
+          DEPLOY_CONFIG: ${{ secrets.BERILYON_DEPLOY_CONFIG || secrets.QUBECORD_DEPLOY_CONFIG }}
+        run: python scripts/send-flutter-release.py

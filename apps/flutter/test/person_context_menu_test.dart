@@ -2,10 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/data/models/person.dart';
-import 'package:qubecord_flutter/ui/core/avatar.dart';
-import 'package:qubecord_flutter/ui/core/person_context_menu.dart';
-import 'package:qubecord_flutter/ui/core/theme/app_theme.dart';
+import 'package:berilyon_flutter/data/models/person.dart';
+import 'package:berilyon_flutter/ui/core/avatar.dart';
+import 'package:berilyon_flutter/ui/core/person_context_menu.dart';
+import 'package:berilyon_flutter/ui/core/theme/app_theme.dart';
 
 const friend = Person(
   id: 'friend-id',

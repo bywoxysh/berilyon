@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:qubecord_flutter/data/services/media/noise/voice_capture_options.dart';
+import 'package:berilyon_flutter/data/services/media/noise/voice_capture_options.dart';
 
 void main() {
   test(

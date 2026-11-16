@@ -12,7 +12,7 @@ Sunucunun güncellemeyi kabul edebilmesi ve kullanıcıların cihazlarına otoma
 - [ ] **`apps/flutter/pubspec.yaml` dosyasındaki build numarası artırıldı mı?**  
   *(Örneğin `version: 0.1.1+9` ise `version: 0.1.1+10` olarak güncellenmelidir. Build numarası artırılmazsa sunucu yayını rollback koruması nedeniyle reddeder!)*
 - [ ] `apps/flutter` dizininde `flutter test` komutu çalıştırıldı ve tüm testler başarıyla geçti mi?
-- [ ] Yeni kurulum dosyası isimlendirme kuralına (`QubeCord-P.X.X.X.X-w64x.exe`) uyum gözetildi mi?
+- [ ] Yeni kurulum dosyası isimlendirme kuralına (`Berilyon-P.X.X.X.X-w64x.exe`) uyum gözetildi mi?
 
 ---
 

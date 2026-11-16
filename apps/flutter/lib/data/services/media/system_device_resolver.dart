@@ -6,7 +6,7 @@ import '../../models/media_device.dart';
 /// Resolve auto each time rather than pinning the first device for the session.
 class SystemDeviceResolver {
   const SystemDeviceResolver();
-  static const _channel = MethodChannel('qubecord/window');
+  static const _channel = MethodChannel('berilyon/window');
 
   Future<MediaDeviceInfo?> resolve(
     MediaDeviceKind kind,
@@ -17,22 +17,30 @@ class SystemDeviceResolver {
     if (!kIsWeb &&
         defaultTargetPlatform == TargetPlatform.windows &&
         kind != MediaDeviceKind.camera) {
-      final ids = await _channel.invokeMapMethod<String, String>(
-        'getDefaultAudioDevices',
-      );
-      final id = ids?[kind.name];
-      // Windows endpoint identifiers are case-insensitive, while WebRTC may
-      // enumerate them with a different case from IMMDevice::GetId.
-      final system = candidates
-          .where((d) => d.id.toLowerCase() == id?.toLowerCase())
-          .firstOrNull;
-      // A missing endpoint must not silently select a different physical device.
-      if (system == null) {
-        throw StateError('System default audio device unavailable');
+      try {
+        final ids = await _channel.invokeMapMethod<String, String>(
+          'getDefaultAudioDevices',
+        );
+        final id = ids?[kind.name];
+        if (id != null && id.isNotEmpty) {
+          final idLower = id.toLowerCase();
+          final system = candidates
+              .where((d) => d.id.toLowerCase() == idLower)
+              .firstOrNull ??
+              candidates
+                  .where((d) =>
+                      d.id.toLowerCase().contains(idLower) ||
+                      idLower.contains(d.id.toLowerCase()))
+                  .firstOrNull;
+          return system;
+        }
+      } catch (_) {
+        // Fallback to default candidate below.
       }
-      return system;
+      return candidates.where((d) => d.id == 'default').firstOrNull ??
+          candidates.firstOrNull;
     }
     return candidates.where((d) => d.id == 'default').firstOrNull ??
-        candidates.first;
+        candidates.firstOrNull;
   }
 }

@@ -7,7 +7,7 @@ import '../../../ui/core/avatar.dart';
 import '../../../ui/core/group_avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/draft_edit.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 import '../../calls/view_models/call_view_model.dart';
 import '../../groups/views/group_header.dart';
 import '../view_models/workspace_view_model.dart';
@@ -501,7 +501,7 @@ class _EmptyChat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
+    final style = BerilyonStyle.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(

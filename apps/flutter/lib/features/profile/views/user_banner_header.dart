@@ -5,7 +5,7 @@ import '../../../data/models/person.dart';
 import '../../../ui/core/avatar.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/data_image.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 /// Discord tarzı kullanıcı profil başlığı:
 /// Üstte tam genişlikte banner, logonun yarısı banner üzerine, diğer yarısı
@@ -41,8 +41,8 @@ class UserBannerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
-    final bannerBytes = decodeDataImage(person.banner);
+    final style = BerilyonStyle.of(context);
+    final bannerBytes = decodeBannerImage(person.banner);
     final ringRadius = switch (style.avatarShape) {
       AvatarShape.circle => (avatarSize + 8) / 2,
       AvatarShape.rounded => (avatarSize + 8) * 0.3,
@@ -216,7 +216,7 @@ class UserBannerHeader extends StatelessWidget {
     );
   }
 
-  Widget _fallbackBanner(QubeStyle style) {
+  Widget _fallbackBanner(BerilyonStyle style) {
     Color? baseColor;
     try {
       final clean = person.color.replaceAll('#', '');

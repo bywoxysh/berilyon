@@ -1,4 +1,4 @@
-# QubeCord Flutter önizlemesi
+# Berilyon Flutter önizlemesi
 
 Flutter widget'larıyla bağımsız istemci; mevcut v1 API ile konuşur. Durum ve açık
 kabul işleri: [F0 sonuçları](../../docs/FLUTTER-F0-SONUCLARI.md).
@@ -31,7 +31,7 @@ Native istemci varsayılan olarak QubeZone üzerindeki HTTPS servis keşif belge
 okur. Geliştirici için servis adresi derleme zamanında verilebilir:
 
 ```bash
-bash scripts/flutter.sh run -d linux --dart-define=QUBECORD_API_ORIGIN=https://qubezone.com
+bash scripts/flutter.sh run -d linux --dart-define=BERILYON_API_ORIGIN=https://qubezone.com
 ```
 
 Web aynı origin üzerindeki `/v1` HTTP/WS rotalarını bekler. Tek başına statik
@@ -44,7 +44,7 @@ Kalıcı yerel F0 ortamı, ayrı API/cache/LiveKit ve sentetik hesaplarla çalı
 
 ```bash
 node scripts/flutter-f0.mjs start
-bash scripts/flutter.sh build web --release --no-web-resources-cdn --dart-define=QUBECORD_ALLOW_LOCAL=true
+bash scripts/flutter.sh build web --release --no-web-resources-cdn --dart-define=BERILYON_ALLOW_LOCAL=true
 ```
 
 Önizleme `http://127.0.0.1:5196`; aynı proxy'de `/reference/` mevcut React
@@ -71,16 +71,16 @@ betadaki hesaplar/sohbetler sorgulanmaz. F0 servisleri önce başlatılmalıdır
 ```bash
 # Node 24, tsx ve Playwright/Chromium gerekir.
 node --env-file=.env --import ./packages/api/node_modules/tsx/dist/loader.mjs scripts/check-flutter.mts
-# Tarayıcı sürücüsünün ekran paylaşımını da denemesi için QUBECORD_TEST_SCREEN=1.
+# Tarayıcı sürücüsünün ekran paylaşımını da denemesi için BERILYON_TEST_SCREEN=1.
 # PLAYWRIGHT_MODULE ve CHROMIUM_PATH ile mevcut kurulum yolları verilebilir.
 ```
 
-Bu hostta Node24: `/home/qubezone/QubeCord/next/.runtime/bin/node`.
-`--preview` seçeneği ayrıca `http://qubecord-flutter.localhost:5197` sunar.
+Bu hostta Node24: `/home/qubezone/Berilyon/next/.runtime/bin/node`.
+`--preview` seçeneği ayrıca `http://berilyon-flutter.localhost:5197` sunar.
 Sentetik hesaplar `.runtime/flutter-smoke/preview-accounts.private.json` içinde
 0600 izinle tutulur. Ayrı `.localhost` adı beta çerezleriyle karışmayı önler.
 Bu dosyaları yayımlamayın. Ctrl+C/SIGTERM yalnızca bu ek önizlemenin şemasını
-kaldırır; SIGKILL/makine kesintisinde temizlik çalışamaz. Artık `qc_flutter_`
+kaldırır; SIGKILL/makine kesintisinde temizlik çalışamaz. Artık `berilyon_flutter_`
 şemaları ancak ilgili oturumun sahipliği doğrulanarak kaldırılmalıdır.
 
 Native taşıma ve React uyumluluk testleri:
@@ -96,7 +96,7 @@ node scripts/flutter-f0-browser-test.mjs
 `PLAYWRIGHT_CHROMIUM` kabul eder. Bu testte ekran kaynağı sentetik canvas'tır;
 iki Flutter testindeki tarayıcı sürücüsü ekran yakalamasından ayrı raporlanır.
 
-`QUBECORD_ALLOW_LOCAL=true` geliştirme içindir; dağıtım derlemesinde kullanmayın.
+`BERILYON_ALLOW_LOCAL=true` geliştirme içindir; dağıtım derlemesinde kullanmayın.
 HTTPS dağıtım adayı ayrı oluşturulur:
 
 ```bash
@@ -140,7 +140,7 @@ python3 scripts/check-flutter-linux.py
 ```
 
 İlk kare betiği ayrıca Xvfb, dbus-run-session, xwininfo ve ekran görüntüsü için
-Pillow gerektirir; hesap girmez. `QUBECORD_XVFB` ve `QUBECORD_LINUX_BUNDLE`
+Pillow gerektirir; hesap girmez. `BERILYON_XVFB` ve `BERILYON_LINUX_BUNDLE`
 ile özel yollar verilebilir. Paket bağımlılıklarını masaüstü dağıtımına ekleyin; bu sunucudaki özel
 araç dizinini uygulamanın zorunlu sistem yolu saymayın.
 
@@ -154,7 +154,7 @@ ve doğrulama adaptörü eklendi; anahtar/feed verilmeden etkinleşmez ve gerçe
 Windows kurulum/yükseltme kabulü hâlâ açık.
 [Güncelleme uygulaması](../../docs/FLUTTER-GUNCELLEME-UYGULAMASI.md).
 
-Mevcut birinci taraf görseller `packages/web/src/assets/qubecord-logo.png` ve
+Mevcut birinci taraf görseller `packages/web/src/assets/berilyon-logo.png` ve
 artık kaldırılmış Electron paketinin kullanıcıya ait `resources/icon.*`
 varlıklarından kullanıldı; Flutter içindeki kopyaları korunur. Üçüncü taraf paket
 lisansları korunur; uygulamadaki Hakkında ekranı Flutter lisans listesini açar.

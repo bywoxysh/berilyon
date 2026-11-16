@@ -1,4 +1,4 @@
-package com.qubezone.qubecord_flutter
+package com.qubezone.berilyon_flutter
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -8,7 +8,7 @@ import { newSession } from '../packages/api/src/identity.js';
 import { createService } from '../packages/api/src/server.js';
 
 const config = { ...readConfig(), livekit: null };
-const schema = 'qc_social_test_' + randomUUID().replaceAll('-', '');
+const schema = 'berilyon_social_test_' + randomUUID().replaceAll('-', '');
 const admin = database(config.databaseUrl);
 let sql: ReturnType<typeof database> | undefined;
 let service: Awaited<ReturnType<typeof createService>> | undefined;
@@ -17,10 +17,10 @@ try {
   sql = database(config.databaseUrl, schema);
   service = await createService(config, {sql, workers: false, logger: false, cachePrefix: schema + ':'});
   const a = randomUUID(), b = randomUUID();
-  await sql`insert into qc_people(id,handle,name) values(${a},'social_tester_a','Synthetic A'),(${b},'social_tester_b','Synthetic B')`;
+  await sql`insert into berilyon_people(id,handle,name) values(${a},'social_tester_a','Synthetic A'),(${b},'social_tester_b','Synthetic B')`;
   const tokenA = await newSession(sql, a, 1), tokenB = await newSession(sql, b, 1);
   const request = async (path: string, payload: object, token = tokenA) => {
-    const response = await service!.app.inject({method:'POST',url:path,headers:{origin:config.origin,cookie:`qc_session=${token}`},payload});
+    const response = await service!.app.inject({method:'POST',url:path,headers:{origin:config.origin,cookie:`berilyon_session=${token}`},payload});
     assert.equal(response.statusCode, 200, `HTTP ${response.statusCode}: ${response.json().error?.code}`);
     return response.json();
   };

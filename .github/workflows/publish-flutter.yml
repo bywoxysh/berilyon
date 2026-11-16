@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qubecord-preview-publication
+  group: berilyon-preview-publication
   cancel-in-progress: true
 
 jobs:
@@ -102,7 +102,7 @@ jobs:
           root=pathlib.Path('bundle')
           version=json.loads((root/'web/version.json').read_text())
           metadata={'version':version['version'],'build':int(version['build_number']),'commit':os.environ['SOURCE_COMMIT']}
-          name=f"QubeCord-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
+          name=f"Berilyon-Flutter-Preview-{metadata['version']}.{metadata['build']}-win-x64-Setup.exe"
           # upload-artifact may retain the version directory; normalize it.
           for pattern in (name, 'SHA256SUMS.txt'):
               matches=list((root/'windows').rglob(pattern))
@@ -117,20 +117,21 @@ jobs:
           PY
       - name: Publish through restricted SSH receiver
         env:
-          DEPLOY_CONFIG: ${{ secrets.QUBECORD_DEPLOY_CONFIG }}
+          # Compatibility fallback until the repository secret is renamed.
+          DEPLOY_CONFIG: ${{ secrets.BERILYON_DEPLOY_CONFIG || secrets.QUBECORD_DEPLOY_CONFIG }}
         run: |
           python3 - <<'PYCODE'
           import json, os, pathlib, re, subprocess
           raw=os.environ.get('DEPLOY_CONFIG','')
-          if not raw: raise SystemExit('Set the QUBECORD_DEPLOY_CONFIG repository secret before publishing.')
+          if not raw: raise SystemExit('Set the BERILYON_DEPLOY_CONFIG repository secret before publishing.')
           config=json.loads(raw)
           assert re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]*',config['host'])
           assert re.fullmatch(r'[a-z_][a-z0-9_-]*',config['user'])
           port=int(config['port']); assert 1 <= port <= 65535
           assert config['privateKey'] and config['knownHosts']
           os.umask(0o077)
-          key=pathlib.Path(os.environ['RUNNER_TEMP'])/'qubecord-deploy-key'
-          known=key.with_name('qubecord-known-hosts')
+          key=pathlib.Path(os.environ['RUNNER_TEMP'])/'berilyon-deploy-key'
+          known=key.with_name('berilyon-known-hosts')
           try:
               key.write_text(config['privateKey'])
               known.write_text(config['knownHosts'])

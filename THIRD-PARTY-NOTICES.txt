@@ -1,4 +1,4 @@
-QubeCord independent application
+Berilyon independent application
 First-party application source is proprietary.
 Third-party components retain their own licenses.
 

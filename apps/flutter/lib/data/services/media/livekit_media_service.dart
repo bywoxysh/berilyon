@@ -9,6 +9,7 @@ import '../../models/media_participant.dart';
 import '../../models/call.dart';
 import '../../models/app_preferences.dart';
 import '../../models/media_device.dart';
+import '../../models/stream_quality.dart';
 import 'media_service.dart';
 import 'noise/voice_filter.dart';
 import 'noise/voice_capture_options.dart';
@@ -265,7 +266,11 @@ class LiveKitMediaService extends MediaService {
   Future<void> setCamera(bool enabled) =>
       _change((p) => p.setCameraEnabled(enabled));
   @override
-  Future<void> setSharing(bool enabled, {String? sourceId}) {
+  Future<void> setSharing(
+    bool enabled, {
+    String? sourceId,
+    StreamQualityPreset quality = StreamQualityPreset.fhd30,
+  }) {
     if (!kIsWeb && enabled) {
       if (defaultTargetPlatform != TargetPlatform.windows) {
         throw UnsupportedError(
@@ -276,6 +281,13 @@ class LiveKitMediaService extends MediaService {
         throw ArgumentError('Select a screen or window before sharing.');
       }
     }
+    final params = VideoParameters(
+      dimensions: VideoDimensions(quality.width, quality.height),
+      encoding: VideoEncoding(
+        maxBitrate: quality.bitrate,
+        maxFramerate: quality.fps,
+      ),
+    );
     return _change(
       (p) => p.setScreenShareEnabled(
         enabled,
@@ -283,8 +295,8 @@ class LiveKitMediaService extends MediaService {
         screenShareCaptureOptions: ScreenShareCaptureOptions(
           sourceId: kIsWeb ? null : sourceId,
           captureScreenAudio: kIsWeb,
-          params: VideoParametersPresets.screenShareH1080FPS30,
-          maxFrameRate: 30,
+          params: params,
+          maxFrameRate: quality.fps.toDouble(),
         ),
       ),
     );

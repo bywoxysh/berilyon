@@ -5,7 +5,7 @@ import '../../../data/models/conversation.dart';
 import '../../../ui/core/bounded_memory_image.dart';
 import '../../../ui/core/data_image.dart';
 import '../../../ui/core/group_avatar.dart';
-import '../../../ui/core/theme/qube_style.dart';
+import '../../../ui/core/theme/berilyon_style.dart';
 
 /// The group's profile, pinned above the chat so it never scrolls away: a
 /// full-width banner (animated when it is a GIF) carrying the chat actions, the
@@ -27,8 +27,8 @@ class GroupProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = QubeStyle.of(context);
-    final banner = decodeDataImage(group.banner);
+    final style = BerilyonStyle.of(context);
+    final banner = decodeBannerImage(group.banner);
     final about = group.description.trim();
     final subtitle = about.isEmpty
         ? '${group.members.length} üye'
@@ -155,7 +155,7 @@ class GroupProfileCard extends StatelessWidget {
     );
   }
 
-  Widget _fallbackBanner(QubeStyle style) => DecoratedBox(
+  Widget _fallbackBanner(BerilyonStyle style) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate QubeCord's original notification tones using only sine waves.
+"""Generate Berilyon's original notification tones using only sine waves.
 
 No sampled or third-party audio. Output is mono 16-bit PCM WAV at 22050 Hz.
 Run from any directory; generated files are bundled by Flutter.

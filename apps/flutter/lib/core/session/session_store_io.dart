@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'session_store.dart';
+import '../migration/legacy_brand.dart';
 
 class SecureSessionStore implements SessionStore {
   SecureSessionStore(this.origin);
@@ -10,11 +11,19 @@ class SecureSessionStore implements SessionStore {
   final _storage = FlutterSecureStorage(
     mOptions: MacOsOptions(usesDataProtectionKeychain: !Platform.isMacOS),
   );
-  String get _key => 'qubecord.session.v1.${Uri.encodeComponent(origin)}';
+  String get _key => 'berilyon.session.v1.${Uri.encodeComponent(origin)}';
   @override
   Future<String?> read() async {
     try {
-      return await _storage.read(key: _key);
+      final current = await _storage.read(key: _key);
+      if (current != null) return current;
+      final legacy = legacyStorageKey(_key)!;
+      final value = await _storage.read(key: legacy);
+      if (value != null) {
+        await _storage.write(key: _key, value: value);
+        await _storage.delete(key: legacy);
+      }
+      return value;
     } catch (_) {
       throw const SessionStoreFailure();
     }
@@ -33,6 +42,7 @@ class SecureSessionStore implements SessionStore {
   Future<void> clear() async {
     try {
       await _storage.delete(key: _key);
+      await _storage.delete(key: legacyStorageKey(_key)!);
     } catch (_) {
       throw const SessionStoreFailure();
     }

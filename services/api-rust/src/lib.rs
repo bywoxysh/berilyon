@@ -109,7 +109,7 @@ async fn boundary(State(app): State<App>, req: Request, next: middleware::Next) 
             (600, "api")
         };
         let namespace = app.config.schema.as_deref().unwrap_or("live");
-        let key = format!("qc-rust:{namespace}:rate:{prefix}:{ip}");
+        let key = format!("berilyon-rust:{namespace}:rate:{prefix}:{ip}");
         let mut cache = app.cache.clone();
         let result:redis::RedisResult<i64>=redis::Script::new("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n").key(key).invoke_async(&mut cache).await;
         match result {
@@ -140,7 +140,7 @@ async fn boundary(State(app): State<App>, req: Request, next: middleware::Next) 
     }
     response
         .headers_mut()
-        .insert("x-qubecord-runtime", HeaderValue::from_static("rust"));
+        .insert("x-berilyon-runtime", HeaderValue::from_static("rust"));
     response
 }
 async fn ready(State(app): State<App>) -> error::Result<Json<serde_json::Value>> {
@@ -163,7 +163,7 @@ pub fn router(app: App) -> Router {
         .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([axum::http::header::CONTENT_TYPE]);
     Router::new()
- .route("/health/live",get(||async{Json(json!({"service":"qubecord-next","status":"ok","apiVersion":1,"runtime":"rust"}))}))
+ .route("/health/live",get(||async{Json(json!({"service":"berilyon-next","status":"ok","apiVersion":1,"runtime":"rust"}))}))
  .route("/health/ready",get(ready))
  .route("/v1/auth/login",post(auth::login))
  .route("/v1/auth/logout",post(auth::logout))
@@ -189,6 +189,9 @@ pub fn router(app: App) -> Router {
  .route("/v1/calls/{id}/media",post(calls::media))
  .route("/v1/relationships",get(people::relationships).post(chat::request_friend))
  .route("/v1/relationships/{id}/accept",post(chat::accept_friend))
+ .route("/v1/relationships/{id}/block",post(chat::block_friend))
+ .route("/v1/relationships/{id}/remove",post(chat::remove_relationship))
+ .route("/v1/people/{id}/block",post(chat::block_person))
  .route("/v1/conversations",get(chat::list).post(chat::create))
  .route("/v1/conversations/{id}/messages",get(chat::history).post(chat::send))
  .route("/v1/conversations/{id}/search",get(chat::search))

@@ -1,12 +1,12 @@
 import '../../core/network/api_problem.dart';
 import '../../core/session/session_cookie.dart';
 import '../models/person.dart';
-import '../services/qubecord_api_service.dart';
+import '../services/berilyon_api_service.dart';
 import 'session_repository.dart';
 
 class RemoteSessionRepository extends SessionRepository {
   RemoteSessionRepository(this._api, this._cookie);
-  final QubeCordApiService _api;
+  final BerilyonApiService _api;
   final SessionCookie _cookie;
   Person? _person;
   bool _restoring = true, _disposed = false;

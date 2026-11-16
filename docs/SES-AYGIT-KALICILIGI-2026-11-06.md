@@ -4,9 +4,9 @@ Durum: `0.1.1+38` özel Windows test kurulumu oluşturuldu. Otomatik güncelleme
 kanalı değiştirilmedi. Windows gerçek cihaz ve mixer ile kurulum/güncelleme
 sonrası kabul ayrıca yapılmalıdır.
 
-[Windows test EXE ve dosya özetleri](https://github.com/bywoxysh/qubecord/releases/tag/test-0.1.1-38)
+[Windows test EXE ve dosya özetleri](https://github.com/bywoxysh/berilyon/releases/tag/test-0.1.1-38)
 GitHub oturumuyla özel depodan indirilebilir.
-[Windows derlemesi](https://github.com/bywoxysh/qubecord/actions/runs/42284580021)
+[Windows derlemesi](https://github.com/bywoxysh/berilyon/actions/runs/42284580021)
 ve test paketi yüklemesi başarılı. Paket kaynağı `919d098` (`build/windows-0.1.1-38`);
 uygulama kodu `15b841a` ile aynıdır, fark yalnızca test derleme workflow'udur.
 
@@ -33,7 +33,7 @@ aygıt seçimleri ise `DevicesRepository` ve `LiveKitDevicesService` belleğinde
 tutuluyordu. Süreç kapanınca bu bilgiler kayboluyordu.
 
 `MediaPreferencesRepository`, mevcut PreferencesService/SharedPreferencesAsync
-altyapısında `qubecord.media.v1` anahtarını kullanır. Anahtar build numarası,
+altyapısında `berilyon.media.v1` anahtarını kullanır. Anahtar build numarası,
 installer adı ve değişebilen preview API origin'ini içermez. Windows uygulama
 verisi yolu sabit CompanyName/ProductName üzerinden bulunur; installer bu
 tercihleri silmez. Görünüm JSON içe aktarma/sıfırlama bu kaydı değiştirmez.

@@ -25,7 +25,7 @@ pub async fn search(
         return Err(Error::invalid());
     }
     let ids: Vec<Uuid> = if let Ok(pid) = q.parse::<Uuid>() {
-        sqlx::query_scalar("select id from qc_people where id=$1 and id<>$2")
+        sqlx::query_scalar("select id from berilyon_people where id=$1 and id<>$2")
             .bind(pid)
             .bind(id.person)
             .fetch_all(&app.db)
@@ -34,7 +34,7 @@ pub async fn search(
         if tag.len() != 4 || !tag.bytes().all(|b| b.is_ascii_digit()) {
             return Err(Error::new(400, "invalid_user_tag"));
         }
-        sqlx::query_scalar("select id from qc_people where lower(username)=lower($1) and discriminator=$2 and id<>$3").bind(name).bind(tag).bind(id.person).fetch_all(&app.db).await?
+        sqlx::query_scalar("select id from berilyon_people where lower(username)=lower($1) and discriminator=$2 and id<>$3").bind(name).bind(tag).bind(id.person).fetch_all(&app.db).await?
     } else {
         let prefix = format!(
             "{}%",
@@ -43,7 +43,7 @@ pub async fn search(
                 .replace('%', "!%")
                 .replace('_', "!_")
         );
-        sqlx::query_scalar("select id from qc_people where (handle like $1 escape '!' or lower(username) like $1 escape '!') and id<>$2 order by lower(username),discriminator limit 20").bind(prefix).bind(id.person).fetch_all(&app.db).await?
+        sqlx::query_scalar("select id from berilyon_people where (handle like $1 escape '!' or lower(username) like $1 escape '!') and id<>$2 order by lower(username),discriminator limit 20").bind(prefix).bind(id.person).fetch_all(&app.db).await?
     };
     let mut found = persons(&app, &ids).await?;
     let people: Vec<Value> = ids.into_iter().filter_map(|id| found.remove(&id)).collect();
@@ -54,7 +54,7 @@ pub async fn relationships(
     Extension(id): Extension<Identity>,
 ) -> Result<Json<Value>> {
     use sqlx::Row;
-    let rows=sqlx::query("select id,sender_id,recipient_id,state from qc_relationships where sender_id=$1 or recipient_id=$1 order by created_at desc limit 500").bind(id.person).fetch_all(&app.db).await?;
+    let rows=sqlx::query("select id,sender_id,recipient_id,state from berilyon_relationships where sender_id=$1 or recipient_id=$1 order by created_at desc limit 500").bind(id.person).fetch_all(&app.db).await?;
     let ids: Vec<Uuid> = rows
         .iter()
         .flat_map(|r| [r.get("sender_id"), r.get("recipient_id")])

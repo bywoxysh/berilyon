@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qubecord_flutter/ui/core/bounded_memory_image.dart';
+import 'package:berilyon_flutter/ui/core/bounded_memory_image.dart';
 
 // İki karelik küçük hareketli GIF (8x8).
 final _gif = base64Decode(

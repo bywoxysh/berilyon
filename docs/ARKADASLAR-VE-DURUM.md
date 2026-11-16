@@ -18,9 +18,9 @@ kalınır. Süresi dolmuş/bağlantısı kesilmiş oturum çevrimiçi sayılmaz.
 Sunucu kaynakları host üzerinde tutulduğundan uygulama yaması
 `scripts/api/presence-status.patch` dosyasında kaydedildi. API kökünde
 `git apply --check <patch>` ardından `git apply <patch>` ile uygulanır.
-`qc_presence_preferences` tablosu eklenir; mevcut hesap/arkadaşlık verisi korunur.
+`berilyon_presence_preferences` tablosu eklenir; mevcut hesap/arkadaşlık verisi korunur.
 Regresyon testi `scripts/check-presence-api.mts`, API kaynağını
-`QUBECORD_API_ROOT` değişkeninden alır; yalnızca yalıtılmış test şeması kullanır.
+`BERILYON_API_ROOT` değişkeninden alır; yalnızca yalıtılmış test şeması kullanır.
 
 Doğrulama: 242 Flutter testi, Flutter analizi, release web derlemesi ve Wasm
 ön kontrolü başarılı. API testleri: kabul edilmiş arkadaş, çevrimdışı süresi,
