@@ -2,6 +2,10 @@
 
 İnceleme tarihi: **16 Kasım 2026, Europe/Istanbul**.
 
+> Takip: H-01–H-04 için ayrı dalda hazırlanan +58 düzeltmeleri ve doğrulama
+> sonuçları [ses güvenilirliği raporunda](audio-system-reliability.md). Aşağıdaki
+> inceleme, tabloda belirtilen eski commit anını ve tarihsel bulguları korur.
+
 Bu rapor bir uygulama veya dağıtım değişikliği değildir. İnceleme sırasında
 kaynak kodu, paketler, kilit dosyaları, servisler ve eski belgeler değiştirilmedi.
 Yeni proje dosyası yalnızca bu rapordur. Koddan doğrulanan davranış, yeniden

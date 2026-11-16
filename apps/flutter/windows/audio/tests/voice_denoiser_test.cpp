@@ -1,5 +1,7 @@
 #include "voice_denoiser.h"
 #include "capture_status.h"
+#include "capture_telemetry.h"
+#include "voice_capture_processor.h"
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -55,7 +57,56 @@ int main(int argc, char** argv) {
   status.Set(16000, 1, true);
   Require(status.ready() && status.rate() == 16000 && status.channels() == 1,
           "Initialized mono callback must report its actual format");
+  berilyon::CaptureTelemetry telemetry;
+  telemetry.Begin(1, 4, true);
+  Require(!telemetry.ready(), "New processor cannot claim real blocks");
   berilyon::VoiceDenoiser filter;
+  Require(filter.Initialize(48000), "Telemetry initialization failed");
+  std::array<float, 480> test_samples{};
+  test_samples.fill(3276.8f);
+  Require(filter.Process(test_samples.data(), 480, true), "Telemetry frame failed");
+  const auto& metrics = filter.metrics();
+  Require(std::abs(metrics.input_rms - 0.1f) < 0.0001f, "RMS must use normalized PCM amplitude");
+  Require(std::isfinite(metrics.vad) && metrics.vad >= 0 && metrics.vad <= 1, "Invalid VAD telemetry");
+  Require(metrics.gain > 0 && metrics.gain <= 1, "Invalid soft gate gain");
+  telemetry.Record(true, false, metrics, 123.0);
+  Require(telemetry.ready() && telemetry.successful.load() == 1, "Real block not acknowledged");
+  Require(telemetry.callback_micros.load() == 123.0, "Callback duration lost");
+  telemetry.FormatChanged();
+  Require(!telemetry.ready(), "Format reset must invalidate readiness");
+  telemetry.Record(false, true, metrics, 1.0);
+  Require(!telemetry.ready() && telemetry.failed.load() == 1 && telemetry.unsupported.load() == 1,
+      "Unsupported format was not counted");
+  telemetry.Record(false, false, metrics, 1.0);
+  Require(telemetry.errors.load() == 1 && telemetry.failed.load() == 2, "DSP failure was not counted");
+  telemetry.Begin(2, 5, false);
+  Require(!telemetry.ready() && telemetry.successful.load() == 0 && telemetry.failed.load() == 0,
+      "New capture retained stale readiness/counters");
+  // Exercise the exact production callback, including format rejection and
+  // failure silencing, rather than testing counters in isolation only.
+  berilyon::VoiceCaptureProcessor capture;
+  capture.Initialize(48000, 1);
+  capture.epoch.store(1); capture.revision.store(6); capture.strong.store(true);
+  capture.enabled.store(true);
+  Require(!capture.telemetry.ready(), "Initialization claimed processed audio");
+  test_samples.fill(200.f);
+  capture.Process(1, 480, 480, test_samples.data());
+  Require(capture.telemetry.ready() && capture.telemetry.successful.load() == 1,
+      "Production callback did not acknowledge successful block");
+  Require(capture.telemetry.revision.load() == 6 && capture.telemetry.strong.load(), "Wrong profile acknowledged");
+  Require(capture.telemetry.callback_micros.load() >= 0, "Invalid callback timing");
+  test_samples.fill(200.f);
+  capture.Process(1, 12, 480, test_samples.data());
+  Require(capture.telemetry.failed.load() == 1 && !capture.telemetry.ready(), "Wrong block size silently bypassed DSP");
+  for (int i = 0; i < 12; ++i) Require(test_samples[i] == 0, "Unprocessed samples escaped on failure");
+  capture.epoch.store(2); capture.revision.store(7); capture.strong.store(false);
+  capture.Initialize(32000, 1);
+  capture.Process(1, 320, 480, test_samples.data());
+  Require(capture.telemetry.ready() && capture.telemetry.failed.load() == 0 && capture.telemetry.revision.load() == 7,
+      "New revision did not recover from failed capture");
+  capture.Initialize(44100, 1);
+  capture.Process(1, 441, 480, test_samples.data());
+  Require(capture.telemetry.unsupported.load() == 1 && !capture.telemetry.ready(), "Unsupported format claimed filtering");
   if (argc == 4) {
     const int rate = std::stoi(argv[3]);
     Require(filter.Initialize(rate), "Unsupported sample rate");

@@ -1,7 +1,7 @@
 name: berilyon_flutter
 description: Berilyon cross-platform client, Flutter migration preview.
 publish_to: none
-version: 0.1.1+57
+version: 0.1.1+58
 
 environment:
   sdk: '>=3.12.0 <4.0.0'

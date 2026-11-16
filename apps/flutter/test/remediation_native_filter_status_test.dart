@@ -30,7 +30,12 @@ void main() {
         channel,
         (call) async => call.method == 'enable'
             ? {'attached': true, 'ready': false}
-            : {'attached': true, 'ready': true},
+            : {
+                'attached': true,
+                'ready': true,
+                'state': 'running',
+                'successfulBlocks': 1,
+              },
       );
       await filter.init(AudioProcessorOptions(track: TrackStub()));
       expect(filter.ready, isFalse);
@@ -58,7 +63,16 @@ void main() {
           disabled = true;
           return null;
         }
-        return {'attached': true, 'ready': false, 'rate': 44100, 'channels': 2};
+        return {
+          'attached': true,
+          'ready': false,
+          'rate': 44100,
+          'channels': 2,
+          'state': 'fault',
+          'failedBlocks': 1,
+          'unsupportedFormats': 1,
+          'error': 'Unsupported audio format',
+        };
       });
       await filter.init(AudioProcessorOptions(track: TrackStub()));
       await expectLater(
@@ -78,10 +92,24 @@ void main() {
         return {'attached': true, 'ready': false};
       });
       await filter.init(AudioProcessorOptions(track: TrackStub()));
-      final publishing = filter.onPublish(RoomStub());
+      final publishing = expectLater(
+        filter.onPublish(RoomStub()),
+        throwsA(
+          isA<PlatformException>().having(
+            (e) => e.code,
+            'code',
+            'filter_cancelled',
+          ),
+        ),
+      );
       await Future<void>.delayed(Duration.zero);
       await filter.destroy();
-      status.complete({'attached': true, 'ready': true});
+      status.complete({
+        'attached': true,
+        'ready': true,
+        'state': 'running',
+        'successfulBlocks': 1,
+      });
       await publishing;
       expect(filter.ready, isFalse);
     },

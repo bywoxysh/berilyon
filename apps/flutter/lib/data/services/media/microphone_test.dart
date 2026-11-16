@@ -6,6 +6,7 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 
 import 'noise/voice_capture_options.dart';
 import 'noise/voice_filter.dart';
+import 'noise/voice_filter_diagnostics.dart';
 
 /// One local microphone/loopback session. Never contacts the application API.
 abstract class MicrophoneTest {
@@ -15,6 +16,7 @@ abstract class MicrophoneTest {
     required bool echoCancellation,
     required bool noiseSuppression,
     bool strongNoiseSuppression = false,
+    int revision = 0,
     required bool autoGainControl,
   });
   Future<double?> level();
@@ -22,7 +24,23 @@ abstract class MicrophoneTest {
   Future<void> close();
 }
 
-class WebRtcMicrophoneTest implements MicrophoneTest {
+class WebRtcMicrophoneTest implements MicrophoneTest, VoiceFilterMonitor {
+  @override
+  final ValueNotifier<VoiceFilterSnapshot> diagnostics = ValueNotifier(
+    const VoiceFilterSnapshot(),
+  );
+  VoiceFilterMonitor? _monitor;
+  void _filterChanged() {
+    if (_closed || _monitor == null) return;
+    diagnostics.value = _monitor!.diagnostics.value;
+    if (diagnostics.value.error case final error?) {
+      _failure = StateError(error);
+      // Stop capture immediately; the view model reports the error on its next
+      // meter tick. Do not leave a silent/broken microphone running.
+      unawaited(_release());
+    }
+  }
+
   WebRtcMicrophoneTest({
     Future<lk.LocalAudioTrack> Function(lk.AudioCaptureOptions)? createTrack,
     Future<rtc.RTCPeerConnection> Function(Map<String, dynamic>)?
@@ -86,6 +104,7 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
     required bool echoCancellation,
     required bool noiseSuppression,
     bool strongNoiseSuppression = false,
+    int revision = 0,
     required bool autoGainControl,
   }) async {
     try {
@@ -98,6 +117,7 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
                 ? createVoiceFilter(
                     autoGainControl: autoGainControl,
                     strong: strongNoiseSuppression,
+                    revision: revision,
                   )
                 : null,
             echoCancellation: echoCancellation,
@@ -110,6 +130,13 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
         ),
       );
       _check();
+      final processor = _track!.currentOptions.processor;
+      if (processor is VoiceFilterMonitor) {
+        _monitor = processor as VoiceFilterMonitor;
+        _monitor!.diagnostics.addListener(_filterChanged);
+        _filterChanged();
+        _check();
+      }
       const configuration = {'iceServers': <Map<String, dynamic>>[]};
       _sender = await _createPeerConnection(configuration);
       _check();
@@ -208,7 +235,19 @@ class WebRtcMicrophoneTest implements MicrophoneTest {
     await _release();
   }
 
-  Future<void> _release() async {
+  Future<void> _releasing = Future<void>.value();
+  Future<void> _release() {
+    final operation = _releasing.then((_) => _releaseNow());
+    _releasing = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return operation;
+  }
+
+  Future<void> _releaseNow() async {
+    _monitor?.diagnostics.removeListener(_filterChanged);
+    _monitor = null;
     final sender = _sender, receiver = _receiver, track = _track;
     final renderer = _renderer;
     _sender = _receiver = null;

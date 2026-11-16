@@ -66,6 +66,10 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe is missing' }
 
+      - name: Test AudioWorklet telemetry and runtime failures
+        shell: bash
+        run: node --test scripts/test-voice-worklet-runtime.cjs
+
       - name: Verify native failures block packaging
         run: ./scripts/ci/test-windows-dsp-gate.ps1
 
@@ -174,6 +178,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
           if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe is missing' }
+
+      - name: Test AudioWorklet telemetry and runtime failures
+        shell: bash
+        run: node --test scripts/test-voice-worklet-runtime.cjs
 
       - name: Verify native failures block packaging
         run: ./scripts/ci/test-windows-dsp-gate.ps1

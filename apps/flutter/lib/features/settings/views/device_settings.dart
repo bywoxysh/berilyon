@@ -84,7 +84,8 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                               );
                               if (model.isTestingMic) {
                                 await model.restartMicTest(
-                                  strongNoiseSuppression: strong,
+                                  strongNoiseSuppression:
+                                      preferences.value.strongNoiseSuppression,
                                   noiseSuppression:
                                       preferences.value.noiseSuppression,
                                   echoCancellation:
@@ -141,6 +142,27 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                   ),
                   const Text(
                     'Değişiklikler görüşme sırasında da uygulanır; mikrofon kısa süreli yeniden başlatılır. Gürültü ve yankı azaltmanın etkisi aygıta ve platforma bağlıdır.',
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Ses ayarlarını yeniden uygula'),
+                      onPressed: () async {
+                        await preferences.update((p) => p);
+                        if (model.isTestingMic) {
+                          await model.restartMicTest(
+                            strongNoiseSuppression:
+                                preferences.value.strongNoiseSuppression,
+                            noiseSuppression:
+                                preferences.value.noiseSuppression,
+                            echoCancellation:
+                                preferences.value.echoCancellation,
+                            autoGainControl: preferences.value.autoGainControl,
+                          );
+                        }
+                      },
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -328,6 +350,22 @@ class _DeviceSettingsState extends State<DeviceSettings> {
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
+                  ),
+                if (model.voiceDiagnostics case final d?)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Ses işleme tanılaması'),
+                    children: [
+                      SelectableText(
+                        '${d.strong ? 'Güçlü' : 'Dengeli'} · rev ${d.revision} · ${d.state}\n'
+                        'Giriş ${d.inputDbfs.toStringAsFixed(1)} dBFS · çıkış ${d.outputDbfs.toStringAsFixed(1)} dBFS\n'
+                        'VAD ${d.vad.toStringAsFixed(3)} · gate ${d.gateGain.toStringAsFixed(3)} (${d.gateOpen ? 'açık' : 'kısık'})\n'
+                        'DSP ${d.successfulBlocks} başarılı / ${d.failedBlocks} başarısız\n'
+                        'Desteklenmeyen format ${d.unsupportedFormats} · çalışma hatası ${d.runtimeErrors}\n'
+                        'Callback ${d.callbackMicros?.toStringAsFixed(0) ?? 'ölçülemiyor'} µs · ${d.rate} Hz / ${d.channels} kanal'
+                        '${d.error == null ? '' : '\n${d.error}'}',
+                      ),
+                    ],
                   ),
                 if (model.isTestingMic) ...[
                   const SizedBox(height: 10),

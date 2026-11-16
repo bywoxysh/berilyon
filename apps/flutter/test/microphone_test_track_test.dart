@@ -1,5 +1,7 @@
 import 'package:berilyon_flutter/data/services/media/microphone_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:berilyon_flutter/data/services/media/noise/voice_filter_diagnostics.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 
@@ -18,8 +20,9 @@ class _AudioTrack extends Fake implements lk.LocalAudioTrack {
   final rtc.MediaStream mediaStream;
   @override
   final rtc.MediaStreamTrack mediaStreamTrack;
+  lk.AudioCaptureOptions options = const lk.AudioCaptureOptions();
   @override
-  lk.AudioCaptureOptions get currentOptions => const lk.AudioCaptureOptions();
+  lk.AudioCaptureOptions get currentOptions => options;
   int stops = 0, disposals = 0;
   @override
   Future<bool> stop() async {
@@ -32,6 +35,19 @@ class _AudioTrack extends Fake implements lk.LocalAudioTrack {
     disposals++;
     return true;
   }
+}
+
+class _Processor extends Fake
+    implements lk.TrackProcessor<lk.AudioProcessorOptions>, VoiceFilterMonitor {
+  @override
+  final ValueNotifier<VoiceFilterSnapshot> diagnostics = ValueNotifier(
+    const VoiceFilterSnapshot(
+      state: 'running',
+      successfulBlocks: 1,
+      revision: 3,
+      strong: true,
+    ),
+  );
 }
 
 class _Sender extends Fake implements rtc.RTCRtpSender {}
@@ -120,6 +136,37 @@ void main() {
       },
     );
   }
+  test(
+    'runtime processor fault reaches Flutter and releases the loopback microphone',
+    () async {
+      final raw = _MediaTrack();
+      final processor = _Processor();
+      final track = _AudioTrack(_Stream(raw), raw)
+        ..options = lk.AudioCaptureOptions(processor: processor);
+      final peers = [_Peer(), _Peer()].iterator;
+      final session = WebRtcMicrophoneTest(
+        createTrack: (_) async => track,
+        createPeerConnection: (_) async {
+          peers.moveNext();
+          return peers.current;
+        },
+      );
+      await session.start(
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: false,
+        revision: 3,
+      );
+      expect(session.diagnostics.value.strong, true);
+      processor.diagnostics.value = processor.diagnostics.value.fault(
+        'processor crashed',
+      );
+      await expectLater(session.level(), throwsStateError);
+      await session.close();
+      expect(track.stops, 1);
+      expect(session.diagnostics.value.error, 'processor crashed');
+    },
+  );
   test('loopback failure releases capture and both peers', () async {
     final raw = _MediaTrack();
     final track = _AudioTrack(_Stream(raw), _MediaTrack());

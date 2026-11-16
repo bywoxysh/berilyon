@@ -72,13 +72,18 @@ class VoiceDenoiser {
     }
     return true;
   }
+  struct Metrics { float vad = 0, input_rms = 0, output_rms = 0, gain = 1; bool gate_open = false; };
+  const Metrics& metrics() const { return metrics_; }
   bool Process(float* samples, int count, bool strong = false) {
-    if (!state_ || count != rate_ / 100) return false;
+    if (!state_ || !samples || count != rate_ / 100) return false;
     if (rate_ == 48000) std::copy(samples, samples + count, input_.begin());
     else up_.Process(samples, input_.data());
     // WebRTC and RNNoise both use float samples in signed 16-bit PCM units.
     for (auto& sample : input_) sample = std::isfinite(sample) ? std::clamp(sample, -32768.f, 32767.f) : 0;
+    double input_energy = 0;
+    for (const auto sample : input_) input_energy += double(sample) * sample;
     const float probability = rnnoise_process_frame(state_, output_.data(), input_.data());
+    if (!std::isfinite(probability)) return false;
     // Strong mode rejects more uncertain non-speech activity and lowers the
     // residual between utterances. Keep the existing balanced profile intact.
     const float threshold = strong ? (hold_ > 0 ? 0.35f : 0.65f) : 0.2f;
@@ -86,16 +91,21 @@ class VoiceDenoiser {
     else if (hold_ > 0) --hold_;
     const float target = hold_ > 0 ? 1.f : (strong ? 0.015f : 0.12f);
     // Gentle expander rather than a hard gate; preserve endings/quiet speech.
+    double output_energy = 0;
     for (auto& sample : output_) {
       gain_ += (target - gain_) *
           (target > gain_ ? 0.015f : (strong ? 0.00025f : 0.00014f));
       sample = std::isfinite(sample) ? std::clamp(sample * gain_, -32768.f, 32767.f) : 0;
     }
+    for (const auto sample : output_) output_energy += double(sample) * sample;
+    metrics_ = {probability, static_cast<float>(std::sqrt(input_energy / 480) / 32768),
+        static_cast<float>(std::sqrt(output_energy / 480) / 32768), gain_, hold_ > 0};
     if (rate_ == 48000) std::copy(output_.begin(), output_.end(), samples);
     else down_.Process(output_.data(), samples);
     return true;
   }
  private:
+  Metrics metrics_;
   DenoiseState* state_ = nullptr;
   int rate_ = 0, hold_ = 0;
   float gain_ = 1;

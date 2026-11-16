@@ -27,7 +27,8 @@ class RemoteCallsRepository extends CallsRepository {
   MediaService? _media;
   Call? _active, _incoming;
   String _phase = 'idle';
-  String? _error;
+  String? _error, _audioPreferencesError;
+  int _audioPreferencesRevision = 0;
   bool _alive = true, _toggleBusy = false, _heartbeatBusy = false;
   int _generation = 0, _failures = 0;
   int? _joiningGeneration;
@@ -39,11 +40,20 @@ class RemoteCallsRepository extends CallsRepository {
   Future<void> updateAudioPreferences(AppPreferences preferences) async {
     final media = _media;
     if (!_alive || media == null) return;
+    final revision = ++_audioPreferencesRevision;
     try {
       await media.updateAudioPreferences(preferences);
+      if (_alive &&
+          identical(_media, media) &&
+          revision == _audioPreferencesRevision) {
+        _audioPreferencesError = null;
+        _notify();
+      }
     } catch (_) {
-      if (_alive && identical(_media, media)) {
-        _error =
+      if (_alive &&
+          identical(_media, media) &&
+          revision == _audioPreferencesRevision) {
+        _audioPreferencesError =
             'Ses ayarları uygulanamadı. Mikrofon aygıtını kontrol edip yeniden dene.';
         _notify();
       }
@@ -57,7 +67,11 @@ class RemoteCallsRepository extends CallsRepository {
   @override
   String get phase => _phase;
   @override
-  String? get error => _error ?? _media?.playbackError ?? preferences?.error;
+  String? get error =>
+      _error ??
+      _audioPreferencesError ??
+      _media?.playbackError ??
+      preferences?.error;
   @override
   bool get microphone => _media?.microphone ?? false;
   @override
@@ -294,6 +308,8 @@ class RemoteCallsRepository extends CallsRepository {
     _phase = 'idle';
     final media = _media;
     _media = null;
+    _audioPreferencesRevision++;
+    _audioPreferencesError = null;
     media?.removeListener(_mediaChanged);
     if (media != null) _closingMedia++;
     try {

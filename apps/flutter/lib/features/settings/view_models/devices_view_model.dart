@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/models/media_device.dart';
 import '../../../data/repositories/devices_repository.dart';
 import '../../../data/services/media/microphone_test.dart';
+import '../../../data/services/media/noise/voice_filter_diagnostics.dart';
 
 class DevicesViewModel extends ChangeNotifier {
   DevicesViewModel(
@@ -29,7 +30,15 @@ class DevicesViewModel extends ChangeNotifier {
   Future<void> select(MediaDeviceKind kind, String id) =>
       _repository.select(kind, id);
 
-  bool _alive = true, _testingMic = false, _polling = false;
+  bool _alive = true, _testingMic = false;
+  int? _pollingGeneration;
+  Future<void> _closing = Future<void>.value(), _opening = Future<void>.value();
+  _MicSettings _requested = const _MicSettings();
+  int? appliedMicRevision;
+  VoiceFilterSnapshot? _lastDiagnostics;
+  VoiceFilterSnapshot? get voiceDiagnostics => _test is VoiceFilterMonitor
+      ? (_test as VoiceFilterMonitor).diagnostics.value
+      : _lastDiagnostics;
   int _generation = 0;
   double _micLevel = 0;
   bool _playbackLoopback = true;
@@ -74,16 +83,27 @@ class DevicesViewModel extends ChangeNotifier {
     bool? autoGainControl,
   }) async {
     if (!_alive || !_testingMic) return;
-    final generation = ++_generation;
-    await _stop();
-    // Closing a dialog or pressing Stop during cleanup cancels a queued restart.
-    if (!_alive || generation != _generation) return;
-    await startMicTest(
-      echoCancellation: echoCancellation,
-      noiseSuppression: noiseSuppression,
-      strongNoiseSuppression: strongNoiseSuppression,
-      autoGainControl: autoGainControl,
+    _requested = _requested.copyWith(
+      echo: echoCancellation,
+      noise: noiseSuppression,
+      strong: strongNoiseSuppression,
+      gain: autoGainControl,
     );
+    final generation = ++_generation;
+    final opening = _opening;
+    _micLevel = 0;
+    // Keep the user intent active during close/start. New requests must not
+    // disappear just because the old session is temporarily being closed.
+    await _closeCapture();
+    await _closing;
+    await opening;
+    if (!_alive || !_testingMic || generation != _generation) return;
+    if (!_canStartMicTest()) {
+      await stopMicTest();
+      return;
+    }
+    _opening = _open(generation, _requested);
+    await _opening;
   }
 
   Future<void> startMicTest({
@@ -98,11 +118,34 @@ class DevicesViewModel extends ChangeNotifier {
       _notify();
       return;
     }
-    final generation = ++_generation;
-    final session = _test = _microphoneTestFactory();
+    _requested = _MicSettings(
+      echo: echoCancellation ?? true,
+      noise: noiseSuppression ?? true,
+      strong: strongNoiseSuppression ?? false,
+      gain: autoGainControl ?? false,
+    );
     _testingMic = true;
-    _micLevel = 0;
     _micError = null;
+    final generation = ++_generation;
+    if (generation == 1) {
+      _opening = _open(generation, _requested);
+    } else {
+      final previous = _opening;
+      _opening = () async {
+        await _closing;
+        await previous;
+        if (!_alive || !_testingMic || generation != _generation) return;
+        await _open(generation, _requested);
+      }();
+    }
+    await _opening;
+  }
+
+  Future<void> _open(int generation, _MicSettings options) async {
+    _lastDiagnostics = null;
+    final session = _test = _microphoneTestFactory();
+    _micLevel = 0;
+    appliedMicRevision = null;
     _notify();
     String? device(MediaDeviceKind kind) {
       final id = selected(kind);
@@ -114,15 +157,18 @@ class DevicesViewModel extends ChangeNotifier {
       await session.start(
         microphoneId: device(MediaDeviceKind.microphone),
         speakerId: device(MediaDeviceKind.speaker),
-        echoCancellation: echoCancellation ?? true,
-        noiseSuppression: noiseSuppression ?? true,
-        strongNoiseSuppression: strongNoiseSuppression ?? false,
-        autoGainControl: autoGainControl ?? false,
+        echoCancellation: options.echo,
+        noiseSuppression: options.noise,
+        strongNoiseSuppression: options.strong,
+        autoGainControl: options.gain,
+        revision: generation,
       );
-      if (!_alive || generation != _generation) {
+      if (!_alive || generation != _generation || !_testingMic) {
         await session.close();
         return;
       }
+      appliedMicRevision = generation;
+      _notify();
       _levelTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
         unawaited(_poll(session, generation));
       });
@@ -130,7 +176,7 @@ class DevicesViewModel extends ChangeNotifier {
       if (_alive && generation == _generation) {
         _micError =
             'Mikrofon testi başlatılamadı. Mikrofon iznini, aygıtı ve ses çıkışını kontrol et.';
-        await _stop();
+        await stopMicTest();
       } else {
         await session.close();
       }
@@ -138,8 +184,12 @@ class DevicesViewModel extends ChangeNotifier {
   }
 
   Future<void> _poll(MicrophoneTest session, int generation) async {
-    if (_polling || !_alive || generation != _generation) return;
-    _polling = true;
+    if (_pollingGeneration == generation ||
+        !_alive ||
+        generation != _generation) {
+      return;
+    }
+    _pollingGeneration = generation;
     try {
       final level = await session.level();
       if (!_alive || generation != _generation) return;
@@ -149,27 +199,39 @@ class DevicesViewModel extends ChangeNotifier {
       if (_alive && generation == _generation) {
         _micError =
             'Mikrofon testi sırasında aygıt bağlantısı kesildi. Yeniden deneyebilirsin.';
-        await _stop();
+        await stopMicTest();
       }
     } finally {
-      _polling = false;
+      if (_pollingGeneration == generation) _pollingGeneration = null;
     }
   }
 
   Future<void> stopMicTest() async {
     ++_generation;
-    await _stop();
+    _testingMic = false;
+    appliedMicRevision = null;
+    await _closeCapture();
+    _notify();
   }
 
-  Future<void> _stop() async {
-    _testingMic = false;
+  Future<void> _closeCapture() async {
     _micLevel = 0;
     _levelTimer?.cancel();
     _levelTimer = null;
     final session = _test;
+    if (session is VoiceFilterMonitor) {
+      _lastDiagnostics = (session as VoiceFilterMonitor).diagnostics.value;
+    }
     _test = null;
     _notify();
-    if (session != null) await session.close();
+    if (session != null) {
+      final closing = _closing.then((_) => session.close());
+      _closing = closing.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {},
+      );
+      await closing;
+    }
   }
 
   @override
@@ -179,4 +241,21 @@ class DevicesViewModel extends ChangeNotifier {
     _repository.removeListener(notifyListeners);
     super.dispose();
   }
+}
+
+class _MicSettings {
+  const _MicSettings({
+    this.echo = true,
+    this.noise = true,
+    this.strong = false,
+    this.gain = false,
+  });
+  final bool echo, noise, strong, gain;
+  _MicSettings copyWith({bool? echo, bool? noise, bool? strong, bool? gain}) =>
+      _MicSettings(
+        echo: echo ?? this.echo,
+        noise: noise ?? this.noise,
+        strong: strong ?? this.strong,
+        gain: gain ?? this.gain,
+      );
 }

@@ -25,6 +25,16 @@ const server = http.createServer((request, response) => {
     ]});
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.evaluate(() => {
+      const OriginalNode = window.AudioWorkletNode;
+      const OriginalContext = window.AudioContext;
+      window.AudioWorkletNode = class extends OriginalNode {
+        constructor(...args) { super(...args); window.testVoiceNode = this; }
+      };
+      window.AudioContext = class extends OriginalContext {
+        constructor(...args) { super(...args); window.testVoiceContext = this; }
+      };
+    });
     await page.addScriptTag({url: '/audio/voice-filter.js'});
     const result = await page.evaluate(async () => {
       const ctx = new AudioContext({sampleRate: 48000});
@@ -44,20 +54,48 @@ const server = http.createServer((request, response) => {
       input.applyConstraints = async () => {};
       const readings = [];
       for (const strong of [false, true]) {
-        const handle = await berilyonVoiceFilter.create(input, false, strong);
+        const handle = await berilyonVoiceFilter.create(input, false, strong, strong ? 2 : 1);
         const analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
         const measured = ctx.createMediaStreamSource(new MediaStream([handle.track]));
         measured.connect(analyser);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        const samples = new Float32Array(4096); analyser.getFloatTimeDomainData(samples);
-        if (!samples.every(Number.isFinite)) throw new Error('Invalid processed audio');
-        const outputEnergy = samples.reduce((sum, x) => sum + x * x, 0) / samples.length;
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Average several actual output windows. A single scheduling-dependent
+        // 85 ms FFT window made the strong/balanced comparison flaky.
+        const samples = new Float32Array(4096);
+        let outputEnergy = 0;
+        for (let window = 0; window < 12; window++) {
+          analyser.getFloatTimeDomainData(samples);
+          if (!samples.every(Number.isFinite)) throw new Error('Invalid processed audio');
+          outputEnergy += samples.reduce((sum, x) => sum + x * x, 0) / samples.length;
+          await new Promise(resolve => setTimeout(resolve, 40));
+        }
+        outputEnergy /= 12;
         const attenuation = 10 * Math.log10(inputEnergy / data.length / Math.max(outputEnergy, 1e-15));
+        const telemetry = await handle.readDiagnostics();
+        if (telemetry.state !== 'running' || telemetry.successfulBlocks < 50 || telemetry.strong !== strong || telemetry.revision !== (strong ? 2 : 1)) {
+          throw new Error(`DSP telemetry not acknowledged: ${JSON.stringify(telemetry)}`);
+        }
         const live = handle.track.readyState;
         await handle.destroy();
         measured.disconnect(); analyser.disconnect();
         readings.push({attenuation, live, stopped: handle.track.readyState, original: input.readyState});
       }
+      const errors = [];
+      const failed = await berilyonVoiceFilter.create(input, false, true, 3, error => errors.push(error));
+      const failedNode = window.testVoiceNode;
+      failedNode.dispatchEvent(new Event('processorerror'));
+      if (errors.length !== 1 || !failed.snapshot.error || failed.snapshot.state !== 'fault') {
+        throw new Error('Post-start processorerror was not reported');
+      }
+      await failed.destroy();
+      failedNode.dispatchEvent(new Event('processorerror'));
+      if (errors.length !== 1) throw new Error('Destroyed processor reported stale failure');
+      const suspended = await berilyonVoiceFilter.create(input, false, false, 4, error => errors.push(error));
+      await window.testVoiceContext.suspend();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      if (errors.length !== 2 || !suspended.snapshot.error) throw new Error('Context suspension was silently ignored');
+      await suspended.destroy();
+      if (input.readyState !== 'live') throw new Error('Failure cleanup stopped SDK-owned original');
       input.stop(); await ctx.close();
       // Real getUserMedia path (Chromium's virtual device), repeated like
       // mute/unmute or changing input. Start with the same modern constraints.
@@ -80,7 +118,7 @@ const server = http.createServer((request, response) => {
         if (microphone.readyState !== 'live') throw new Error('Filter stopped SDK-owned input');
         microphone.stop();
       }
-      return {...readings[0], strongAttenuation: readings[1].attenuation, strongStopped: readings[1].stopped, echoStates, gain: settings.autoGainControl, noise: settings.noiseSuppression};
+      return {runtimeErrorsReported: errors.length, ...readings[0], strongAttenuation: readings[1].attenuation, strongStopped: readings[1].stopped, echoStates, gain: settings.autoGainControl, noise: settings.noiseSuppression};
     });
     assert.equal(result.live, 'live'); assert.equal(result.stopped, 'ended');
     assert.equal(result.original, 'live'); assert.equal(result.gain, false); assert.equal(result.noise, false);

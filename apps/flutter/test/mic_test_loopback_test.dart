@@ -25,6 +25,8 @@ class _Test implements MicrophoneTest {
   Completer<double?>? reading;
   bool fail = false, playback = true;
   int starts = 0, closes = 0;
+  final profiles = <bool>[];
+  int? appliedRevision;
   double? measured = 0.42;
   String? mic, speaker;
   bool? echo, noise, gain, strong;
@@ -35,9 +37,12 @@ class _Test implements MicrophoneTest {
     required bool echoCancellation,
     required bool noiseSuppression,
     bool strongNoiseSuppression = false,
+    int revision = 0,
     required bool autoGainControl,
   }) async {
     starts++;
+    profiles.add(strongNoiseSuppression);
+    appliedRevision = revision;
     mic = microphoneId;
     speaker = speakerId;
     echo = echoCancellation;
@@ -110,6 +115,37 @@ void main() {
     expect(session.strong, isTrue);
     expect(session.starts, 2);
     expect(session.closes, 1);
+    await vm.stopMicTest();
+  });
+  testWidgets(
+    'balanced strong balanced while close pending keeps last selection',
+    (tester) async {
+      final session = _Test(), vm = model(session);
+      await vm.startMicTest(strongNoiseSuppression: false);
+      session.closing = Completer<void>();
+      final strong = vm.restartMicTest(strongNoiseSuppression: true);
+      expect(vm.isTestingMic, isTrue);
+      final balanced = vm.restartMicTest(strongNoiseSuppression: false);
+      session.closing!.complete();
+      await Future.wait([strong, balanced]);
+      expect(session.profiles, [false, false]);
+      expect(session.strong, isFalse);
+      expect(vm.appliedMicRevision, session.appliedRevision);
+      await vm.stopMicTest();
+    },
+  );
+  testWidgets('failed microphone capture can retry same strong profile', (
+    tester,
+  ) async {
+    final session = _Test()..fail = true;
+    final vm = model(session);
+    await vm.startMicTest(strongNoiseSuppression: true);
+    expect(vm.appliedMicRevision, isNull);
+    session.fail = false;
+    await vm.startMicTest(strongNoiseSuppression: true);
+    expect(session.profiles, [true, true]);
+    expect(vm.micTestError, isNull);
+    expect(vm.appliedMicRevision, session.appliedRevision);
     await vm.stopMicTest();
   });
   testWidgets('active call prevents opening a competing microphone capture', (

@@ -2,33 +2,47 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'voice_filter_diagnostics.dart';
+import 'voice_filter_health.dart';
 
 bool get supported => Platform.isWindows;
 TrackProcessor<AudioProcessorOptions>? create({
   bool autoGainControl = false,
   bool strong = false,
-}) => supported ? WindowsVoiceFilter(strong: strong) : null;
+  int revision = 0,
+}) => supported ? WindowsVoiceFilter(strong: strong, revision: revision) : null;
 
-class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
-  WindowsVoiceFilter({this.strong = false});
+class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions>
+    implements VoiceFilterMonitor {
+  WindowsVoiceFilter({this.strong = false, this.revision = 0})
+    : diagnostics = VoiceFilterHealth(revision, strong);
   final bool strong;
+  final int revision;
+  @override
+  final VoiceFilterHealth diagnostics;
   static const _channel = MethodChannel('berilyon/voice_filter');
   String? _trackId;
-  bool _ready = false;
-  bool get ready => _ready;
+  int _generation = 0;
+  bool get ready => _trackId != null && diagnostics.value.running;
   @override
   String get name => 'Berilyon RNNoise';
   @override
-  MediaStreamTrack? get processedTrack => null; // In-place capture processing.
+  MediaStreamTrack? get processedTrack => null;
   @override
   Future<void> init(AudioProcessorOptions options) async {
     await destroy();
+    final generation = _generation;
     final id = options.track.id;
     if (id == null) throw StateError('Microphone track has no identity.');
     final status = await _channel.invokeMapMethod<String, dynamic>('enable', {
       'trackId': id,
       'strong': strong,
+      'revision': revision,
     });
+    if (generation != _generation) {
+      await _channel.invokeMethod<void>('disable', id);
+      throw StateError('Voice capture cancelled.');
+    }
     if (status?['attached'] != true) {
       throw PlatformException(
         code: 'filter_unavailable',
@@ -36,46 +50,46 @@ class WindowsVoiceFilter extends TrackProcessor<AudioProcessorOptions> {
       );
     }
     _trackId = id;
-    _ready = status?['ready'] == true;
+    diagnostics.start(() async {
+      final values = await _channel.invokeMapMethod<String, dynamic>(
+        'status',
+        id,
+      );
+      if (values?['attached'] != true) {
+        throw StateError('Native processor detached.');
+      }
+      return values!;
+    });
+    diagnostics.accept(status!);
   }
 
   @override
   Future<void> restart(AudioProcessorOptions options) => init(options);
   @override
   Future<void> destroy() async {
+    _generation++;
+    diagnostics.stop();
     final id = _trackId;
     _trackId = null;
-    _ready = false;
     if (id != null) await _channel.invokeMethod<void>('disable', id);
   }
 
   @override
   Future<void> onPublish(Room room) => waitUntilReady();
-
   Future<void> waitUntilReady() async {
-    final id = _trackId;
-    if (id == null) return;
-    // Initialize can arrive after attachment. Verify the callback after capture
-    // starts; do not report success for an unsupported/uninitialized format.
-    for (var attempt = 0; attempt < 10; attempt++) {
-      if (_trackId != id) return;
-      final status = await _channel.invokeMapMethod<String, dynamic>(
-        'status',
-        id,
+    final generation = _generation;
+    if (_trackId == null) throw StateError('Native processor is not attached.');
+    try {
+      await diagnostics.waitUntilRunning();
+    } catch (failure) {
+      // A cancelled publication must never destroy a newer capture session.
+      final cancelled = generation != _generation;
+      if (!cancelled) await destroy();
+      throw PlatformException(
+        code: cancelled ? 'filter_cancelled' : 'filter_not_ready',
+        message: '$failure',
       );
-      if (_trackId != id) return;
-      _ready = status?['attached'] == true && status?['ready'] == true;
-      if (_ready) return;
-      if (attempt < 9) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
     }
-    await destroy();
-    throw PlatformException(
-      code: 'filter_not_ready',
-      message:
-          'Native noise filter did not initialize for the microphone format.',
-    );
   }
 
   @override

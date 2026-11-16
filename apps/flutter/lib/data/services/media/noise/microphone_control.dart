@@ -20,6 +20,7 @@ Future<LocalTrackPublication?> replaceMicrophoneCapture(
   Room room,
   AudioCaptureOptions options, {
   required bool Function() isCurrent,
+  bool Function()? shouldEnable,
 }) => serializeMicrophoneUpdate(room, () async {
   if (!isCurrent()) return null;
   final participant = room.localParticipant;
@@ -36,7 +37,7 @@ Future<LocalTrackPublication?> replaceMicrophoneCapture(
       deviceId: room.roomOptions.defaultAudioCaptureOptions.deviceId,
     ),
   );
-  if (wasEnabled && participant != null) {
+  if ((shouldEnable?.call() ?? wasEnabled) && participant != null) {
     return participant.setMicrophoneEnabled(true);
   }
   return null;

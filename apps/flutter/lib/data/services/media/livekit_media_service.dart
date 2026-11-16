@@ -12,6 +12,8 @@ import '../../models/media_device.dart';
 import '../../models/stream_quality.dart';
 import 'media_service.dart';
 import 'noise/voice_filter.dart';
+import 'noise/voice_filter_diagnostics.dart';
+import 'noise/audio_preference_controller.dart';
 import 'noise/voice_capture_options.dart';
 import 'noise/microphone_control.dart';
 import 'livekit_devices_service.dart';
@@ -25,32 +27,58 @@ class LiveKitMediaService extends MediaService {
     this.audioPreferences = const AppPreferences(),
     this.initialParticipantVolumes = const {},
     this.prepareDevices,
-  });
+    Room Function(RoomOptions)? roomFactory,
+  }) : _roomFactory = roomFactory ?? ((options) => Room(roomOptions: options)) {
+    _audioPolicy = AudioPreferenceController(
+      audioPreferences,
+      _applyAudioPreferences,
+    );
+    _audioPolicy.addListener(_audioPolicyChanged);
+  }
+  final Room Function(RoomOptions) _roomFactory;
+  late final AudioPreferenceController _audioPolicy;
+  AppPreferences? get appliedAudioPreferences => _audioPolicy.applied;
+  int? get appliedAudioRevision =>
+      _audioPolicy.applied == null ? null : _audioPolicy.appliedRevision;
+  int get requestedAudioRevision => _audioPolicy.revision;
+  Future<void> retryAudioPreferences() => _audioPolicy.retry();
+  void _audioPolicyChanged() {
+    if (_closed) return;
+    if (_audioPolicy.error != null) {
+      _microphoneError =
+          'Ses ayarları uygulanamadı. Aynı ayarlarla yeniden deneyebilirsin.';
+    }
+    notifyListeners();
+  }
+
   final Future<void> Function()? prepareDevices;
   final Map<String, double> initialParticipantVolumes;
   AppPreferences audioPreferences;
 
   /// Keep manual mic gain stable instead of lifting quiet background noise.
-  static AudioCaptureOptions captureOptions(AppPreferences preferences) =>
-      VoiceCaptureOptions(
-        AudioCaptureOptions(
-          voiceIsolation: false,
-          processor: preferences.noiseSuppression
-              ? createVoiceFilter(
-                  autoGainControl: preferences.autoGainControl,
-                  strong: preferences.strongNoiseSuppression,
-                )
-              : null,
-          echoCancellation: preferences.echoCancellation,
-          noiseSuppression:
-              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
-          autoGainControl: preferences.autoGainControl,
-          highPassFilter:
-              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
-          typingNoiseDetection:
-              preferences.noiseSuppression && !supportsNeuralVoiceFilter,
-        ),
-      );
+  static AudioCaptureOptions captureOptions(
+    AppPreferences preferences, {
+    int revision = 0,
+  }) => VoiceCaptureOptions(
+    AudioCaptureOptions(
+      voiceIsolation: false,
+      processor: preferences.noiseSuppression
+          ? createVoiceFilter(
+              autoGainControl: preferences.autoGainControl,
+              strong: preferences.strongNoiseSuppression,
+              revision: revision,
+            )
+          : null,
+      echoCancellation: preferences.echoCancellation,
+      noiseSuppression:
+          preferences.noiseSuppression && !supportsNeuralVoiceFilter,
+      autoGainControl: preferences.autoGainControl,
+      highPassFilter:
+          preferences.noiseSuppression && !supportsNeuralVoiceFilter,
+      typingNoiseDetection:
+          preferences.noiseSuppression && !supportsNeuralVoiceFilter,
+    ),
+  );
   final ServiceConfig config;
   final LiveKitDevicesService? devices;
   bool _everConnected = false;
@@ -58,7 +86,60 @@ class LiveKitMediaService extends MediaService {
   bool _closed = false;
   int _generation = 0;
   final _owned = <LocalTrack>{};
-  bool _deafened = false;
+  bool _deafened = false, _microphoneRequested = false;
+  AppPreferences? _capturePreferences;
+  int _captureRevision = 0;
+  VoiceFilterMonitor? _monitor;
+  VoiceFilterSnapshot? _lastVoiceDiagnostics;
+  VoiceFilterSnapshot? get voiceDiagnostics =>
+      _monitor?.diagnostics.value ?? _lastVoiceDiagnostics;
+  void _detachMonitor() {
+    _lastVoiceDiagnostics =
+        _monitor?.diagnostics.value ?? _lastVoiceDiagnostics;
+    _monitor?.diagnostics.removeListener(_filterChanged);
+    _monitor = null;
+  }
+
+  void _watchMicrophone() {
+    _detachMonitor();
+    final processor = _room?.localParticipant
+        ?.getTrackPublicationBySource(TrackSource.microphone)
+        ?.track
+        ?.processor;
+    if (processor is VoiceFilterMonitor) {
+      _lastVoiceDiagnostics = null;
+      _monitor = processor as VoiceFilterMonitor;
+      _monitor!.diagnostics.addListener(_filterChanged);
+      _filterChanged();
+    }
+  }
+
+  void _filterChanged() {
+    final monitor = _monitor;
+    if (_closed || monitor == null) return;
+    final snapshot = monitor.diagnostics.value;
+    if (snapshot.error == null) return;
+    _detachMonitor();
+    _audioPolicy.invalidate(StateError(snapshot.error!));
+    _microphoneError =
+        'Mikrofon filtresi durdu. Ses ayarlarını yeniden uygulayarak tekrar dene.';
+    final room = _room, generation = _generation;
+    if (room != null) {
+      unawaited(
+        serializeMicrophoneUpdate(room, () async {
+          if (_closed || generation != _generation) return;
+          final local = room.localParticipant;
+          if (local != null) await setFilteredMicrophoneEnabled(local, false);
+          _owned.removeWhere((t) => t.source == TrackSource.microphone);
+          if (!_closed) notifyListeners();
+        }).catchError((Object _) {
+          if (!_closed) notifyListeners();
+        }),
+      );
+    }
+    notifyListeners();
+  }
+
   late final _volumes = ParticipantVolumes(
     () {
       final result = <String, List<RemoteAudioTrack>>{};
@@ -154,11 +235,16 @@ class LiveKitMediaService extends MediaService {
     final gen = ++_generation;
     _closed = false;
     _everConnected = false;
-    final room = Room(
-      roomOptions: RoomOptions(
+    _capturePreferences = audioPreferences;
+    _captureRevision = _audioPolicy.revision;
+    final room = _roomFactory(
+      RoomOptions(
         adaptiveStream: true,
         dynacast: true,
-        defaultAudioCaptureOptions: captureOptions(audioPreferences),
+        defaultAudioCaptureOptions: captureOptions(
+          audioPreferences,
+          revision: _captureRevision,
+        ),
       ),
     );
     _room = room;
@@ -208,48 +294,96 @@ class LiveKitMediaService extends MediaService {
 
   @override
   Future<void> updateAudioPreferences(AppPreferences preferences) async {
-    if (preferences.noiseSuppression == audioPreferences.noiseSuppression &&
-        preferences.strongNoiseSuppression ==
-            audioPreferences.strongNoiseSuppression &&
-        preferences.echoCancellation == audioPreferences.echoCancellation &&
-        preferences.autoGainControl == audioPreferences.autoGainControl) {
-      return;
-    }
     audioPreferences = preferences;
+    await _audioPolicy.update(preferences);
+  }
+
+  Future<bool> _applyAudioPreferences(
+    AppPreferences preferences,
+    int revision,
+  ) async {
     final room = _room, gen = _generation;
-    if (room == null || _closed) return;
+    if (room == null || _closed) return false;
+    bool current() =>
+        !_closed &&
+        gen == _generation &&
+        identical(room, _room) &&
+        revision == _audioPolicy.revision;
+    _detachMonitor();
     _owned.removeWhere((t) => t.source == TrackSource.microphone);
-    final publication = await replaceMicrophoneCapture(
-      room,
-      captureOptions(preferences),
-      isCurrent: () => !_closed && gen == _generation && identical(room, _room),
-    );
-    if (_closed || gen != _generation) {
-      await publication?.track?.stop();
-      await publication?.track?.dispose();
-      return;
+    try {
+      final publication = await replaceMicrophoneCapture(
+        room,
+        captureOptions(preferences, revision: revision),
+        isCurrent: current,
+        shouldEnable: () => _microphoneRequested,
+      );
+      if (!current()) return false;
+      _capturePreferences = preferences;
+      _captureRevision = revision;
+      if (publication?.track case final track?) _owned.add(track);
+      // While muted only defaults are staged; no actual capture is acknowledged.
+      if (publication == null) {
+        _changed();
+        return false;
+      }
+      _watchMicrophone();
+      if (_monitor?.diagnostics.value.error != null) {
+        throw StateError('Voice filter failed.');
+      }
+      _microphoneError = null;
+      _changed();
+      return true;
+    } catch (_) {
+      await serializeMicrophoneUpdate(room, () async {
+        if (_closed || gen != _generation) return;
+        final local = room.localParticipant;
+        if (local != null) await setFilteredMicrophoneEnabled(local, false);
+      });
+      rethrow;
     }
-    if (publication?.track case final track?) _owned.add(track);
-    _changed();
   }
 
   @override
   Future<void> setMicrophone(bool enabled) async {
-    await _change(
-      (p) => serializeMicrophoneUpdate(_room!, () async {
-        if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
-          if (!enabled) {
-            _owned.removeWhere(
-              (track) => track.source == TrackSource.microphone,
-            );
+    _microphoneRequested = enabled;
+    final room = _room, gen = _generation;
+    if (room == null || _closed) return;
+    _detachMonitor();
+    try {
+      await _change(
+        (p) => serializeMicrophoneUpdate(room, () async {
+          if (_closed || gen != _generation) return null;
+          if (audioPreferences.noiseSuppression && supportsNeuralVoiceFilter) {
+            if (!enabled) {
+              _owned.removeWhere((t) => t.source == TrackSource.microphone);
+            }
+            return setFilteredMicrophoneEnabled(p, enabled);
           }
-          return setFilteredMicrophoneEnabled(p, enabled);
+          return p.setMicrophoneEnabled(enabled);
+        }),
+      );
+      if (_closed || gen != _generation) return;
+      if (enabled) {
+        _watchMicrophone();
+        if (_monitor?.diagnostics.value.error != null) {
+          throw StateError('Voice filter failed.');
         }
-        return p.setMicrophoneEnabled(enabled);
-      }),
-    );
-    _microphoneError = null;
-    if (!_closed) notifyListeners();
+        if (_capturePreferences case final preferences?) {
+          _audioPolicy.confirm(preferences, _captureRevision);
+        }
+      }
+      _microphoneError = null;
+      notifyListeners();
+    } catch (failure) {
+      _audioPolicy.invalidate(failure);
+      await serializeMicrophoneUpdate(room, () async {
+        if (_closed || gen != _generation) return;
+        final local = room.localParticipant;
+        if (local != null) await setFilteredMicrophoneEnabled(local, false);
+      });
+      rethrow;
+    }
   }
 
   @override
@@ -365,6 +499,9 @@ class LiveKitMediaService extends MediaService {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    _detachMonitor();
+    _audioPolicy.removeListener(_audioPolicyChanged);
+    _audioPolicy.dispose();
     _volumes.close();
     _generation++;
     final room = _room;
