@@ -1,0 +1,25 @@
+BERILYON +58 - WINDOWS BILGISAYARINDA DERLEME
+
+1. GitHub'dan indirdiginiz ZIP dosyasina sag tiklayip "Tumunu ayikla" secin.
+2. Acilan klasordeki DERLE-WINDOWS.cmd dosyasina cift tiklayin.
+3. Gerekli araclarin kurulumunda Windows yonetici izni sorarsa onaylayin.
+4. Pencereyi kapatmayin. Ilk hazirlik birkac GB indirebilir ve uzun surebilir.
+5. Basarili olunca EXE'nin bulundugu klasor kendiliginden acilir:
+   dist-release\flutter\windows\preview\0.1.1.58
+
+Bu bir hazir EXE degil, kendi bilgisayarinizda EXE ureten kaynak paketidir.
+GitHub Actions calistirilmaz; GitHub odeme/butce ayarlariniz degistirilmez.
+Derlemede Git, PowerShell 7, Inno Setup 6, Visual Studio 2022 C++/ATL/CMake ve
+sabit Flutter 3.44.7 kullanilir. Eksik araclar winget ile hazirlanir.
+Araclarin kendi kurulum/lisans kosullari gecerlidir. Flutter resmi GitHub
+kaynagindan 3.44.7 etiketiyle alinir ve kaynak commit'i dogrulanir.
+
+Yeni araclar nedeniyle Windows yeniden baslatma isterse yeniden baslatip
+ayni DERLE-WINDOWS.cmd dosyasini tekrar acin.
+Sorun olursa masaustundeki Berilyon-Derleme-...log dosyasini paylasin.
+GitHub parolanizi, token'inizi veya kart bilgilerinizi gondermeyin.
+
+Mevcut Flutter ve native DSP testleri atlanmaz; model, codec ve sunucu
+ayarlari degistirilmez. Bu test paketinde otomatik guncelleme kapalidir.
+Daha once uretilmis +58 dosyalari varsa uzerine yazilmaz.
+Bu baslatici fiziksel Windows cihazinda henuz dogrulanmamistir.
