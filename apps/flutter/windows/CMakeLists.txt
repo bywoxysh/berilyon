@@ -57,6 +57,13 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Declare the pinned storage plugin's ATL dependency for the active MSVC
+# compiler. Do not rely on another Visual Studio installation's headers.
+if(MSVC AND TARGET flutter_secure_storage_windows_plugin)
+  include(cmake/BerilyonAtl.cmake)
+  berilyon_configure_atl(flutter_secure_storage_windows_plugin)
+endif()
+
 # RNNoise and our capture adapter use the existing WebRTC engine, never a
 # second microphone capture. The SDK version is pinned in pubspec.yaml.
 add_subdirectory("../third_party/rnnoise" "rnnoise")

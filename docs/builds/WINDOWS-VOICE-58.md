@@ -25,3 +25,41 @@ Filtre hata verirse hata gösterilmesi ve mikrofonun durması beklenir;
 sessiz/işlenmeyen akışın çalışıyor görünmesi beklenmez. Yeniden deneme açıktır.
 LiveKit, WebRTC, RNNoise modeli, sunucu ve mevcut gate eşikleri değiştirilmedi.
 Bu aday otomatik güncellemeye/ana dala/üretime kendiliğinden taşınmaz.
+
+## 17 Kasım 2026 — yerel Windows derlemesinde ATL bağımlılığı
+
+Yerel paket dalı `build/local-windows-58` üzerindedir. Kullanıcının
+`Tam-gunluk-5` çalıştırmasında kod analizi temiz, 398 test başarılı ve bir test
+atlanmıştı. Windows derlemesi `flutter_secure_storage_windows` 4.2.2 içinde
+`C1083: atlstr.h` hatasıyla durdu; native DSP testi ve paketleme aşamasına
+ulaşılmadı. Başlatıcı, Visual Studio 18 Community / MSVC 14.51.36231 altında
+ATL dosyalarını bulmuştu. Bu gözlem derlemenin aynı araç sürümünü kullandığını
+veya başlık arama yolunun doğru olduğunu tek başına kanıtlamaz.
+
+Windows CMake yapılandırması, yalnız depolama eklentisinin hedefinde ATL başlık
+ve kitaplık arama yollarını açıkça tanımlar. Yollar `CMAKE_CXX_COMPILER` ile
+seçilmiş gerçek MSVC kurulumundan ve hedef mimarisinden türetilir; başka
+kurulumdan veya varsayılan araç sürümünden ATL ödünç alınmaz. Dosyalar eksikse
+configure aşaması, beklenen yolu ve gerçek derleyiciyi bildirerek durur.
+Dart/C++/Rust uygulama kaynakları, bağımlılık kilidi ve ses zinciri değiştirilmedi.
+
+Kontroller:
+
+```text
+python3 scripts/tests/test-windows-atl-config.py --cmake /path/to/cmake
+pwsh -NoProfile -File scripts/tests/test-local-windows-bootstrap.ps1
+```
+
+Linux üzerinde CMake 3.31.6 ile dokuz yapılandırma senaryosu geçti: x64/x86/ARM64
+araç yolları, boşluklu dizinler, VS2022/VS2026 örnekleri, eksik başlık/kitaplık,
+yanlış araç sürümü, bilinmeyen dizin düzeni ve MSVC dışı hedefin korunması.
+İki sentetik başlık örneği gerçek Linux C++ derleyicisiyle derlendi; bu işlem
+Windows ATL/MSVC derlemesi değildir. Başlatıcı regresyonları ve gerçek alt
+sürecin stdout/stderr kaydı da geçti. Gerçek Windows derlemesi ve mikrofon
+kabulü hâlâ doğrulanmalıdır. GitHub barındırılan derleme ödeme engeli nedeniyle
+yeniden denenmedi; bu yerel paket commit'i `[skip ci]` ile gönderilir.
+
+`ATL-derleme-6` düzeltmesi için güncel ZIP'in **tamamını yeni bir klasöre**
+ayıkla. Yalnız başlatıcıyı kopyalamak yeni CMake dosyalarını getirmez. Böylece
+önceki denemelerin CMake önbelleği taşınmaz; kurulu araçlar ve ortak Flutter SDK
+korunur. Eski proje/derleme klasörünü silmek gerekmez.

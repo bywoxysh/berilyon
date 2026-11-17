@@ -13,7 +13,9 @@ Derlemede Git, PowerShell 7, Inno Setup 6, Visual Studio 2022 C++/ATL/CMake ve
 sabit Flutter 3.44.7 kullanilir. Eksik araclar winget ile hazirlanir.
 Visual Studio varsa yeniden kurulmaz; eksik C++/ATL/CMake bilesenleri mevcut
 kuruluma eklenir. Ilk kurulum eksik kalirsa ayni calistirmada bir kez denenir.
-Flutter'in sectigi Visual Studio ve varsayilan MSVC surumu kullanilir.
+Visual Studio 2026 gibi kurulu yeni surumler Flutter tarafindan secilebilir.
+CMake, depolama eklentisinin ATL yollarini gercekte kullandigi MSVC
+derleyicisinden cozer. Baska bir MSVC surumundeki dosyalar kullanilmaz.
 ATL kurulum kaydina ek olarak atlstr.h, atlbase.h ve x64 atls.lib dosyalari
 gercek konumlarinda dogrulanir. Dosyalar eksikse derlemeye gecilmez.
 Araclarin kendi kurulum/lisans kosullari gecerlidir. Flutter resmi GitHub
@@ -28,3 +30,7 @@ Mevcut Flutter ve native DSP testleri atlanmaz; model, codec ve sunucu
 ayarlari degistirilmez. Bu test paketinde otomatik guncelleme kapalidir.
 Daha once uretilmis +58 dosyalari varsa uzerine yazilmaz.
 Bu baslaticiyla fiziksel Windows cihazinda tam derleme henuz dogrulanmamistir.
+
+ATL-derleme-6: Bu duzeltme Windows CMake dosyalarini da icerir.
+Guncel ZIP paketinin TAMAMINI yeni bir klasore ayiklayin; sonra CMD
+dosyasini calistirin. Eski proje/derleme dosyalariniz korunur.

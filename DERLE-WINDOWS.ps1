@@ -343,6 +343,12 @@ function Start-LocalBuild {
         -not ((Get-Content -LiteralPath $pubspec -Raw) -match '(?m)^version:\s*0\.1\.1\+58\s*$')) {
         throw 'Bu dosya +58 kaynak arsivinin icinde calistirilmali. ZIP dosyasina Tumunu ayikla deyip yeniden acin.'
     }
+    $atlConfig = Join-Path $repo 'apps/flutter/windows/cmake/BerilyonAtl.cmake'
+    $windowsConfig = Join-Path $repo 'apps/flutter/windows/CMakeLists.txt'
+    if (-not (Test-Path -LiteralPath $atlConfig -PathType Leaf) -or
+        -not ((Get-Content -LiteralPath $windowsConfig -Raw).Contains('berilyon_configure_atl(flutter_secure_storage_windows_plugin)'))) {
+        throw 'ATL duzeltmesi kaynak paketinde yok. Guncel ZIP paketinin tamamini yeni bir klasore ayiklayin. Yalniz DERLE-WINDOWS.ps1 dosyasini degistirmek bu surum icin yeterli degil.'
+    }
     $output = Join-Path $repo 'dist-release/flutter/windows/preview/0.1.1.58'
     if (Test-Path -LiteralPath $output) {
         Get-VerifiedInstaller -Output $output | Out-Null
@@ -351,7 +357,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: Tam-gunluk-5'
+    Write-Host 'Yerel baslatici: ATL-derleme-6'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
