@@ -63,3 +63,29 @@ yeniden denenmedi; bu yerel paket commit'i `[skip ci]` ile gönderilir.
 ayıkla. Yalnız başlatıcıyı kopyalamak yeni CMake dosyalarını getirmez. Böylece
 önceki denemelerin CMake önbelleği taşınmaz; kurulu araçlar ve ortak Flutter SDK
 korunur. Eski proje/derleme klasörünü silmek gerekmez.
+
+### Aynı gün: Community/Insiders derleyici uyuşmazlığı
+
+`ATL-derleme-6` günlüğü, başlatıcı Community/MSVC 14.51.36231'i doğrularken
+CMake'in `18/Insiders/VC/Tools/MSVC/14.52.37025/.../cl.exe` kullandığını açıkça
+gösterdi. Yeni CMake denetimi eksik ATL dosyasını configure aşamasında bildirdi;
+artık uzun native derleme sonunda genel C1083 hatasına kadar ilerlenmedi.
+Kullanıcının CMakeCache içeriği henüz görülmediği için önbelleğin içindeki
+kesin değerler raporlanmış bir gözlem değildir. Buna karşılık seçilen kurulumla
+gerçek derleyicinin farklı olması günlüğün doğrudan kanıtıdır.
+
+`CMake-onbellek-7`, derlemeden önce CMakeCache kurulum/generator/kaynak konumunu
+ve kayıtlı C++ derleyicisini denetler. Derleyici cache'te yoksa CMake sürüm
+klasörlerindeki `CMakeCXXCompiler.cmake` kaydına bakar. Uyuşmazlıkta yalnız
+üretilmiş `apps/flutter/build/windows/x64` ağacı aynı dizinde
+`x64-onceki-<zaman>-<rastgele>` adına taşınır; içeriği silinmez. Uyumlu cache
+korunur. Fresh configure için generator ve kurulum ortam değişkenleri birlikte
+verilmeye devam edilir; başlatılmış bir cache'in instance alanı elle değiştirilmez.
+
+PowerShell regresyonlarında Community/Insiders uyuşmazlığı, aynı kurulumdaki
+farklı MSVC sürümü, farklı generator, compiler-description fallback, Windows
+harf/bölücü biçimi, uyumlu cache'in yeniden kullanımı, tekrar çalıştırma ve kaynak /
+diğer mimari / hazır paketlerin korunması geçti. Bu testler Linux'ta gerçek
+sentetik dosyalarla yapıldı; güncel Windows EXE henüz üretilmiş sayılmaz.
+`ATL-derleme-6` dosyaları mevcutsa yalnız yeni kök `DERLE-WINDOWS.ps1` dosyasını
+kopyalamak yeterlidir; mevcut CMD aynı dosyayı çağırır.

@@ -34,3 +34,10 @@ Bu baslaticiyla fiziksel Windows cihazinda tam derleme henuz dogrulanmamistir.
 ATL-derleme-6: Bu duzeltme Windows CMake dosyalarini da icerir.
 Guncel ZIP paketinin TAMAMINI yeni bir klasore ayiklayin; sonra CMD
 dosyasini calistirin. Eski proje/derleme dosyalariniz korunur.
+
+CMake-onbellek-7: Secilen Community kurulumu ile eski Insiders/MSVC secimi
+uyusmazsa yalniz uretilmis build/windows/x64 klasoru, ayni yerde
+x64-onceki-... adiyla korunur. CMake secilen kurulumla yeniden yapilandirir.
+Kaynaklar, ortak Flutter SDK ve tamamlanmis paketler tasinmaz veya silinmez.
+ATL-derleme-6 kaynaklari mevcutsa bu guncelleme icin yalniz yeni
+DERLE-WINDOWS.ps1 dosyasini mevcut klasore kopyalayabilirsiniz.

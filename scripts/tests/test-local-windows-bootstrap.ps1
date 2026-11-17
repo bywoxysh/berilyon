@@ -319,6 +319,58 @@ try {
     } finally {
         [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
     }
+    # Reproduce Community-vs-Insiders cache reuse without deleting sources,
+    # generated project files, SDKs, other architectures or finished packages.
+    $installation = Join-Path $temporary 'verified Community'
+    Write-FakeAtlFiles -Instance ([pscustomobject]@{installationPath = $installation})
+    $activeCompiler = "$installation/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+    function New-CacheFixture {
+        param([string] $Name, [string] $Instance, [string] $Compiler, [string] $Generator = 'Visual Studio 18 2026')
+        $repoPath = Join-Path $temporary $Name
+        $buildPath = Join-Path $repoPath 'apps/flutter/build/windows/x64'
+        foreach ($folder in @($buildPath, (Join-Path $repoPath 'apps/flutter/windows'),
+            (Join-Path $repoPath 'apps/flutter/build/windows/arm64'), (Join-Path $repoPath 'dist-release'))) {
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        }
+        Set-Content -LiteralPath (Join-Path $buildPath 'generated.vcxproj') -Value 'preserve generated project'
+        Set-Content -LiteralPath (Join-Path $repoPath 'apps/flutter/windows/source.cpp') -Value 'preserve source'
+        Set-Content -LiteralPath (Join-Path $repoPath 'apps/flutter/build/windows/arm64/other.txt') -Value 'preserve other architecture'
+        Set-Content -LiteralPath (Join-Path $repoPath 'dist-release/existing.exe') -Value 'preserve installer'
+        Set-Content -LiteralPath (Join-Path $buildPath 'CMakeCache.txt') -Value @(
+            "CMAKE_GENERATOR:INTERNAL=$Generator", "CMAKE_GENERATOR_INSTANCE:INTERNAL=$Instance",
+            "CMAKE_CXX_COMPILER:FILEPATH=$Compiler", "CMAKE_HOME_DIRECTORY:INTERNAL=$repoPath/apps/flutter/windows")
+        return $repoPath
+    }
+    $compatible = New-CacheFixture -Name 'compatible-cache' -Instance ($installation.ToUpperInvariant().Replace('/', '\') + ',version=18.0.1.0') -Compiler $activeCompiler
+    Prepare-WindowsBuildCache -Repo $compatible -InstallationPath $installation -Generator 'Visual Studio 18 2026'
+    Assert-True (Test-Path (Join-Path $compatible 'apps/flutter/build/windows/x64/CMakeCache.txt')) 'Compatible cache was moved.'
+    foreach ($case in @('foreign-instance', 'foreign-compiler', 'wrong-generator', 'old-msvc-version', 'compiler-description-only')) {
+        $instance = $installation; $compiler = $activeCompiler; $generator = 'Visual Studio 18 2026'
+        if ($case -eq 'foreign-instance') { $instance = 'C:/VS/Insiders'; $compiler = 'C:/VS/Insiders/VC/Tools/MSVC/14.52/bin/Hostx64/x64/cl.exe' }
+        if ($case -eq 'foreign-compiler') { $compiler = 'C:/VS/Insiders/VC/Tools/MSVC/14.52/bin/Hostx64/x64/cl.exe' }
+        if ($case -eq 'wrong-generator') { $generator = 'Visual Studio 17 2022' }
+        if ($case -eq 'old-msvc-version') { $compiler = "$installation/VC/Tools/MSVC/14.43.00000/bin/Hostx64/x64/cl.exe" }
+        $fixture = New-CacheFixture -Name $case -Instance $instance -Compiler $compiler -Generator $generator
+        if ($case -eq 'compiler-description-only') {
+            $cache = Join-Path $fixture 'apps/flutter/build/windows/x64/CMakeCache.txt'
+            Get-Content -LiteralPath $cache | Where-Object { $_ -notlike 'CMAKE_CXX_COMPILER:*' } |
+                Set-Content -LiteralPath (Join-Path (Split-Path $cache -Parent) 'new-cache.txt')
+            Move-Item -LiteralPath (Join-Path (Split-Path $cache -Parent) 'new-cache.txt') -Destination $cache -Force
+            $directory = Join-Path $fixture 'apps/flutter/build/windows/x64/CMakeFiles/4.2.0'
+            New-Item -ItemType Directory -Path $directory -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $directory 'CMakeCXXCompiler.cmake') -Value 'set(CMAKE_CXX_COMPILER "C:/VS/Insiders/VC/Tools/MSVC/14.52/bin/Hostx64/x64/cl.exe")'
+        }
+        Prepare-WindowsBuildCache -Repo $fixture -InstallationPath $installation -Generator 'Visual Studio 18 2026'
+        Assert-True (-not (Test-Path (Join-Path $fixture 'apps/flutter/build/windows/x64'))) "Mismatched cache was reused: $case"
+        $backups = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'apps/flutter/build/windows') -Directory -Filter 'x64-onceki-*')
+        Assert-True ($backups.Count -eq 1) "Expected exactly one preserved cache: $case"
+        Assert-True ((Get-Content -LiteralPath (Join-Path $backups[0].FullName 'generated.vcxproj')) -eq 'preserve generated project') 'Generated project lost during cache rotation.'
+        foreach ($file in @('apps/flutter/windows/source.cpp', 'apps/flutter/build/windows/arm64/other.txt', 'dist-release/existing.exe')) {
+            Assert-True (Test-Path (Join-Path $fixture $file)) "Unrelated file moved: $file"
+        }
+        Prepare-WindowsBuildCache -Repo $fixture -InstallationPath $installation -Generator 'Visual Studio 18 2026'
+        Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $fixture 'apps/flutter/build/windows') -Directory -Filter 'x64-onceki-*').Count -eq 1) 'Cache rotation was not idempotent.'
+    }
     # A real child shell verifies stream capture. It only prints synthetic
     # markers and exits; it never runs Flutter, installers or network commands.
     $child = Join-Path $temporary 'synthetic-build.ps1'
@@ -352,4 +404,4 @@ exit ([int]$env:BERILYON_TEST_CHILD_EXIT)
     $env:Path = $priorPath
     Remove-Item -LiteralPath $temporary -Recurse -Force
 }
-Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations; matching CMake generator/instance pair and invalid selection preservation; real child stdout/stderr transcript capture and success/failure exit codes.'
+Write-Host 'Bootstrap checks passed: parse, host guard, installer output, version args, install/reboot/missing-tool errors, pinned SDK, mismatch preservation, missing artifact, hash mismatch, verified artifact, Inno install roots/registry/PATH, post-install rediscovery and reuse; Visual Studio existing/new/incomplete installations, component addition, custom edition/path, failed verification, reboot, busy installer and exit codes; real ATL file checks, missing header/library, wrong toolset, invalid toolset version and Flutter IDE preference across multiple installations; matching CMake generator/instance pair and invalid selection preservation; real child stdout/stderr transcript capture and success/failure exit codes; mismatched CMake instance/compiler/generator/toolset cache preservation and compatible cache reuse.'

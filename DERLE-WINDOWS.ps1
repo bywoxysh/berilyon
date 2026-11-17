@@ -174,6 +174,72 @@ function Set-CMakeVisualStudio {
     $env:CMAKE_GENERATOR_INSTANCE = $InstallationPath
 }
 
+function ConvertTo-CMakePath {
+    param([string] $Value)
+    return $Value.Trim().Trim('"').Replace('\', '/').TrimEnd('/')
+}
+
+function Prepare-WindowsBuildCache {
+    param([string] $Repo, [string] $InstallationPath, [string] $Generator)
+    $build = Join-Path $Repo 'apps/flutter/build/windows/x64'
+    $cache = Join-Path $build 'CMakeCache.txt'
+    if (-not (Test-Path -LiteralPath $cache -PathType Leaf)) { return }
+    $entries = @{}
+    foreach ($line in Get-Content -LiteralPath $cache) {
+        if ($line -match '^([^:#=]+):[^=]+=(.*)$') { $entries[$Matches[1]] = $Matches[2] }
+    }
+    $expected = ConvertTo-CMakePath $InstallationPath
+    $instance = ''; $compiler = ''; $cachedGenerator = ''; $source = ''
+    if ($entries.ContainsKey('CMAKE_GENERATOR_INSTANCE')) { $instance = $entries['CMAKE_GENERATOR_INSTANCE'] }
+    if ($entries.ContainsKey('CMAKE_CXX_COMPILER')) { $compiler = $entries['CMAKE_CXX_COMPILER'] }
+    if ($entries.ContainsKey('CMAKE_GENERATOR')) { $cachedGenerator = $entries['CMAKE_GENERATOR'] }
+    if ($entries.ContainsKey('CMAKE_HOME_DIRECTORY')) { $source = $entries['CMAKE_HOME_DIRECTORY'] }
+    # Some CMake versions keep the compiler only in the generated compiler
+    # description, not in CMakeCache.txt. Inspect version directories only.
+    if (-not $compiler) {
+        $files = Join-Path $build 'CMakeFiles'
+        if (Test-Path -LiteralPath $files -PathType Container) {
+            foreach ($directory in @(Get-ChildItem -LiteralPath $files -Directory |
+                Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } | Sort-Object LastWriteTimeUtc -Descending)) {
+                $description = Join-Path $directory.FullName 'CMakeCXXCompiler.cmake'
+                if (-not (Test-Path -LiteralPath $description -PathType Leaf)) { continue }
+                $text = Get-Content -LiteralPath $description -Raw
+                if ($text -match 'set\(CMAKE_CXX_COMPILER "([^"]+)"\)') { $compiler = $Matches[1]; break }
+            }
+        }
+    }
+    Write-Host "CMake onbellek kurulum secimi: $instance"
+    Write-Host "CMake onbellek derleyicisi: $compiler"
+    $reasons = @()
+    $cachedPath = ConvertTo-CMakePath (($instance -split ',version=', 2)[0])
+    if (-not $cachedPath -or -not $cachedPath.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) {
+        $reasons += 'Visual Studio kurulumu uyusmuyor veya secim kaydi eksik'
+    }
+    if ($cachedGenerator -ne $Generator) { $reasons += 'CMake generatoru uyusmuyor' }
+    if ($source -and -not (ConvertTo-CMakePath $source).Equals(
+        (ConvertTo-CMakePath (Join-Path $Repo 'apps/flutter/windows')), [StringComparison]::OrdinalIgnoreCase)) {
+        $reasons += 'kaynak klasorunun konumu degismis'
+    }
+    $version = Get-VisualStudioToolsetVersion -Instance ([pscustomobject]@{installationPath = $InstallationPath})
+    $tools = "$expected/VC/Tools/MSVC/"
+    if ($version) { $tools += "$version/" }
+    if ($compiler -and -not (ConvertTo-CMakePath $compiler).StartsWith($tools, [StringComparison]::OrdinalIgnoreCase)) {
+        $reasons += 'MSVC derleyicisi secilen kurulum/arac surumuyle uyusmuyor'
+    }
+    if ($reasons.Count -eq 0) {
+        Write-Host 'CMake onbellegi secilen Visual Studio ile uyumlu; tekrar kullanilacak.'
+        return
+    }
+    # Never edit an initialized CMake instance in place. Preserve the entire
+    # generated x64 tree and let CMake configure a fresh one with our env pair.
+    # Sources, Flutter SDK, pub cache and completed installers are outside it.
+    $backup = Join-Path (Split-Path $build -Parent) ('x64-onceki-' +
+        (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    Write-Host ("Eski CMake onbellegi ayriliyor: " + ($reasons -join '; '))
+    Move-Item -LiteralPath $build -Destination $backup -ErrorAction Stop
+    Write-Host "Onceki derleme dosyalari silinmeden korundu: $backup"
+}
+
 function Write-VisualStudioStatus {
     param($Instance)
     Write-Host 'Visual Studio 2022 kurulum tanilamasi:'
@@ -357,7 +423,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: ATL-derleme-6'
+    Write-Host 'Yerel baslatici: CMake-onbellek-7'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
@@ -368,6 +434,7 @@ function Start-LocalBuild {
     # Flutter chooses the generator version; CMake must use the same verified
     # instance rather than picking a different IDE without ATL.
     Set-CMakeVisualStudio -InstallationPath $visualStudio
+    Prepare-WindowsBuildCache -Repo $repo -InstallationPath $visualStudio -Generator $env:CMAKE_GENERATOR
     $env:Path = (Join-Path $visualStudio 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin') + ';' + $env:Path
     $tools = Join-Path $env:LOCALAPPDATA 'BerilyonBuildTools'
     New-Item -ItemType Directory -Path $tools -Force | Out-Null
