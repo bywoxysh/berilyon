@@ -356,7 +356,7 @@ try {
             Get-Content -LiteralPath $cache | Where-Object { $_ -notlike 'CMAKE_CXX_COMPILER:*' } |
                 Set-Content -LiteralPath (Join-Path (Split-Path $cache -Parent) 'new-cache.txt')
             Move-Item -LiteralPath (Join-Path (Split-Path $cache -Parent) 'new-cache.txt') -Destination $cache -Force
-            $directory = Join-Path $fixture 'apps/flutter/build/windows/x64/CMakeFiles/4.2.0'
+            $directory = Join-Path $fixture 'apps/flutter/build/windows/x64/CMakeFiles/4.2.0-msvc6'
             New-Item -ItemType Directory -Path $directory -Force | Out-Null
             Set-Content -LiteralPath (Join-Path $directory 'CMakeCXXCompiler.cmake') -Value 'set(CMAKE_CXX_COMPILER "C:/VS/Insiders/VC/Tools/MSVC/14.52/bin/Hostx64/x64/cl.exe")'
         }

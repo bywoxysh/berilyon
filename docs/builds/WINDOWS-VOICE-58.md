@@ -89,3 +89,34 @@ diğer mimari / hazır paketlerin korunması geçti. Bu testler Linux'ta gerçek
 sentetik dosyalarla yapıldı; güncel Windows EXE henüz üretilmiş sayılmaz.
 `ATL-derleme-6` dosyaları mevcutsa yalnız yeni kök `DERLE-WINDOWS.ps1` dosyasını
 kopyalamak yeterlidir; mevcut CMD aynı dosyayı çağırır.
+
+### Temiz cache'te tekrar Insiders seçimi — CMake-toolchain-8
+
+Kullanıcının 23:06:32 başlangıçlı v7 günlüğü, cache'teki Insiders kurulumunun
+saptanıp `x64-onceki-...` olarak korunduğunu doğruladı. Buna rağmen fresh
+configure yeniden Insiders/MSVC 14.52.37025'i seçti. Dolayısıyla cache ayırma
+çalışmış, ortam değişkeniyle kurulum yönlendirme ise yeterli olmamıştır.
+
+Sorun gerçek CMake 3.31.6/Linux çalıştırmasıyla yeniden üretildi: hem generator
+hem instance ortam değişkenleri verilip Flutter gibi açık `-G` kullanıldığında
+instance değeri uygulanmadı. Yeni başlatıcı, CMake'in desteklediği toolchain
+başlangıç mekanizmasını kullanır. `%LOCALAPPDATA%/BerilyonBuildTools/cmake/`
+altındaki kurulum yolundan hash'lenmiş dosya, `CMAKE_TOOLCHAIN_FILE` ile aktarılır.
+Dosya yalnız boş instance cache değerini başlatır; dolu bir instance değerini
+zorla değiştirmez. CMake'in ilk oluşturduğu boş INTERNAL kayıt nedeniyle bu
+boş-değer koşulu içinde CACHE INTERNAL/FORCE gerekir. Var olan uyumsuz build
+ağacı önceki mekanizmayla korunur; kaynaklar ve kurulu SDK değiştirilmez.
+
+Gerçek CMake testi açık `-G` ile toolchain'in okunduğunu ve instance'ın compiler
+algılamasından önce belirlendiğini doğruladı. Linux Unix Makefiles generatorü
+Visual Studio instance'ını desteklemediğinden bu senaryodaki beklenen hata,
+seçilen Community yolunu açıkça gösterdi. Bu bir Windows derlemesi değildir.
+Dolu instance'ın korunması, dokuz ATL yapılandırma senaryosu ve PowerShell
+regresyonları da geçti. Komut:
+
+```text
+python3 scripts/tests/test-cmake-instance-selection.py --cmake /path/to/cmake --powershell /path/to/pwsh
+```
+
+`CMake-toolchain-8` için mevcut v6/v7 klasöründe yalnız kök başlatıcıyı güncellemek
+yeterlidir. Gerçek Windows MSVC derlemesi ve mikrofon testi henüz tamamlanmadı.

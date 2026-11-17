@@ -179,6 +179,32 @@ function ConvertTo-CMakePath {
     return $Value.Trim().Trim('"').Replace('\', '/').TrimEnd('/')
 }
 
+function Set-CMakeInstanceToolchain {
+    param([string] $Tools, [string] $InstallationPath)
+    $path = ConvertTo-CMakePath $InstallationPath
+    if (-not $path -or $path.Contains(']==]') -or $path -match '[\r\n]') {
+        throw 'Visual Studio yolu CMake toolchain icin uygun degil.'
+    }
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($path))).Replace('-', '').ToLowerInvariant()
+    } finally { $hash.Dispose() }
+    $directory = Join-Path $Tools 'cmake'
+    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $file = Join-Path $directory ("visual-studio-" + $digest.Substring(0, 16) + '.cmake')
+    # Toolchains are read even when Flutter passes -G explicitly. CMake may
+    # have created an EMPTY INTERNAL instance entry already. Initialize only
+    # that empty value; never overwrite an existing nonempty instance.
+    $content = "# Berilyon local Windows build: verified Visual Studio instance.`n" +
+        "if(NOT CMAKE_GENERATOR_INSTANCE)`n" +
+        "  set(CMAKE_GENERATOR_INSTANCE [==[$path]==] CACHE INTERNAL `"Verified Berilyon Visual Studio installation`" FORCE)`n" +
+        "endif()`n"
+    [IO.File]::WriteAllText($file, $content, (New-Object Text.UTF8Encoding($false)))
+    $env:CMAKE_TOOLCHAIN_FILE = $file
+    Write-Host "CMake toolchain dosyasi: $file"
+    Write-Host "CMake dogrudan kurulum secimi: $path"
+}
+
 function Prepare-WindowsBuildCache {
     param([string] $Repo, [string] $InstallationPath, [string] $Generator)
     $build = Join-Path $Repo 'apps/flutter/build/windows/x64'
@@ -200,7 +226,7 @@ function Prepare-WindowsBuildCache {
         $files = Join-Path $build 'CMakeFiles'
         if (Test-Path -LiteralPath $files -PathType Container) {
             foreach ($directory in @(Get-ChildItem -LiteralPath $files -Directory |
-                Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } | Sort-Object LastWriteTimeUtc -Descending)) {
+                Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?(-[A-Za-z0-9_.-]+)?$' } | Sort-Object LastWriteTimeUtc -Descending)) {
                 $description = Join-Path $directory.FullName 'CMakeCXXCompiler.cmake'
                 if (-not (Test-Path -LiteralPath $description -PathType Leaf)) { continue }
                 $text = Get-Content -LiteralPath $description -Raw
@@ -423,7 +449,7 @@ function Start-LocalBuild {
         return
     }
     Write-Host 'Berilyon +58: kurulum araclari, testler ve Windows paketi hazirlaniyor.'
-    Write-Host 'Yerel baslatici: CMake-onbellek-7'
+    Write-Host 'Yerel baslatici: CMake-toolchain-8'
     Write-Host 'Ilk kurulum birkac GB indirebilir. Cikan Windows yonetici izni ekranlarini onaylayin.'
     Write-Host 'Kaynak kodlarini duzenlemeyin; pencereyi islem bitene kadar acik tutun.'
     Refresh-ToolPath
@@ -438,6 +464,7 @@ function Start-LocalBuild {
     $env:Path = (Join-Path $visualStudio 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin') + ';' + $env:Path
     $tools = Join-Path $env:LOCALAPPDATA 'BerilyonBuildTools'
     New-Item -ItemType Directory -Path $tools -Force | Out-Null
+    Set-CMakeInstanceToolchain -Tools $tools -InstallationPath $visualStudio
     $flutter = Ensure-Flutter -Tools $tools
     $powershell = (Get-Command pwsh.exe -ErrorAction Stop).Source
     $build = Join-Path $repo 'scripts/build-flutter-windows.ps1'
