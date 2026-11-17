@@ -39,8 +39,8 @@ std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> CreateNoiseChan
       if (track != map->end()) id = std::get_if<std::string>(&track->second);
       const auto rev = map->find(flutter::EncodableValue("revision"));
       if (rev != map->end()) {
-        if (const auto* value = std::get_if<int64_t>(&rev->second)) revision = *value;
-        else if (const auto* value = std::get_if<int32_t>(&rev->second)) revision = *value;
+        if (const auto* value64 = std::get_if<int64_t>(&rev->second)) revision = *value64;
+        else if (const auto* value32 = std::get_if<int32_t>(&rev->second)) revision = *value32;
         else { result->Error("invalid_revision", "An integer revision is required."); return; }
       }
       const auto strength = map->find(flutter::EncodableValue("strong"));

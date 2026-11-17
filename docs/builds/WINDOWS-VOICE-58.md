@@ -120,3 +120,30 @@ python3 scripts/tests/test-cmake-instance-selection.py --cmake /path/to/cmake --
 
 `CMake-toolchain-8` için mevcut v6/v7 klasöründe yalnız kök başlatıcıyı güncellemek
 yeterlidir. Gerçek Windows MSVC derlemesi ve mikrofon testi henüz tamamlanmadı.
+
+### Windows derleyicisinde C4456 — yerel revizyon değişkenleri
+
+Kullanıcının 23:15:21 başlangıçlı `CMake-toolchain-8` günlüğünde kod analizi
+temiz, 398 test başarılı ve bir test atlanmıştı. Derleme bu kez ATL yapılandırma
+engelini geçerek uygulamanın `windows/audio/noise_channel.cpp` dosyasına ulaştı.
+43. satırdaki `C4456` uyarısı `/W4 /WX` nedeniyle `C2220` hatasına dönüştü:
+64 ve 32 bit revizyon dalları aynı `value` değişken adını kullanıyordu.
+
+Yalnız bu iki yerel ad `value64` ve `value32` olarak değiştirildi. Revizyonun
+sayısal türleri, geçersiz türlerin reddi, profil uygulama ve ses işleme davranışı
+korundu. Uyarıları hata sayan derleme ayarları gevşetilmedi.
+
+Kaynak dosyadan doğrudan alınan revizyon ayrıştırma bloğu Linux G++ ile
+`-std=c++17 -Wall -Wextra -Wshadow -Werror` altında önce aynı gölgeleme
+hatasını üretti, düzeltmeden sonra derlendi. 64 bit sıfır/58/büyük değer,
+32 bit değer, bool/metin hataları ve eksik alan olmak üzere yedi senaryo geçti.
+Bu odaklı kontrol gerçek Flutter codec veya Windows/MSVC derlemesi değildir;
+Windows native DSP testi, EXE paketleme ve fiziksel mikrofon kabulü henüz
+tamamlanmadı. Kullanıcının 398 testlik sonucu düzeltme öncesi kaynak içindir.
+
+Mevcut v8 klasörüne güncel ZIP'ten yalnız
+`apps/flutter/windows/audio/noise_channel.cpp` kopyalanabilir. Başlatıcı sürümü
+`CMake-toolchain-8` olarak kalır; kaynak dosyanın alt klasör yolu korunmalıdır.
+Sonra aynı `DERLE-WINDOWS.cmd` yeniden çalıştırılır. Yerel pakete erişim için
+bu düzeltme ayrı `build/local-windows-58` dalına `[skip ci]` ile gönderilir;
+ana dala birleştirme veya üretim yayını yapılmaz.
