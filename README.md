@@ -1,4 +1,4 @@
-Berilyon
+**Berilyon**
 Berilyon, modern çoklu platform (Web ve Windows Masaüstü) iletişim ve sesli/görüntülü sohbet istemcisidir.
 
 Hazırlanan düzeltme — 0.1.1+38
